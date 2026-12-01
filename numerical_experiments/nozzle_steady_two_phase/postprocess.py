@@ -229,20 +229,20 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 folder = "Results/lettieri/output_L1_friction"
 
 generate_fluid_state_var_profile_figs(
-    resultsFolders=[folder, folder],          # same run twice: initial field and converged solution
+    resultsFolders=[folder],          # same run twice: initial field and converged solution
     fluidStateVarNames=["Pressure", "Mach"],  # one figure per variable
-    iterationIndexes=[0, -1],                 # -1 = last stored iteration
-    simulationLegendLabels=["PyShockFlow, initial field", "PyShockFlow, converged"],
-    simulationColors=["0.55", TNAVY],         # any matplotlib colour; "0.55" is grey
-    simulationLineStyles=["--", "-"],
-    # verificationData=VandVSpec(
-    #     paths={"Pressure": "verification_data/lettieri/L1_friction__pressure.csv"},
-    #     legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
-    # ),
-    # validationData=VandVSpec(
-    #     paths={"Pressure": "validation_data/lettieri/L1_friction__pressure.csv"},
-    #     legend_labels={"Pressure": "Lettieri et al. (experiment)"},
-    # ),
+    iterationIndexes=[-1],                 # -1 = last stored iteration
+    simulationLegendLabels=["PyShockFlow, converged"],
+    simulationColors=[TNAVY],         # any matplotlib colour; "0.55" is grey
+    simulationLineStyles=["-"],
+    verificationData=VandVSpec(
+        paths={"Pressure": "verification_data/lettieri/L1_friction__pressure.csv"},
+        legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
+    ),
+    validationData=VandVSpec(
+        paths={"Pressure": "validation_data/lettieri/L1_friction__pressure.csv"},
+        legend_labels={"Pressure": "Lettieri et al. (experiment)"},
+    ),
     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
     showMeshNodes=True,        # dots on the nozzle contour
     legendTitle="Case L1 (friction)",     # bold legend header with a line under it
