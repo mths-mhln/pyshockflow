@@ -333,8 +333,9 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # )
 # plt.show()
 
+AMR = True
 
-folder = "Results/petruccelli/output_P1"
+folder = f"Results/petruccelli/output_P1{'_amr' if AMR else ''}"
 
 generate_fluid_state_var_profile_figs(
     resultsFolders=[folder],
@@ -356,7 +357,7 @@ generate_fluid_state_var_profile_figs(
 plt.show()
 
 
-folder = "Results/petruccelli/output_P2"
+folder = f"Results/petruccelli/output_P2{'_amr' if AMR else ''}"
 
 generate_fluid_state_var_profile_figs(
     resultsFolders=[folder],
@@ -378,7 +379,8 @@ generate_fluid_state_var_profile_figs(
 plt.show()
 
 
-folder = "Results/petruccelli/output_P3"
+
+folder = f"Results/petruccelli/output_P3{'_amr' if AMR else ''}"
 
 generate_fluid_state_var_profile_figs(
     resultsFolders=[folder],
@@ -400,7 +402,7 @@ generate_fluid_state_var_profile_figs(
 plt.show()
 
 
-folder = "Results/petruccelli/output_P4"
+folder = f"Results/petruccelli/output_P4{'_amr' if AMR else ''}"
 
 generate_fluid_state_var_profile_figs(
     resultsFolders=[folder],

@@ -595,6 +595,7 @@ def generate_fluid_state_var_profile_figs(
     xUnit: str = "auto",
     figureSize: tuple[float, float] = (6.2, 3.1),
     fontSize: float = 10,
+    AMR: bool = False,
 ) -> list[plt.Figure]:
     """Plot spatial profiles of one or more fluid state variables across one
     or more simulation results, optionally overlaid with verification and/or
@@ -683,6 +684,12 @@ def generate_fluid_state_var_profile_figs(
         is included at its own width: a figure scaled to half the text width shows
         its text at half size, so either set figureSize to the width it is shown
         at, e.g. (3.05, 2.4) for side-by-side subfigures, or raise fontSize.
+    AMR:
+        If True, plots for each results folder the last stored state on every
+        mesh of the adaptive mesh refinement, each on its own nodes and labelled
+        with its number of nodes, to show how the solution converged with mesh
+        refinement. iterationIndexes, simulationColors and simulationLineStyles
+        are then ignored. Needs results saved with amrSnapshots.
 
     Returns
     -------
@@ -697,9 +704,10 @@ def generate_fluid_state_var_profile_figs(
         common nozzle geometry, or if provided verification/validation data
         does not actually contain the variable it's associated with.
     """
-    # Load only the requested step files when the simulation is unfinished.
+    # Load only the requested step files when the simulation is unfinished
+    # (all of them for AMR, which needs the last step of every mesh).
     simulationResultsHistories = collect_results_by_folder(
-        resultsFolders, iterationIndexes=iterationIndexes
+        resultsFolders, iterationIndexes=None if AMR else iterationIndexes
     )
 
     if simulationLegendLabels is None:
@@ -721,9 +729,24 @@ def generate_fluid_state_var_profile_figs(
             f"Supported variables are: {sorted(_AXIS_LABELS)}."
         )
 
-    simulationResultsAtIterIdxs = extract_results_at_iteration_indexes(
-        simulationResultsHistories, iterationIndexes
-    )
+    if AMR:
+        # One curve per mesh: the last stored state on that mesh, coarsest mesh first.
+        simulationResultsAtIterIdxs, amrLabels = {}, []
+        for (resultsFolder, history), label in zip(simulationResultsHistories.items(), simulationLegendLabels):
+            if "amrSnapshots" not in history:
+                raise ValueError(f"{resultsFolder}: results hold no per-mesh states (amrSnapshots), so AMR=True is not possible.")
+            for snapshot in history["amrSnapshots"]:
+                numNodes = snapshot["meshData"]["numMeshNodes"] - 2
+                simulationResultsAtIterIdxs[f"{resultsFolder}::entry-mesh{numNodes}"] = {
+                    "config": history["config"], "deviceGeometryData": history["deviceGeometryData"], **snapshot
+                }
+                amrLabels.append(f"{label}, {numNodes} nodes")
+        simulationLegendLabels = amrLabels
+        simulationColors = simulationLineStyles = None
+    else:
+        simulationResultsAtIterIdxs = extract_results_at_iteration_indexes(
+            simulationResultsHistories, iterationIndexes
+        )
 
     # All simulations being compared on one figure must share a nozzle geometry.
     nozzleGeometries = [

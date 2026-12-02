@@ -1757,7 +1757,13 @@ class Driver:
             "meshData": finalIterResult['meshData'],
             "iterIdxHistory": iterIdxHistory,
             "timeHistory": timeHistory,
-            "fluidStateHistory": fluidStateHistory
+            "fluidStateHistory": fluidStateHistory,
+            # Last stored state of each mesh on its own nodes, coarsest mesh first,
+            # so that AMR convergence can be shown without interpolation.
+            "amrSnapshots": [
+                {key: singleIterResult[key] for key in ("iterIdx", "time", "meshData", "fluidState")}
+                for _, singleIterResult in sorted({r['meshId']: r for r in singleIterResults}.items())
+            ],
             }
 
         return simulationResultsHistory
