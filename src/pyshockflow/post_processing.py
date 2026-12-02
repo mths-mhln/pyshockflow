@@ -166,6 +166,8 @@ def collect_results_by_folder(
             with tempfile.TemporaryDirectory() as temporaryDirectory:
                 temporaryStepPath = Path(temporaryDirectory) / stepPath.name
                 shutil.copy2(stepPath, temporaryStepPath)
+                for file in [resultsFolder / "model.pik", *resultsFolder.glob("mesh_*.pik")]:
+                    shutil.copy2(file, temporaryDirectory)
                 simulationResultsHisotry = Driver.assembleResultHistory(
                     Path(temporaryDirectory), verbose=False
                 )
