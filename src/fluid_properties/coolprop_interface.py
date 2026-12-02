@@ -634,8 +634,13 @@ class CoolPropAbstractState_v2():
         x_str_AS = self._apply_mass_syntax(x_str)
         y_str_AS = self._apply_mass_syntax(y_str)
         
-        # get input spec necessary for updating the AbstractState. 
-        input_spec, reorder = self._get_input_spec(x_str_AS, y_str_AS)
+        # get input spec necessary for updating the AbstractState.
+        # if crit point is desired, the below does not work... so we need to check for that first.
+        # this is simply checking
+        if x_str_AS is not None and y_str_AS is not None:
+            input_spec, reorder = self._get_input_spec(x_str_AS, y_str_AS)
+        else:
+            reorder = False
 
         # if reorder, swap x and y
         if reorder:

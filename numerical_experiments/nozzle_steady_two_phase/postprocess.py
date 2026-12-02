@@ -80,176 +80,349 @@ validationData = VandVSpec(
     },
 )
 
-fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
-    resultsFolders=[
-        # "Results/lettieri/output_L1_smooth",
-        # "Results/lettieri/output_L5_smooth",
+# fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
+#     resultsFolders=[
+#         # "Results/lettieri/output_L1_smooth",
+#         # "Results/lettieri/output_L5_smooth",
 
-        # "Results/lettieri/output_L1_friction",
-        # "Results/lettieri/output_L1_friction",
-        # "Results/lettieri/output_L5_friction",
-        # "Results/petruccelli/output_P1",
-        # "Results/petruccelli/output_P2",
-        # "Results/petruccelli/output_P3",
-        # "Results/petruccelli/output_P4",
-        # "Results/berana/output_B1_amr",
-        # "Results/berana/output_B1_amr",
-        # "Results/berana/output_B1_200_09",
-        # "Results/berana/output_B1_400_09",
-        # "Results/berana/output_B1_800_09",
-        # "Results/berana/output_B1_1600_09",
-        # "Results/berana/output_B1",
-        # "Results/berana/output_B2",
-        # "Results/berana/output_B3",
+#         "Results/lettieri/output_L1_friction",
+#         # "Results/lettieri/output_L1_friction",
+#         # "Results/lettieri/output_L5_friction",
+#         # "Results/petruccelli/output_P1",
+#         # "Results/petruccelli/output_P2",
+#         # "Results/petruccelli/output_P3",
+#         # "Results/petruccelli/output_P4",
+#         # "Results/berana/output_B1_amr",
+#         # "Results/berana/output_B1_amr",
+#         # "Results/berana/output_B1_200_09",
+#         # "Results/berana/output_B1_400_09",
+#         # "Results/berana/output_B1_800_09",
+#         # "Results/berana/output_B1_1600_09",
+#         # "Results/berana/output_B1",
+#         # "Results/berana/output_B2",
+#         # "Results/berana/output_B3",
 
-        # "Results/petruccelli/output_P1_buffer",
-        # "Results/petruccelli/output_P2_buffer",
-        # "Results/petruccelli/output_P3_buffer",
-        # "Results/petruccelli/output_P4_buffer",
+#         # "Results/petruccelli/output_P1_buffer",
+#         # "Results/petruccelli/output_P2_buffer",
+#         # "Results/petruccelli/output_P3_buffer",
+#         # "Results/petruccelli/output_P4_buffer",
 
-        # "Results/petruccelli/output_P1_buffer_5_percent",
-        # "Results/petruccelli/output_P2_buffer_5_percent",
-        # "Results/petruccelli/output_P3_buffer_5_percent",
-        # "Results/petruccelli/output_P4_buffer_5_percent",
+#         # "Results/petruccelli/output_P1_buffer_5_percent",
+#         # "Results/petruccelli/output_P2_buffer_5_percent",
+#         # "Results/petruccelli/output_P3_buffer_5_percent",
+#         # "Results/petruccelli/output_P4_buffer_5_percent",
 
-        # "Results/lettieri/output_L1_smooth_5_percent",
-        # "Results/lettieri/output_L5_smooth_5_percent",
-        # "Results/lettieri/output_L1_friction_5_percent",
-        # "Results/lettieri/output_L5_friction_5_percent",
-        # "Results/petruccelli/output_P1_5_percent",
-        # "Results/petruccelli/output_P2_5_percent",
-        # "Results/petruccelli/output_P3_5_percent",
-        # "Results/petruccelli/output_P4_5_percent",
+#         # "Results/lettieri/output_L1_smooth_5_percent",
+#         # "Results/lettieri/output_L5_smooth_5_percent",
+#         # "Results/lettieri/output_L1_friction_5_percent",
+#         # "Results/lettieri/output_L5_friction_5_percent",
+#         # "Results/petruccelli/output_P1_5_percent",
+#         # "Results/petruccelli/output_P2_5_percent",
+#         # "Results/petruccelli/output_P3_5_percent",
+#         # "Results/petruccelli/output_P4_5_percent",
 
-        # "Results/lettieri/output_L1_smooth_0_percent_vel",
-        # "Results/lettieri/output_L5_smooth_0_percent_vel",
-        # "Results/lettieri/output_L1_friction_0_percent_vel",
-        # "Results/lettieri/output_L5_friction_0_percent_vel",
-        # "Results/petruccelli/output_P1_0_percent_vel",
-        # "Results/petruccelli/output_P2_0_percent_vel",
-        # "Results/petruccelli/output_P3_0_percent_vel",
-        # "Results/petruccelli/output_P4_0_percent_vel",
+#         # "Results/lettieri/output_L1_smooth_0_percent_vel",
+#         # "Results/lettieri/output_L5_smooth_0_percent_vel",
+#         # "Results/lettieri/output_L1_friction_0_percent_vel",
+#         # "Results/lettieri/output_L5_friction_0_percent_vel",
+#         # "Results/petruccelli/output_P1_0_percent_vel",
+#         # "Results/petruccelli/output_P2_0_percent_vel",
+#         # "Results/petruccelli/output_P3_0_percent_vel",
+#         # "Results/petruccelli/output_P4_0_percent_vel",
 
-        # "Results/petruccelli/output_P1_0_percent_vel_rough",
-        # "Results/petruccelli/output_P2_0_percent_vel_rough",
-        # "Results/petruccelli/output_P3_0_percent_vel_rough",
-        # "Results/petruccelli/output_P4_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P1_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P2_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P3_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-        # "Results/nakagawa/output_NA_6b",
-        # "Results/nakagawa/output_NA_7d",
-        # "Results/nakagawa/output_NA_9b",
+#         # "Results/nakagawa/output_NA_6b",
+#         # "Results/nakagawa/output_NA_7d",
+#         # "Results/nakagawa/output_NA_9b",
 
-        # "Results/moby_dick/output_MD_20d",
-        # "Results/moby_dick/output_MD_20d_smooth",
-        # "Results/moby_dick/output_MD_120a",
+#         # "Results/moby_dick/output_MD_20d",
+#         # "Results/moby_dick/output_MD_20d_smooth",
+#         # "Results/moby_dick/output_MD_120a",
 
-        # "Results/zhu_elbel/output_ZE_2a",
-        # "Results/zhu_elbel/output_ZE_10a",
+#         # "Results/zhu_elbel/output_ZE_2a",
+#         # "Results/zhu_elbel/output_ZE_10a",
 
-        "Results/CM-10.2"
-    ],
+#         # "Results/CM-10.2"
+#     ],
 
-    fluidStateVarNames=["Mach", "Velocity", "Pressure", "Density"],
+#     fluidStateVarNames=["Mach", "Velocity", "Pressure", "Density"],
 
-    iterationIndexes=[
-        0
-    ],
+#     iterationIndexes=[
+#         0
+#     ],
 
-    simulationLegendLabels=[
-        # "L1 smooth",
-        # "L5 smooth",
+#     simulationLegendLabels=[
+#         # "L1 smooth",
+#         # "L5 smooth",
 
-        "Lettieri L1 (friction) PyShockFlow - initialization",
-        # "Lettieri L1 (friction) PyShockFlow - final solution",
-        # "L5 friction",
-        # "P1 friction",
-        # "P2 friction",
-        # "P3 friction",
-        # "P4 friction",
-        # "B1 friction amr",
-        # "B1 friction 200",
-        # "B1 friction 400",
-        # "B1 friction 800",
-        # "B1 friction 1600",
-        # "B1 friction amr",
-        # "B1 friction amr",
-        # "B1 friction",
-        # "B2 friction",
-        # "B3 friction",
+#         "Lettieri L1 (friction) PyShockFlow - initialization",
+#         # "Lettieri L1 (friction) PyShockFlow - final solution",
+#         # "L5 friction",
+#         # "P1 friction",
+#         # "P2 friction",
+#         # "P3 friction",
+#         # "P4 friction",
+#         # "B1 friction amr",
+#         # "B1 friction 200",
+#         # "B1 friction 400",
+#         # "B1 friction 800",
+#         # "B1 friction 1600",
+#         # "B1 friction amr",
+#         # "B1 friction amr",
+#         # "B1 friction",
+#         # "B2 friction",
+#         # "B3 friction",
 
-        # "L1 smooth 5 percent",
-        # "L5 smooth 5 percent",
-        # "L1 friction 5 percent",
-        # "L5 friction 5 percent",
-        # "P1 friction 5 percent",
-        # "P2 friction 5 percent",
-        # "P3 friction 5 percent",
-        # "P4 friction 5 percent",
+#         # "L1 smooth 5 percent",
+#         # "L5 smooth 5 percent",
+#         # "L1 friction 5 percent",
+#         # "L5 friction 5 percent",
+#         # "P1 friction 5 percent",
+#         # "P2 friction 5 percent",
+#         # "P3 friction 5 percent",
+#         # "P4 friction 5 percent",
 
-        # "L1 smooth 0 percent vel",
-        # "L5 smooth 0 percent vel",
-        # "L1 friction 0 percent vel",
-        # "L5 friction 0 percent vel",
-        # "P1 friction 0 percent vel",
-        # "P2 friction 0 percent vel",
-        # "P3 friction 0 percent vel",
-        # "P4 friction 0 percent vel",
+#         # "L1 smooth 0 percent vel",
+#         # "L5 smooth 0 percent vel",
+#         # "L1 friction 0 percent vel",
+#         # "L5 friction 0 percent vel",
+#         # "P1 friction 0 percent vel",
+#         # "P2 friction 0 percent vel",
+#         # "P3 friction 0 percent vel",
+#         # "P4 friction 0 percent vel",
 
-        # "P1 friction 0 percent vel rough",
-        # "P2 friction 0 percent vel rough",
-        # "P3 friction 0 percent vel rough",
-        # "P4 friction 0 percent vel rough",
+#         # "P1 friction 0 percent vel rough",
+#         # "P2 friction 0 percent vel rough",
+#         # "P3 friction 0 percent vel rough",
+#         # "P4 friction 0 percent vel rough",
 
-        # "NA_6b",
-        # "NA_7d",
-        # "NA_9b",
+#         # "NA_6b",
+#         # "NA_7d",
+#         # "NA_9b",
 
-        # "MD_20d",
-        # "MD_20d_smooth",
-        # "MD_120a",
+#         # "MD_20d",
+#         # "MD_20d_smooth",
+#         # "MD_120a",
 
-        # "ZE_2a",
-        # "ZE_10a"
-    ],
+#         # "ZE_2a",
+#         # "ZE_10a"
+#     ],
 
-    verificationData=verificationData,
-    # validationData=validationData,
-    showNozzleGeometry=True,
-    showMeshNodes=True,
-    showGhostNodes=True, 
-    separatePlots=False, 
-    saveFigures=False
-)
-plt.show()
+#     verificationData=verificationData,
+#     # validationData=validationData,
+#     showNozzleGeometry=True,
+#     showMeshNodes=True,
+#     showGhostNodes=True, 
+#     separatePlots=False, 
+#     saveFigures=False
+# )
+# plt.show()
 
 
 import matplotlib.pyplot as plt
 from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_profile_figs, TNAVY
 
-folder = "Results/lettieri/output_L1_friction"
+
+
+# folder = "Results/lettieri/output_L1_smooth"
+
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],          # same run twice: initial field and converged solution
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+#     iterationIndexes=[-1],                 # -1 = last stored iteration
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],         # any matplotlib colour; "0.55" is grey
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         paths={"Pressure": "verification_data/lettieri/L1_smooth__pressure.csv", "LiquidMassFraction": "verification_data/lettieri/L1_friction__LiquidMassFraction.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "LiquidMassFraction": "Cioffi et al. (1D HEM)"},
+#     ),
+#     validationData=VandVSpec(
+#         paths={"Pressure": "validation_data/lettieri/L1_friction__pressure.csv"},
+#         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
+#     ),
+#     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
+#     showMeshNodes=True,        # dots on the nozzle contour
+#     legendTitle="Case L1 (smooth)",     # bold legend header with a line under it
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
+
+
+# folder = "Results/lettieri/output_L1_friction"
+
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],          # same run twice: initial field and converged solution
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+#     iterationIndexes=[-1],                 # -1 = last stored iteration
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],         # any matplotlib colour; "0.55" is grey
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         paths={"Pressure": "verification_data/lettieri/L1_friction__pressure.csv", "LiquidMassFraction": "verification_data/lettieri/L1_friction__LiquidMassFraction.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "LiquidMassFraction": "Cioffi et al. (1D HEM)"},
+#     ),
+#     validationData=VandVSpec(
+#         paths={"Pressure": "validation_data/lettieri/L1_friction__pressure.csv"},
+#         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
+#     ),
+#     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
+#     showMeshNodes=True,        # dots on the nozzle contour
+#     legendTitle="Case L1 (friction)",     # bold legend header with a line under it
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
+
+
+
+# folder = "Results/lettieri/output_L5_smooth"
+
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],          # same run twice: initial field and converged solution
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+#     iterationIndexes=[-1],                 # -1 = last stored iteration
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],         # any matplotlib colour; "0.55" is grey
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         paths={"Pressure": "verification_data/lettieri/L5_smooth__pressure.csv", "LiquidMassFraction": "verification_data/lettieri/L5_friction__LiquidMassFraction.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "LiquidMassFraction": "Cioffi et al. (1D HEM)"},
+#     ),
+#     validationData=VandVSpec(
+#         paths={"Pressure": "validation_data/lettieri/L5_friction__pressure.csv"},
+#         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
+#     ),
+#     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
+#     showMeshNodes=True,        # dots on the nozzle contour
+#     legendTitle="Case L5 (smooth)",     # bold legend header with a line under it
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
+
+
+
+# folder = "Results/lettieri/output_L5_friction"
+
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],          # same run twice: initial field and converged solution
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+#     iterationIndexes=[-1],                 # -1 = last stored iteration
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],         # any matplotlib colour; "0.55" is grey
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         paths={"Pressure": "verification_data/lettieri/L5_friction__pressure.csv", "LiquidMassFraction": "verification_data/lettieri/L5_friction__LiquidMassFraction.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "LiquidMassFraction": "Cioffi et al. (1D HEM)"},
+#     ),
+#     validationData=VandVSpec(
+#         paths={"Pressure": "validation_data/lettieri/L5_friction__pressure.csv"},
+#         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
+#     ),
+#     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
+#     showMeshNodes=True,        # dots on the nozzle contour
+#     legendTitle="Case L5 (friction)",     # bold legend header with a line under it
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
+
+
+folder = "Results/petruccelli/output_P1"
 
 generate_fluid_state_var_profile_figs(
-    resultsFolders=[folder],          # same run twice: initial field and converged solution
-    fluidStateVarNames=["Pressure", "Mach"],  # one figure per variable
+    resultsFolders=[folder],
+    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
     iterationIndexes=[-1],                 # -1 = last stored iteration
     simulationLegendLabels=["PyShockFlow, converged"],
-    simulationColors=[TNAVY],         # any matplotlib colour; "0.55" is grey
+    simulationColors=[TNAVY],
     simulationLineStyles=["-"],
     verificationData=VandVSpec(
-        paths={"Pressure": "verification_data/lettieri/L1_friction__pressure.csv"},
-        legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
+        paths={"Pressure": "verification_data/petruccelli/P1_friction__pressure.csv", "Mach": "verification_data/petruccelli/P1_friction__mach.csv"},
+        legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
     ),
-    validationData=VandVSpec(
-        paths={"Pressure": "validation_data/lettieri/L1_friction__pressure.csv"},
-        legend_labels={"Pressure": "Lettieri et al. (experiment)"},
-    ),
-    showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
-    showMeshNodes=True,        # dots on the nozzle contour
-    legendTitle="Case L1 (friction)",     # bold legend header with a line under it
+    showNozzleGeometry=True,
+    showMeshNodes=True,
+    legendTitle="Case P1 (friction)",
     fontSize=14,
     transparentLegend=0.6
 )
 plt.show()
+
+
+folder = "Results/petruccelli/output_P2"
+
+generate_fluid_state_var_profile_figs(
+    resultsFolders=[folder],
+    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
+    iterationIndexes=[-1],
+    simulationLegendLabels=["PyShockFlow, converged"],
+    simulationColors=[TNAVY],
+    simulationLineStyles=["-"],
+    verificationData=VandVSpec(
+        paths={"Pressure": "verification_data/petruccelli/P2_friction__pressure.csv"},
+        legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
+    ),
+    showNozzleGeometry=True,
+    showMeshNodes=True,
+    legendTitle="Case P2 (friction)",
+    fontSize=14,
+    transparentLegend=0.6
+)
+plt.show()
+
+
+folder = "Results/petruccelli/output_P3"
+
+generate_fluid_state_var_profile_figs(
+    resultsFolders=[folder],
+    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
+    iterationIndexes=[-1],
+    simulationLegendLabels=["PyShockFlow, converged"],
+    simulationColors=[TNAVY],
+    simulationLineStyles=["-"],
+    verificationData=VandVSpec(
+        paths={"Pressure": "verification_data/petruccelli/P3_friction__pressure.csv", "Mach": "verification_data/petruccelli/P3_friction__mach.csv"},
+        legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
+    ),
+    showNozzleGeometry=True,
+    showMeshNodes=True,
+    legendTitle="Case P3 (friction)",
+    fontSize=14,
+    transparentLegend=0.6
+)
+plt.show()
+
+
+folder = "Results/petruccelli/output_P4"
+
+generate_fluid_state_var_profile_figs(
+    resultsFolders=[folder],
+    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
+    iterationIndexes=[-1],
+    simulationLegendLabels=["PyShockFlow, converged"],
+    simulationColors=[TNAVY],
+    simulationLineStyles=["-"],
+    verificationData=VandVSpec(
+        # two reference curves for one variable: drawn with different dash patterns
+        paths={"Pressure": ("verification_data/petruccelli/P4_friction__pressure.csv",
+                            "verification_data/petruccelli/P4_friction__pressure_HLL.csv")},
+        legend_labels={"Pressure": ("Cioffi et al. (1D HEM, Rusanov)", "Cioffi et al. (1D HEM, HLL)")},
+    ),
+    showNozzleGeometry=True,
+    showMeshNodes=True,
+    legendTitle="Case P4 (friction)",
+    fontSize=14,
+    transparentLegend=0.6
+)
+plt.show()
+
 
 # pressureAnimation = generate_fluid_state_var_profile_animation_plotly(
 #     results_folder="Results/lettieri/output_L5_friction_debug_3",

@@ -44,6 +44,10 @@ class FluidIdeal():
         soundSpeed = self.computeSoundSpeed_p_rho(p, rho)
         return np.abs(u)/soundSpeed
 
+    def computeQuality_p_rho(self, p, rho):
+        """non-used inputs present for same reason as computeComprFactorZ_p_rho."""
+        raise NotImplementedError("Two-phase flow is not supported for ideal fluids.")
+
     def computeComprFactorZ_p_rho(self, p, rho):
         """
         Includes rho since real fluids need this information. We want to achieve a simple 

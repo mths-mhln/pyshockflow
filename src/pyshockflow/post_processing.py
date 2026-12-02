@@ -435,6 +435,8 @@ _AXIS_LABELS = {
     "Mach": (r"Mach number $M$ (-)", 1.0),
     "Entropy": (r"Entropy $s$ (kJ/(kg$\,$K))", 1e-3),
     "Temperature": (r"Temperature $T$ (K)", 1.0),
+    "Quality": (r"Vapour quality $x$ (-)", 1.0),
+    "LiquidMassFraction": (r"Liquid mass fraction $y_\mathrm{L}$ (-)", 1.0),
 }
 
 #: Fluid state variables that can be read straight off the stored fluid
@@ -474,6 +476,10 @@ def _compute_fluid_state_var_profile(
         return driver.fluidModel.computeEntropy_p_rho(pressure, density)
     if fluidStateVarName == "Temperature":
         return driver.fluidModel.computeTemperature_p_rho(pressure, density)
+    if fluidStateVarName == "Quality":
+        return driver.fluidModel.computeQuality_p_rho(pressure, density)
+    if fluidStateVarName == "LiquidMassFraction":
+        return 1 - driver.fluidModel.computeQuality_p_rho(pressure, density)
 
     raise ValueError(
         f"Unsupported fluidStateVarName '{fluidStateVarName}'. Supported "
@@ -606,7 +612,8 @@ def generate_fluid_state_var_profile_figs(
     fluidStateVarNames:
         Fluid state variables to plot. One figure is generated per entry.
         Supported values: "Density", "Pressure", "Velocity",
-        "internalEnergy", "Mach", "Entropy", "Temperature".
+        "internalEnergy", "Mach", "Entropy", "Temperature", "Quality",
+        "LiquidMassFraction".
     iterationIndexes:
         Iteration index to plot for each results folder (same order/length
         as `resultsFolders`). -1 selects the last stored iteration.
@@ -640,6 +647,7 @@ def generate_fluid_state_var_profile_figs(
             Figures/lettieri/compare__L1_friction__L5_friction/Pressure__iter_2500.pdf
             
         The file name holds the variable and the plotted iteration index(es).
+        Figures in the same folder with other iteration index(es) are removed.
     figuresFolder:
         Root folder of the saved figures, relative to the working directory
         (like "Results").
@@ -842,12 +850,15 @@ def generate_fluid_state_var_profile_figs(
                 contourX = np.asarray(geometry["deviceX"]) * xScale
                 contourY = np.asarray(geometry["deviceY"]) * xScale
                 axGeometry = ax.twinx()
-                axGeometry.fill_between(contourX, 0, contourY, color=TUDELFT_BLUE, alpha=0.15, linewidth=0)
-                axGeometry.plot(contourX, contourY, color=TUDELFT_BLUE, linewidth=0.8)
+                # The geometry is context, so it is drawn in grey, apart from the
+                # coloured profiles. Its axis is grey too, to show which curve it belongs to.
+                axGeometry.fill_between(contourX, 0, contourY, color="0.85", linewidth=0)
+                axGeometry.plot(contourX, contourY, color="0.5", linewidth=0.8)
                 axGeometry.set_ylim(0, contourY.max() / 0.35)
                 topology = last_resultsAtIterIdx["config"].deviceTopology()
                 contourName = r"Half-height $y$" if topology == "planar" else r"Radius $r$"
-                axGeometry.set_ylabel(f"{contourName} ({xUnit})")
+                axGeometry.set_ylabel(f"{contourName} ({xUnit})", color="0.4")
+                axGeometry.tick_params(axis="y", which="both", colors="0.4")
                 # Draw the profiles on top of the silhouette, and keep the right ticks
                 # for the contour axis only.
                 ax.tick_params(which="both", right=False)
@@ -859,7 +870,7 @@ def generate_fluid_state_var_profile_figs(
                     axGeometry.plot(
                         meshX, meshData["yMeshNodes"][node_slice] * xScale,
                         linestyle="none", marker="o", markersize=2, markeredgewidth=0,
-                        color=TNAVY, label="Mesh nodes",
+                        color="0.3", label="Mesh nodes",
                     )
                     legendAxes.append(axGeometry)
 
@@ -899,6 +910,12 @@ def generate_fluid_state_var_profile_figs(
             if saveFigures:
                 outputPath = _figure_output_path(Path(figuresFolder), selected_items, fluidStateVarName)
                 outputPath.parent.mkdir(parents=True, exist_ok=True)
+                # Remove figures in this folder that belong to other iteration indexes.
+                iterationTag = outputPath.name.split("__iter_", 1)[1]
+                for oldFigure in outputPath.parent.glob("*__iter_*.*"):
+                    if oldFigure.stem.split("__iter_", 1)[1] != iterationTag:
+                        oldFigure.unlink()
+                        print(f"Removed figure: {oldFigure}")
                 for figureFormat in figureFormats:
                     savePath = outputPath.with_name(f"{outputPath.name}.{figureFormat.lstrip('.')}")
                     fig.savefig(savePath)

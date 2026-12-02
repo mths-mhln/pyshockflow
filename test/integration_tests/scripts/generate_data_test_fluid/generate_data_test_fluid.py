@@ -15,7 +15,7 @@ from pyshockflow.fluid import FluidReal
 from fluid_properties.coolprop_interface import CoolPropAbstractState_v2
 from thermoplot.isolines import construct_saturation_dome
 from thermoplot.thermoplot import thermoplot_cached
-from thermoplot.configthermoplot import ConfigThermoplot
+from thermoplot.config import Config
 
 
 
@@ -99,7 +99,7 @@ for fluid in fluid_data.keys():
     fig = thermoplot_cached(input_file_path)
     axes = fig.get_axes()
     AS = CoolPropAbstractState_v2("REFPROP", fluid)
-    config = ConfigThermoplot(config_file=input_file_path)
+    config = Config(config_file=input_file_path)
     config.get_thermoplot_settings()
     dome_coords = construct_saturation_dome(config, AS)
     if plotting:
@@ -411,7 +411,7 @@ AS = CoolPropAbstractState_v2("REFPROP", "R1234ze(E)")
 
 # Instantiate thermoplot configuration file, and extract the domain boundaries
 input_file_path = "config/R1234ze(E).ini"
-config = ConfigThermoplot(config_file=input_file_path)
+config = Config(config_file=input_file_path)
 config.get_thermoplot_settings()
 if config.thermoplot_settings["diagram_type"] != "TS":
     raise ValueError("Only TS diagram type is supported.")
