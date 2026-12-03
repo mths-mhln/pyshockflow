@@ -333,97 +333,174 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # )
 # plt.show()
 
-AMR = True
+# AMR = False
 
-folder = f"Results/petruccelli/output_P1{'_amr' if AMR else ''}"
+# folder = f"Results/petruccelli/output_P1{'_amr' if AMR else ''}"
 
-generate_fluid_state_var_profile_figs(
-    resultsFolders=[folder],
-    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
-    iterationIndexes=[-1],                 # -1 = last stored iteration
-    simulationLegendLabels=["PyShockFlow, converged"],
-    simulationColors=[TNAVY],
-    simulationLineStyles=["-"],
-    verificationData=VandVSpec(
-        paths={"Pressure": "verification_data/petruccelli/P1_friction__pressure.csv", "Mach": "verification_data/petruccelli/P1_friction__mach.csv"},
-        legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
-    ),
-    showNozzleGeometry=True,
-    showMeshNodes=True,
-    legendTitle="Case P1 (friction)",
-    fontSize=14,
-    transparentLegend=0.6
-)
-plt.show()
-
-
-folder = f"Results/petruccelli/output_P2{'_amr' if AMR else ''}"
-
-generate_fluid_state_var_profile_figs(
-    resultsFolders=[folder],
-    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
-    iterationIndexes=[-1],
-    simulationLegendLabels=["PyShockFlow, converged"],
-    simulationColors=[TNAVY],
-    simulationLineStyles=["-"],
-    verificationData=VandVSpec(
-        paths={"Pressure": "verification_data/petruccelli/P2_friction__pressure.csv"},
-        legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
-    ),
-    showNozzleGeometry=True,
-    showMeshNodes=True,
-    legendTitle="Case P2 (friction)",
-    fontSize=14,
-    transparentLegend=0.6
-)
-plt.show()
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+#     iterationIndexes=[-1],                 # -1 = last stored iteration
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         paths={"Pressure": "verification_data/petruccelli/P1_friction__pressure.csv", "Mach": "verification_data/petruccelli/P1_friction__mach.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
+#     ),
+#     showNozzleGeometry=True,
+#     showMeshNodes=False,
+#     legendTitle="Case P1 (friction)",
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
 
 
+# folder = f"Results/petruccelli/output_P2{'_amr' if AMR else ''}"
 
-folder = f"Results/petruccelli/output_P3{'_amr' if AMR else ''}"
-
-generate_fluid_state_var_profile_figs(
-    resultsFolders=[folder],
-    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
-    iterationIndexes=[-1],
-    simulationLegendLabels=["PyShockFlow, converged"],
-    simulationColors=[TNAVY],
-    simulationLineStyles=["-"],
-    verificationData=VandVSpec(
-        paths={"Pressure": "verification_data/petruccelli/P3_friction__pressure.csv", "Mach": "verification_data/petruccelli/P3_friction__mach.csv"},
-        legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
-    ),
-    showNozzleGeometry=True,
-    showMeshNodes=True,
-    legendTitle="Case P3 (friction)",
-    fontSize=14,
-    transparentLegend=0.6
-)
-plt.show()
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
+#     iterationIndexes=[-1],
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         paths={"Pressure": "verification_data/petruccelli/P2_friction__pressure.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
+#     ),
+#     showNozzleGeometry=True,
+#     showMeshNodes=True,
+#     legendTitle="Case P2 (friction)",
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
 
 
-folder = f"Results/petruccelli/output_P4{'_amr' if AMR else ''}"
 
-generate_fluid_state_var_profile_figs(
-    resultsFolders=[folder],
-    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
-    iterationIndexes=[-1],
-    simulationLegendLabels=["PyShockFlow, converged"],
-    simulationColors=[TNAVY],
-    simulationLineStyles=["-"],
-    verificationData=VandVSpec(
-        # two reference curves for one variable: drawn with different dash patterns
-        paths={"Pressure": ("verification_data/petruccelli/P4_friction__pressure.csv",
-                            "verification_data/petruccelli/P4_friction__pressure_HLL.csv")},
-        legend_labels={"Pressure": ("Cioffi et al. (1D HEM, Rusanov)", "Cioffi et al. (1D HEM, HLL)")},
-    ),
-    showNozzleGeometry=True,
-    showMeshNodes=True,
-    legendTitle="Case P4 (friction)",
-    fontSize=14,
-    transparentLegend=0.6
-)
-plt.show()
+# folder = f"Results/petruccelli/output_P3{'_amr' if AMR else ''}"
+
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
+#     iterationIndexes=[-1],
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         paths={"Pressure": "verification_data/petruccelli/P3_friction__pressure.csv", "Mach": "verification_data/petruccelli/P3_friction__mach.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
+#     ),
+#     showNozzleGeometry=True,
+#     showMeshNodes=True,
+#     legendTitle="Case P3 (friction)",
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
+
+
+# folder = f"Results/petruccelli/output_P4{'_amr' if AMR else ''}"
+
+# generate_fluid_state_var_profile_figs(
+#     resultsFolders=[folder],
+#     fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
+#     iterationIndexes=[-1],
+#     simulationLegendLabels=["PyShockFlow, converged"],
+#     simulationColors=[TNAVY],
+#     simulationLineStyles=["-"],
+#     verificationData=VandVSpec(
+#         # two reference curves for one variable: drawn with different dash patterns
+#         paths={"Pressure": ("verification_data/petruccelli/P4_friction__pressure.csv",
+#                             "verification_data/petruccelli/P4_friction__pressure_HLL.csv")},
+#         legend_labels={"Pressure": ("Cioffi et al. (1D HEM, Rusanov)", "Cioffi et al. (1D HEM, HLL)")},
+#     ),
+#     showNozzleGeometry=True,
+#     showMeshNodes=True,
+#     legendTitle="Case P4 (friction)",
+#     fontSize=14,
+#     transparentLegend=0.6
+# )
+# plt.show()
+
+
+# CASES = {
+#     "P1": dict(
+#         paths={"Pressure": "verification_data/petruccelli/P1_friction__pressure.csv",
+#                "Mach":     "verification_data/petruccelli/P1_friction__mach.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)",
+#                        "Mach":     "Cioffi et al. (1D HEM)"},
+#         showMeshNodes=False,
+#     ),
+#     "P2": dict(
+#         paths={"Pressure": "verification_data/petruccelli/P2_friction__pressure.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
+#         showMeshNodes=True,
+#     ),
+#     "P3": dict(
+#         paths={"Pressure": "verification_data/petruccelli/P3_friction__pressure.csv",
+#                "Mach":     "verification_data/petruccelli/P3_friction__mach.csv"},
+#         legend_labels={"Pressure": "Cioffi et al. (1D HEM)",
+#                        "Mach":     "Cioffi et al. (1D HEM)"},
+#         showMeshNodes=True,
+#     ),
+#     "P4": dict(
+#         paths={"Pressure": ("verification_data/petruccelli/P4_friction__pressure.csv",
+#                             "verification_data/petruccelli/P4_friction__pressure_HLL.csv")},
+#         legend_labels={"Pressure": ("Cioffi et al. (1D HEM, Rusanov)",
+#                                     "Cioffi et al. (1D HEM, HLL)")},
+#         showMeshNodes=True,
+#     ),
+# }
+
+# AMR_COLOR = "#D1495B"   # any colour that contrasts with TNAVY
+
+# for case, spec in CASES.items():
+#     generate_fluid_state_var_profile_figs(
+#         resultsFolders=[f"Results/petruccelli/output_{case}",
+#                         f"Results/petruccelli/output_{case}_amr"],
+#         fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
+#         iterationIndexes=[-1,-1],
+#         simulationLegendLabels=["PyShockFlow, uniform mesh",
+#                                 "PyShockFlow, AMR"],
+#         simulationColors=[TNAVY, AMR_COLOR],
+#         simulationLineStyles=["-", "--"],
+#         verificationData=VandVSpec(
+#             paths=spec["paths"],
+#             legend_labels=spec["legend_labels"],
+#         ),
+#         showNozzleGeometry=True,
+#         showMeshNodes=spec["showMeshNodes"],
+#         legendTitle=f"Case {case} (friction)",
+#         fontSize=14,
+#         transparentLegend=0.6,
+#     )
+#     plt.show()
+
+
+for case in ["B1", "B2", "B3"]:
+    generate_fluid_state_var_profile_figs(
+        resultsFolders=[f"Results/berana/output_{case}"],
+        fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+        simulationLegendLabels=["PyShockFlow"],     # ", N nodes" is appended per mesh
+        verificationData=VandVSpec(
+            paths={"Pressure": f"verification_data/berana/{case}_friction__pressure.csv"},
+            legend_labels={"Pressure": "Berana et al. (1D model)"},
+        ),
+        validationData=VandVSpec(
+            paths={"Pressure": f"validation_data/berana/{case}_pressure.csv"},
+            legend_labels={"Pressure": "Berana et al. (experiment)"},
+        ),
+        showNozzleGeometry=True,
+        showMeshNodes=True,
+        legendTitle=f"Case {case}",
+        fontSize=14,
+        transparentLegend=0.6,
+        AMR=True,                                    # one curve per mesh, light (coarse) to dark (fine)
+    )
+    plt.show()
 
 
 # pressureAnimation = generate_fluid_state_var_profile_animation_plotly(
