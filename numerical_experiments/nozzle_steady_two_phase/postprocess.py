@@ -215,7 +215,6 @@ validationData = VandVSpec(
 #     verificationData=verificationData,
 #     # validationData=validationData,
 #     showNozzleGeometry=True,
-#     showMeshNodes=True,
 #     showGhostNodes=True, 
 #     separatePlots=False, 
 #     saveFigures=False
@@ -246,7 +245,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
 #     ),
 #     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
-#     showMeshNodes=True,        # dots on the nozzle contour
 #     legendTitle="Case L1 (smooth)",     # bold legend header with a line under it
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -272,7 +270,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
 #     ),
 #     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
-#     showMeshNodes=True,        # dots on the nozzle contour
 #     legendTitle="Case L1 (friction)",     # bold legend header with a line under it
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -299,7 +296,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
 #     ),
 #     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
-#     showMeshNodes=True,        # dots on the nozzle contour
 #     legendTitle="Case L5 (smooth)",     # bold legend header with a line under it
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -326,7 +322,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": "Lettieri et al. (experiment)"},
 #     ),
 #     showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
-#     showMeshNodes=True,        # dots on the nozzle contour
 #     legendTitle="Case L5 (friction)",     # bold legend header with a line under it
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -349,7 +344,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
 #     ),
 #     showNozzleGeometry=True,
-#     showMeshNodes=False,
 #     legendTitle="Case P1 (friction)",
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -371,7 +365,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
 #     ),
 #     showNozzleGeometry=True,
-#     showMeshNodes=True,
 #     legendTitle="Case P2 (friction)",
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -394,7 +387,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "Mach": "Cioffi et al. (1D HEM)"},
 #     ),
 #     showNozzleGeometry=True,
-#     showMeshNodes=True,
 #     legendTitle="Case P3 (friction)",
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -418,7 +410,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         legend_labels={"Pressure": ("Cioffi et al. (1D HEM, Rusanov)", "Cioffi et al. (1D HEM, HLL)")},
 #     ),
 #     showNozzleGeometry=True,
-#     showMeshNodes=True,
 #     legendTitle="Case P4 (friction)",
 #     fontSize=14,
 #     transparentLegend=0.6
@@ -432,26 +423,22 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #                "Mach":     "verification_data/petruccelli/P1_friction__mach.csv"},
 #         legend_labels={"Pressure": "Cioffi et al. (1D HEM)",
 #                        "Mach":     "Cioffi et al. (1D HEM)"},
-#         showMeshNodes=False,
 #     ),
 #     "P2": dict(
 #         paths={"Pressure": "verification_data/petruccelli/P2_friction__pressure.csv"},
 #         legend_labels={"Pressure": "Cioffi et al. (1D HEM)"},
-#         showMeshNodes=True,
 #     ),
 #     "P3": dict(
 #         paths={"Pressure": "verification_data/petruccelli/P3_friction__pressure.csv",
 #                "Mach":     "verification_data/petruccelli/P3_friction__mach.csv"},
 #         legend_labels={"Pressure": "Cioffi et al. (1D HEM)",
 #                        "Mach":     "Cioffi et al. (1D HEM)"},
-#         showMeshNodes=True,
 #     ),
 #     "P4": dict(
 #         paths={"Pressure": ("verification_data/petruccelli/P4_friction__pressure.csv",
 #                             "verification_data/petruccelli/P4_friction__pressure_HLL.csv")},
 #         legend_labels={"Pressure": ("Cioffi et al. (1D HEM, Rusanov)",
 #                                     "Cioffi et al. (1D HEM, HLL)")},
-#         showMeshNodes=True,
 #     ),
 # }
 
@@ -472,7 +459,6 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #             legend_labels=spec["legend_labels"],
 #         ),
 #         showNozzleGeometry=True,
-#         showMeshNodes=spec["showMeshNodes"],
 #         legendTitle=f"Case {case} (friction)",
 #         fontSize=14,
 #         transparentLegend=0.6,
@@ -494,7 +480,6 @@ for case in ["B1", "B2", "B3"]:
             legend_labels={"Pressure": "Berana et al. (experiment)"},
         ),
         showNozzleGeometry=True,
-        showMeshNodes=True,
         legendTitle=f"Case {case}",
         fontSize=14,
         transparentLegend=0.6,

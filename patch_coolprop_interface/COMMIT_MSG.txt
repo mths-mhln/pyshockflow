@@ -1,0 +1,18 @@
+coolprop_interface: CoolPropAbstractState_v2 and thermoplot copy updated to the merged, fixed version
+
+CoolPropAbstractState_v2 and thermoplot's CoolPropAbstractState were the same class, with a third copy in CHPC.
+The copies were merged and three shared bugs fixed. CoolPropAbstractState_v2 keeps its name and stays in
+fluid_properties; its code is now the same as CoolPropAbstractState in the thermoplot copy
+(src/thermoplot/coolprop_interface.py) and in CHPC, apart from the class name. Each keeps its own copy.
+Compared to the previous version:
+- tuple calls, e.g. FP.PropsSI(("A", "D", "Cpmass"), ...) in fluid.py, update the AbstractState once per
+  point instead of once per property: identical results, approx. 2-4x faster for 2-4 properties
+- phase imposition with the PropsSI syntax "T|liquid" / "T|gas" (from thermoplot)
+- fluid constants (Tcrit, Pcrit, Dcrit, Tmax, M, Ttriple) inside a tuple now return the full tuple;
+  previously the call returned only the first constant
+- _critical_value: a quality input is never considered critical (REFPROP reports Q = 998 at the critical
+  point); previously this happened through a silently caught error. Results unchanged.
+- removed the non-existent cache from the _update_one docstring
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+

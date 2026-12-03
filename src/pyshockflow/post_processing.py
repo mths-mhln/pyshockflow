@@ -581,7 +581,6 @@ def generate_fluid_state_var_profile_figs(
     verificationData: Optional[VandVSpec] = None,
     validationData: Optional[VandVSpec] = None,
     showNozzleGeometry: bool = False,
-    showMeshNodes: bool = False,
     showGhostNodes: bool = False,
     separatePlots: bool = False,
     saveFigures: bool = True,
@@ -632,11 +631,8 @@ def generate_fluid_state_var_profile_figs(
     showNozzleGeometry:
         If True, draws the nozzle contour as a shaded silhouette at the bottom
         of the figure, with its own axis on the right.
-    showMeshNodes:
-        If True, marks each mesh node with a dot on the nozzle contour, or just
-        above the x-axis when the contour is not shown.
     showGhostNodes:
-        If True, ghost nodes are included in the profiles and mesh node markers.
+        If True, ghost nodes are included in the profiles.
     separatePlots:
         If True, each simulation is plotted on its own figure instead of
         all sharing one set of axes.
@@ -871,9 +867,6 @@ def generate_fluid_state_var_profile_figs(
 
             ax.set_xlabel(rf"Axial position $x$ ({xUnit})")
             ax.set_ylabel(axisLabel)
-            legendAxes = [ax]
-            meshData = last_resultsAtIterIdx["meshData"]
-            meshX = meshData["xMeshNodes"][node_slice] * xScale
 
             # Nozzle contour as a shaded silhouette in the lower part of the figure,
             # on its own axis to the right.
@@ -885,7 +878,7 @@ def generate_fluid_state_var_profile_figs(
                 # The geometry is context, so it is drawn in grey, apart from the
                 # coloured profiles. Its axis is grey too, to show which curve it belongs to.
                 axGeometry.fill_between(contourX, 0, contourY, color="0.85", linewidth=0)
-                axGeometry.plot(contourX, contourY, color="0.5", linewidth=0.8)
+                axGeometry.plot(contourX, contourY, color="0.3", linewidth=1.5)
                 axGeometry.set_ylim(0, contourY.max() / 0.35)
                 topology = last_resultsAtIterIdx["config"].deviceTopology()
                 contourName = r"Half-height $y$" if topology == "planar" else r"Radius $r$"
@@ -897,30 +890,8 @@ def generate_fluid_state_var_profile_figs(
                 ax.set_zorder(axGeometry.get_zorder() + 1)
                 ax.patch.set_visible(False)
 
-                # Mesh nodes as dots on the contour.
-                if showMeshNodes:
-                    axGeometry.plot(
-                        meshX, meshData["yMeshNodes"][node_slice] * xScale,
-                        linestyle="none", marker="o", markersize=2, markeredgewidth=0,
-                        color="0.3", label="Mesh nodes",
-                    )
-                    legendAxes.append(axGeometry)
-
-            elif showMeshNodes:
-                # Without the contour, the mesh nodes are drawn as dots just above the x-axis.
-                ax.plot(
-                    meshX, np.full_like(meshX, 0.03), transform=ax.get_xaxis_transform(),
-                    linestyle="none", marker="o", markersize=2, markeredgewidth=0,
-                    color=TNAVY, label="Mesh nodes", zorder=2,
-                )
-
-            handles, labels = [], []
-            for legendAx in legendAxes:
-                axHandles, axLabels = legendAx.get_legend_handles_labels()
-                handles += axHandles
-                labels += axLabels
             legend = ax.legend(
-                handles, labels, loc=legendLocation, title=legendTitle,
+                loc=legendLocation, title=legendTitle,
                 title_fontproperties={"weight": "bold"}, alignment="left",
             )
             if transparentLegend is not False:
