@@ -29,6 +29,7 @@ from pyshockflow.driver import Driver
 from pyshockflow.config import Config as ConfigPyshockflow
 from cycler import cycler
 from matplotlib.lines import Line2D
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.transforms import IdentityTransform
 
 
@@ -575,7 +576,7 @@ def _figure_output_path(
 def generate_fluid_state_var_profile_figs(
     resultsFolders: list[str],
     fluidStateVarNames: list[str],
-    iterationIndexes: list[int],
+    iterationIndexes: Optional[list[int]] = None,
     simulationLegendLabels: Optional[list[str]] = None,
     verificationData: Optional[VandVSpec] = None,
     validationData: Optional[VandVSpec] = None,
@@ -619,7 +620,7 @@ def generate_fluid_state_var_profile_figs(
         "LiquidMassFraction".
     iterationIndexes:
         Iteration index to plot for each results folder (same order/length
-        as `resultsFolders`). -1 selects the last stored iteration.
+        as `resultsFolders`). -1 selects the last stored iteration. Required unless AMR=True.
     simulationLegendLabels:
         Legend label for each results folder (same order/length). Defaults
         to the folder paths if not given.
@@ -687,9 +688,10 @@ def generate_fluid_state_var_profile_figs(
     AMR:
         If True, plots for each results folder the last stored state on every
         mesh of the adaptive mesh refinement, each on its own nodes and labelled
-        with its number of nodes, to show how the solution converged with mesh
-        refinement. iterationIndexes, simulationColors and simulationLineStyles
-        are then ignored. Needs results saved with amrSnapshots.
+        with its number of nodes and coloured from light (coarsest) to dark
+        (finest), to show how the solution converged with mesh refinement.
+        iterationIndexes, simulationColors and simulationLineStyles are then
+        ignored. Needs results saved with amrSnapshots.
 
     Returns
     -------
@@ -704,6 +706,8 @@ def generate_fluid_state_var_profile_figs(
         common nozzle geometry, or if provided verification/validation data
         does not actually contain the variable it's associated with.
     """
+    if iterationIndexes is None and not AMR:
+        raise ValueError("iterationIndexes must be specified when AMR=False.")
     # Load only the requested step files when the simulation is unfinished
     # (all of them for AMR, which needs the last step of every mesh).
     simulationResultsHistories = collect_results_by_folder(
@@ -731,10 +735,13 @@ def generate_fluid_state_var_profile_figs(
 
     if AMR:
         # One curve per mesh: the last stored state on that mesh, coarsest mesh first.
-        simulationResultsAtIterIdxs, amrLabels = {}, []
+        # Coloured from light (coarsest mesh) to dark (finest mesh) per results folder.
+        simulationResultsAtIterIdxs, amrLabels, amrColors = {}, [], []
+        amrColorMap = LinearSegmentedColormap.from_list("amr", ["#B3E6FA", TUDELFT_BLUE, TNAVY])
         for (resultsFolder, history), label in zip(simulationResultsHistories.items(), simulationLegendLabels):
             if "amrSnapshots" not in history:
                 raise ValueError(f"{resultsFolder}: results hold no per-mesh states (amrSnapshots), so AMR=True is not possible.")
+            amrColors += list(amrColorMap(np.linspace(1, 0, len(history["amrSnapshots"]))[::-1]))
             for snapshot in history["amrSnapshots"]:
                 numNodes = snapshot["meshData"]["numMeshNodes"] - 2
                 simulationResultsAtIterIdxs[f"{resultsFolder}::entry-mesh{numNodes}"] = {
@@ -742,7 +749,7 @@ def generate_fluid_state_var_profile_figs(
                 }
                 amrLabels.append(f"{label}, {numNodes} nodes")
         simulationLegendLabels = amrLabels
-        simulationColors = simulationLineStyles = None
+        simulationColors, simulationLineStyles = amrColors, None
     else:
         simulationResultsAtIterIdxs = extract_results_at_iteration_indexes(
             simulationResultsHistories, iterationIndexes
