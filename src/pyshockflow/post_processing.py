@@ -406,8 +406,8 @@ def _process_v_and_v_data(v_and_v_data_paths: list[str]) -> list[dict, dict]:
     for v_and_v_data_path in v_and_v_data_paths:
         df = pd.read_csv(v_and_v_data_path)
         v_and_v_data.append({
-            df.columns[0]: df.iloc[1:, 0].values,
-            df.columns[1]: df.iloc[1:, 1].values
+            df.columns[0]: df.iloc[:, 0].values,
+            df.columns[1]: df.iloc[:, 1].values
         })
 
     return v_and_v_data
