@@ -92,8 +92,8 @@ validationData = VandVSpec(
 #         # "Results/petruccelli/output_P2",
 #         # "Results/petruccelli/output_P3",
 #         # "Results/petruccelli/output_P4",
-#         # "Results/berana/output_B1_amr",
-#         # "Results/berana/output_B1_amr",
+#         # "Results/berana/output_B1_sequencing",
+#         # "Results/berana/output_B1_sequencing",
 #         # "Results/berana/output_B1_200_09",
 #         # "Results/berana/output_B1_400_09",
 #         # "Results/berana/output_B1_800_09",
@@ -166,13 +166,13 @@ validationData = VandVSpec(
 #         # "P2 friction",
 #         # "P3 friction",
 #         # "P4 friction",
-#         # "B1 friction amr",
+#         # "B1 friction mesh sequencing",
 #         # "B1 friction 200",
 #         # "B1 friction 400",
 #         # "B1 friction 800",
 #         # "B1 friction 1600",
-#         # "B1 friction amr",
-#         # "B1 friction amr",
+#         # "B1 friction mesh sequencing",
+#         # "B1 friction mesh sequencing",
 #         # "B1 friction",
 #         # "B2 friction",
 #         # "B3 friction",
@@ -328,9 +328,9 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # )
 # plt.show()
 
-# AMR = False
+# MESH_SEQUENCING = False
 
-# folder = f"Results/petruccelli/output_P1{'_amr' if AMR else ''}"
+# folder = f"Results/petruccelli/output_P1{'_sequencing' if MESH_SEQUENCING else ''}"
 
 # generate_fluid_state_var_profile_figs(
 #     resultsFolders=[folder],
@@ -351,7 +351,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # plt.show()
 
 
-# folder = f"Results/petruccelli/output_P2{'_amr' if AMR else ''}"
+# folder = f"Results/petruccelli/output_P2{'_sequencing' if MESH_SEQUENCING else ''}"
 
 # generate_fluid_state_var_profile_figs(
 #     resultsFolders=[folder],
@@ -373,7 +373,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 
 
 
-# folder = f"Results/petruccelli/output_P3{'_amr' if AMR else ''}"
+# folder = f"Results/petruccelli/output_P3{'_sequencing' if MESH_SEQUENCING else ''}"
 
 # generate_fluid_state_var_profile_figs(
 #     resultsFolders=[folder],
@@ -394,7 +394,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # plt.show()
 
 
-# folder = f"Results/petruccelli/output_P4{'_amr' if AMR else ''}"
+# folder = f"Results/petruccelli/output_P4{'_sequencing' if MESH_SEQUENCING else ''}"
 
 # generate_fluid_state_var_profile_figs(
 #     resultsFolders=[folder],
@@ -442,17 +442,17 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     ),
 # }
 
-# AMR_COLOR = "#D1495B"   # any colour that contrasts with TNAVY
+# SEQUENCING_COLOR = "#D1495B"   # any colour that contrasts with TNAVY
 
 # for case, spec in CASES.items():
 #     generate_fluid_state_var_profile_figs(
 #         resultsFolders=[f"Results/petruccelli/output_{case}",
-#                         f"Results/petruccelli/output_{case}_amr"],
+#                         f"Results/petruccelli/output_{case}_sequencing"],
 #         fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],
 #         iterationIndexes=[-1,-1],
 #         simulationLegendLabels=["PyShockFlow, uniform mesh",
-#                                 "PyShockFlow, AMR"],
-#         simulationColors=[TNAVY, AMR_COLOR],
+#                                 "PyShockFlow, mesh sequencing"],
+#         simulationColors=[TNAVY, SEQUENCING_COLOR],
 #         simulationLineStyles=["-", "--"],
 #         verificationData=VandVSpec(
 #             paths=spec["paths"],
@@ -483,7 +483,8 @@ for case in ["B1", "B2", "B3"]:
         legendTitle=f"Case {case}",
         fontSize=14,
         transparentLegend=0.6,
-        AMR=True,                                    # one curve per mesh, light (coarse) to dark (fine)
+        meshSequencing=True,
+        figureSize=(7.3, 3.5)                                   # one curve per mesh, light (coarse) to dark (fine)
     )
     plt.show()
 
@@ -500,7 +501,7 @@ for case in ["B1", "B2", "B3"]:
 
 # render_profile_video("Results/berana/output_B1", "Pressure", "Results_berana_output_B1__pressure.mp4", speed=0.25)
 # render_profile_video("Results/berana/output_B3", "Pressure", "Results_berana_output_B3__pressure.mp4", speed=0.25)
-# render_profile_video("Results/berana/output_B1_amr", "Pressure", "Results_berana_output_B1__pressure.mp4", speed=0.25)
+# render_profile_video("Results/berana/output_B1_sequencing", "Pressure", "Results_berana_output_B1__pressure.mp4", speed=0.25)
 
 # render_profile_video("Results/nakagawa/output_NA_6b", "Pressure", "Results_nakagawa_output_NA_6b__pressure.mp4", speed=0.25)
 # render_profile_video("Results/nakagawa/output_NA_7d", "Pressure", "Results_nakagawa_output_NA_7d__pressure.mp4", speed=0.25)

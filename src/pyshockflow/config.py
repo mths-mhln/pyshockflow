@@ -272,8 +272,8 @@ class Config:
             ("MESH", "MESH_REFINEMENT_BOOL", [True],
                 {"MESH": ["X_START_REFINEMENT", "X_END_REFINEMENT", "NUM_REFINEMENT_MESH_NODES"]}),
 
-            ("MESH", "ADAPTIVE_MESH_REFINEMENT_BOOL", [True],
-                {"MESH": ["RELATIVE_AMR_TOLERANCE", "TOLERANCE_CALCULATION_METHOD"]}),
+            ("MESH", "MESH_SEQUENCING_BOOL", [True],
+                {"MESH": ["RELATIVE_MESH_SEQUENCING_TOLERANCE", "TOLERANCE_CALCULATION_METHOD"]}),
 
             ("NUMERICS", "INTERCELL_FLUX_SCHEME", ["roe", "roe_arabi", "roe_vinokur"],
                 {"NUMERICS": ["ENTROPY_FIX_ACTIVE_BOOL"]}),
@@ -408,9 +408,9 @@ class Config:
                 {"MESH": ["X_START_REFINEMENT", "X_END_REFINEMENT", "NUM_REFINEMENT_MESH_NODES"]},
                 "MESH_REFINEMENT_BOOL is False"),
 
-            ("MESH", "ADAPTIVE_MESH_REFINEMENT_BOOL", [False],
-                {"MESH": ["RELATIVE_AMR_TOLERANCE", "TOLERANCE_CALCULATION_METHOD"]},
-                "ADAPTIVE_MESH_REFINEMENT_BOOL is False"),
+            ("MESH", "MESH_SEQUENCING_BOOL", [False],
+                {"MESH": ["RELATIVE_MESH_SEQUENCING_TOLERANCE", "TOLERANCE_CALCULATION_METHOD"]},
+                "MESH_SEQUENCING_BOOL is False"),
 
             ("NUMERICS", "INTERCELL_FLUX_SCHEME", ["godunov"], 
                 {"NUMERICS": ["ENTROPY_FIX_ACTIVE_BOOL", "ENTROPY_FIX_COEFFICIENT"]},
@@ -511,11 +511,11 @@ class Config:
     def numberOfRefMeshNodes(self) -> int:
         return self._get_int("MESH", "NUM_REFINEMENT_MESH_NODES", positive=True)
 
-    def adaptiveMeshRefinementBool(self) -> bool:
-        return self._get_bool("MESH", "ADAPTIVE_MESH_REFINEMENT_BOOL", default=False)
+    def meshSequencingBool(self) -> bool:
+        return self._get_bool("MESH", "MESH_SEQUENCING_BOOL", default=False)
 
-    def relativeAMRTolerance(self) -> float:
-        return self._get_float("MESH", "RELATIVE_AMR_TOLERANCE", positive=True)
+    def relativeMeshSequencingTolerance(self) -> float:
+        return self._get_float("MESH", "RELATIVE_MESH_SEQUENCING_TOLERANCE", positive=True)
     
     def toleranceCalculationMethod(self) -> str:
         return self._get_str("MESH", "TOLERANCE_CALCULATION_METHOD", lower = True, inputOptions=["vertical", "l2_norm", "normal"])

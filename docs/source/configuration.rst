@@ -61,11 +61,11 @@ Every input belongs to one of four classes: required (R), optional with the list
      - CR, CP
      - integer > 0
      - number of nodes in the refinement zone
-   * - ``ADAPTIVE_MESH_REFINEMENT_BOOL``
+   * - ``MESH_SEQUENCING_BOOL``
      - R*
      - ``True``, ``False``
-     - automated mesh refinement after convergence (nozzle only)
-   * - ``RELATIVE_AMR_TOLERANCE``
+     - mesh sequencing: start on a coarse mesh and double the number of nodes after every converged solution (nozzle only)
+   * - ``RELATIVE_MESH_SEQUENCING_TOLERANCE``
      - CR, CP
      - float > 0
      - tolerance on the change between two successive meshes
@@ -316,9 +316,9 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
    * - ``MESH_REFINEMENT_BOOL``
      - ``True``: refinement limits and number of nodes
      - ``False``: refinement limits and number of nodes
-   * - ``ADAPTIVE_MESH_REFINEMENT_BOOL``
-     - ``True``: AMR tolerance and method
-     - ``False``: AMR tolerance and method
+   * - ``MESH_SEQUENCING_BOOL``
+     - ``True``: mesh sequencing tolerance and method
+     - ``False``: mesh sequencing tolerance and method
    * - ``INTERCELL_FLUX_SCHEME``
      - Roe-type scheme: ``ENTROPY_FIX_ACTIVE_BOOL``; with the fix active also its coefficient
      - ``godunov``: both entropy-fix keys
@@ -402,7 +402,7 @@ The configuration below simulates the condensing CO2 expansion of case L1 of Let
    [MESH]
    NUM_MESH_NODES = 200
    MESH_REFINEMENT_BOOL = False
-   ADAPTIVE_MESH_REFINEMENT_BOOL = False
+   MESH_SEQUENCING_BOOL = False
 
    [TIME]
    MAX_TIME = 0.05

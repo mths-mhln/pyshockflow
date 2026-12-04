@@ -1336,23 +1336,23 @@ class Driver:
         # prepare output directory
         self.prepareOutputDirectory(config, resultsSubdirPath, restartFilePath, iterationIndex)
 
-        if config.adaptiveMeshRefinementBool():
-            amrVars = ("Density", "Velocity", "Pressure")
-            amrLevel = int(meshData.get("amrLevel", 0))
-            if restartFilePath is not None and "amrLevel" not in meshData and not config.meshRefinementBool():
+        if config.meshSequencingBool():
+            sequencingVars = ("Density", "Velocity", "Pressure")
+            sequencingLevel = int(meshData.get("sequencingLevel", 0))
+            if restartFilePath is not None and "sequencingLevel" not in meshData and not config.meshRefinementBool():
                 baseNodes = config.numberOfMeshNodes()
                 refinedNodes = meshData["numMeshNodes"] - 2
                 levelEstimate = refinedNodes / baseNodes
                 if levelEstimate >= 1 and np.isclose(levelEstimate, 2 ** round(np.log2(levelEstimate))):
-                    amrLevel = round(np.log2(levelEstimate))
-            meshData["amrLevel"] = amrLevel
+                    sequencingLevel = round(np.log2(levelEstimate))
+            meshData["sequencingLevel"] = sequencingLevel
             if restartFilePath is not None:
-                amrPrev = (
+                sequencingPrev = (
                     meshData["xMeshNodes"].copy(),
-                    {v: fluidState[v].copy() for v in amrVars},
+                    {v: fluidState[v].copy() for v in sequencingVars},
                 )
             else:
-                amrPrev = None
+                sequencingPrev = None
 
         # Save the initial state (iteration 0, t = 0) for a clean start; a restart
         # already has its initial file so we skip this.
@@ -1444,43 +1444,43 @@ class Driver:
                 
                 convergenceHist = convergenceHist + [True] if converged else []
                 if len(convergenceHist) >= config.convergencePatience():
-                    if not config.adaptiveMeshRefinementBool():
+                    if not config.meshSequencingBool():
                         newTime = timeMax
                         convergedSimulation = True
                     else:
                         xOld = meshData["xMeshNodes"]
-                        if amrPrev is not None:
+                        if sequencingPrev is not None:
                             # Change relative to the previous (coarser) converged solution.
                             toleranceMethod = config.toleranceCalculationMethod()
                             if toleranceMethod == "vertical":
                                 relDiff = max(
                                     np.max(np.abs(fluidState[v][1:-1]
-                                                    - np.interp(xOld[1:-1], amrPrev[0], amrPrev[1][v])))
+                                                    - np.interp(xOld[1:-1], sequencingPrev[0], sequencingPrev[1][v])))
                                     / (np.max(np.abs(fluidState[v][1:-1])) + 1e-300)
-                                    for v in amrVars
+                                    for v in sequencingVars
                                 )
                             elif toleranceMethod == "l2_norm":
                                 # The L2 metric measures the cumulative spatial difference.
                                 relDiff = max(
                                     np.linalg.norm(
                                         fluidState[v][1:-1]
-                                        - np.interp(xOld[1:-1], amrPrev[0], amrPrev[1][v])
+                                        - np.interp(xOld[1:-1], sequencingPrev[0], sequencingPrev[1][v])
                                     )
                                     / (np.linalg.norm(fluidState[v][1:-1]) + 1e-300)
-                                    for v in amrVars
+                                    for v in sequencingVars
                                 )
                             else:
                                 relDiff = max(
                                     np.max(_normalCurveDistance(
                                         xOld[1:-1],
                                         fluidState[v][1:-1],
-                                        amrPrev[0][1:-1],
-                                        amrPrev[1][v][1:-1],
+                                        sequencingPrev[0][1:-1],
+                                        sequencingPrev[1][v][1:-1],
                                     ))
-                                    for v in amrVars
+                                    for v in sequencingVars
                                 )
-                            print(f"AMR: {meshData['numMeshNodes']} nodes, change vs previous mesh: {relDiff:.3e}")
-                            if relDiff < config.relativeAMRTolerance():
+                            print(f"Mesh sequencing: {meshData['numMeshNodes']} nodes, change vs previous mesh: {relDiff:.3e}")
+                            if relDiff < config.relativeMeshSequencingTolerance():
                                 newTime = timeMax
                                 convergedSimulation = True
 
@@ -1492,20 +1492,20 @@ class Driver:
                                 resultsSubdirPath, iterationIndex, newTime
                             )
                             iterationIndex += 1
-                            amrPrev = (xOld, {v: fluidState[v].copy() for v in amrVars})
+                            sequencingPrev = (xOld, {v: fluidState[v].copy() for v in sequencingVars})
 
-                            amrLevel += 1
-                            meshData = self.generateMesh(config, deviceGeometryData, 2 ** amrLevel)
-                            meshData["amrLevel"] = amrLevel
-                            fluidState = {v: np.interp(meshData["xMeshNodes"], *amrPrev[:1], amrPrev[1][v])
-                                            for v in amrVars}
+                            sequencingLevel += 1
+                            meshData = self.generateMesh(config, deviceGeometryData, 2 ** sequencingLevel)
+                            meshData["sequencingLevel"] = sequencingLevel
+                            fluidState = {v: np.interp(meshData["xMeshNodes"], *sequencingPrev[:1], sequencingPrev[1][v])
+                                            for v in sequencingVars}
                             fluidState["staticInternalEnergy"] = fluidModel.computeInternalEnergy_p_rho(
                                 fluidState["Pressure"], fluidState["Density"]
                             )
                             fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)
                             conservativeState = self._conservativesFromFluidState(fluidState, fluidModel)
                             convergenceHist = []
-                            print(f"AMR: refining mesh to {meshData['numMeshNodes']} nodes, restarting from interpolated state")
+                            print(f"Mesh sequencing: refining mesh to {meshData['numMeshNodes']} nodes, restarting from interpolated state")
 
             # Periodic file output.
             if iterationIndex % writeInterval == 0:
@@ -1746,7 +1746,7 @@ class Driver:
                 if np.array_equal(sourceMeshNodes, finalMeshNodes):
                     fluidStateHistory[variable][:, iFile] = sourceValues
                 else:
-                    # Store all states on the final mesh so histories remain rectangular after AMR.
+                    # Store all states on the final mesh so histories remain rectangular after mesh sequencing.
                     fluidStateHistory[variable][:, iFile] = np.interp(
                         finalMeshNodes, sourceMeshNodes, sourceValues
                     )
@@ -1759,8 +1759,8 @@ class Driver:
             "timeHistory": timeHistory,
             "fluidStateHistory": fluidStateHistory,
             # Last stored state of each mesh on its own nodes, coarsest mesh first,
-            # so that AMR convergence can be shown without interpolation.
-            "amrSnapshots": [
+            # so that the convergence with the number of nodes can be shown without interpolation.
+            "sequencingSnapshots": [
                 {key: singleIterResult[key] for key in ("iterIdx", "time", "meshData", "fluidState")}
                 for _, singleIterResult in sorted({r['meshId']: r for r in singleIterResults}.items())
             ],
@@ -2738,8 +2738,8 @@ def saveSingleIterResult(config, deviceGeometryData, meshData, fluidState, resul
     None.
     """
     # Data that does not change every step is written once: the config and geometry
-    # to model.pik, and each mesh to mesh_<id>.pik, with the AMR level as id.
-    meshId = int(meshData.get("amrLevel", 0))
+    # to model.pik, and each mesh to mesh_<id>.pik, with the mesh sequencing level as id.
+    meshId = int(meshData.get("sequencingLevel", 0))
     modelPath = resultsSubdirPath / "model.pik"
     if not modelPath.is_file():
         with open(modelPath, "wb") as fh:

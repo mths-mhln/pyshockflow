@@ -44,7 +44,7 @@ The table below summarizes what can be selected in the configuration file.
    * - Wall friction
      - Haaland correlation with wall roughness; Beattie-Whalley viscosity in the two-phase region
    * - Mesh
-     - uniform, or with a refinement zone; automated mesh refinement
+     - uniform, or with a refinement zone; mesh sequencing
    * - Numerical flux
      - Godunov, Roe, Roe-Arabi, Roe-Vinokur; Harten-Hyman entropy fix
    * - Reconstruction

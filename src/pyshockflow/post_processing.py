@@ -594,7 +594,7 @@ def generate_fluid_state_var_profile_figs(
     xUnit: str = "auto",
     figureSize: tuple[float, float] = (6.2, 3.1),
     fontSize: float = 10,
-    AMR: bool = False,
+    meshSequencing: bool = False,
 ) -> list[plt.Figure]:
     """Plot spatial profiles of one or more fluid state variables across one
     or more simulation results, optionally overlaid with verification and/or
@@ -618,7 +618,7 @@ def generate_fluid_state_var_profile_figs(
         "LiquidMassFraction".
     iterationIndexes:
         Iteration index to plot for each results folder (same order/length
-        as `resultsFolders`). -1 selects the last stored iteration. Required unless AMR=True.
+        as `resultsFolders`). -1 selects the last stored iteration. Required unless meshSequencing=True.
     simulationLegendLabels:
         Legend label for each results folder (same order/length). Defaults
         to the folder paths if not given.
@@ -680,13 +680,13 @@ def generate_fluid_state_var_profile_figs(
         is included at its own width: a figure scaled to half the text width shows
         its text at half size, so either set figureSize to the width it is shown
         at, e.g. (3.05, 2.4) for side-by-side subfigures, or raise fontSize.
-    AMR:
-        If True, plots for each results folder the last stored state on every
-        mesh of the adaptive mesh refinement, each on its own nodes and labelled
-        with its number of nodes and coloured from light (coarsest) to dark
-        (finest), to show how the solution converged with mesh refinement.
+    meshSequencing:
+        If True, plots for each results folder the converged state on every
+        mesh of the mesh sequencing, each on its own nodes and labelled with its
+        number of nodes and coloured from light (coarsest) to dark (finest), to
+        show how the solution converged with the number of nodes.
         iterationIndexes, simulationColors and simulationLineStyles are then
-        ignored. Needs results saved with amrSnapshots.
+        ignored. Needs results saved with sequencingSnapshots.
 
     Returns
     -------
@@ -701,12 +701,12 @@ def generate_fluid_state_var_profile_figs(
         common nozzle geometry, or if provided verification/validation data
         does not actually contain the variable it's associated with.
     """
-    if iterationIndexes is None and not AMR:
-        raise ValueError("iterationIndexes must be specified when AMR=False.")
+    if iterationIndexes is None and not meshSequencing:
+        raise ValueError("iterationIndexes must be specified when meshSequencing=False.")
     # Load only the requested step files when the simulation is unfinished
-    # (all of them for AMR, which needs the last step of every mesh).
+    # (all of them for mesh sequencing, which needs the last step of every mesh).
     simulationResultsHistories = collect_results_by_folder(
-        resultsFolders, iterationIndexes=None if AMR else iterationIndexes
+        resultsFolders, iterationIndexes=None if meshSequencing else iterationIndexes
     )
 
     if simulationLegendLabels is None:
@@ -728,23 +728,23 @@ def generate_fluid_state_var_profile_figs(
             f"Supported variables are: {sorted(_AXIS_LABELS)}."
         )
 
-    if AMR:
+    if meshSequencing:
         # One curve per mesh: the last stored state on that mesh, coarsest mesh first.
         # Coloured from light (coarsest mesh) to dark (finest mesh) per results folder.
-        simulationResultsAtIterIdxs, amrLabels, amrColors = {}, [], []
-        amrColorMap = LinearSegmentedColormap.from_list("amr", ["#B3E6FA", TUDELFT_BLUE, TNAVY])
+        simulationResultsAtIterIdxs, sequencingLabels, sequencingColors = {}, [], []
+        sequencingColorMap = LinearSegmentedColormap.from_list("sequencing", ["#B3E6FA", TUDELFT_BLUE, TNAVY])
         for (resultsFolder, history), label in zip(simulationResultsHistories.items(), simulationLegendLabels):
-            if "amrSnapshots" not in history:
-                raise ValueError(f"{resultsFolder}: results hold no per-mesh states (amrSnapshots), so AMR=True is not possible.")
-            amrColors += list(amrColorMap(np.linspace(1, 0, len(history["amrSnapshots"]))[::-1]))
-            for snapshot in history["amrSnapshots"]:
+            if "sequencingSnapshots" not in history:
+                raise ValueError(f"{resultsFolder}: results hold no per-mesh states (sequencingSnapshots), so meshSequencing=True is not possible.")
+            sequencingColors += list(sequencingColorMap(np.linspace(1, 0, len(history["sequencingSnapshots"]))[::-1]))
+            for snapshot in history["sequencingSnapshots"]:
                 numNodes = snapshot["meshData"]["numMeshNodes"] - 2
                 simulationResultsAtIterIdxs[f"{resultsFolder}::entry-mesh{numNodes}"] = {
                     "config": history["config"], "deviceGeometryData": history["deviceGeometryData"], **snapshot
                 }
-                amrLabels.append(f"{label}, {numNodes} nodes")
-        simulationLegendLabels = amrLabels
-        simulationColors, simulationLineStyles = amrColors, None
+                sequencingLabels.append(f"{label}, {numNodes} nodes")
+        simulationLegendLabels = sequencingLabels
+        simulationColors, simulationLineStyles = sequencingColors, None
     else:
         simulationResultsAtIterIdxs = extract_results_at_iteration_indexes(
             simulationResultsHistories, iterationIndexes

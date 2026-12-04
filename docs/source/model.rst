@@ -153,7 +153,7 @@ A nozzle simulation counts an iteration as converged if
 
 and stops once this holds for :math:`N_p` consecutive iterations (``CONVERGENCE_TOLERANCE`` and ``CONVERGENCE_PATIENCE``). The maximum norm does not let a large local change be averaged out over the domain, and the patience prevents a stop during a momentary stagnation of the transient.
 
-Converging a fine mesh from the initial field can take long, and most of this time is spent on the transient, which need not be resolved on the final mesh. With the automated mesh refinement, the simulation therefore starts on a coarse mesh, and the number of nodes is doubled after every converged solution, the converged density, velocity and pressure are interpolated onto the new mesh, and the time marching restarts. Since the first converged solution has no coarser counterpart, the mesh is refined at least once. The refinement ends when the solutions on two successive meshes differ by less than ``RELATIVE_AMR_TOLERANCE``, so that the comparison of successive meshes doubles as a mesh convergence study. For the cases of Berana et al., this reduced the run time from up to 20 hours to 1.5 hours. Despite its name, the option refines the entire mesh rather than local regions.
+Converging a fine mesh from the initial field can take long, and most of this time is spent on the transient, which need not be resolved on the final mesh. With mesh sequencing, the simulation therefore starts on a coarse mesh, and the number of nodes of the entire mesh is doubled after every converged solution, the converged density, velocity and pressure are interpolated onto the new mesh, and the time marching restarts. Since the first converged solution has no coarser counterpart, the mesh is refined at least once. The refinement ends when the solutions on two successive meshes differ by less than ``RELATIVE_MESH_SEQUENCING_TOLERANCE``, so that the comparison of successive meshes doubles as a mesh convergence study. For the cases of Berana et al., this reduced the run time from up to 20 hours to 1.5 hours.
 
 Limitations
 -----------
@@ -163,7 +163,7 @@ Limitations
 - Closures: the walls are adiabatic, and the two-phase friction relies on a single-phase correlation with a mixture viscosity.
 - Outlet: once the exit is supersonic, the outlet becomes transparent. A back pressure high enough to drive a shock into the nozzle is therefore ignored if the exit becomes supersonic during the transient, so that the converged solution can depend on the initialization.
 - The discontinuous HEM speed of sound can destabilize the Roe-type schemes at low vapour fractions, and MUSCL reconstruction is not yet robust for all two-phase cases.
-- The explicit scheme is limited by the CFL condition, and the iterative :math:`(\rho, e)` flash dominates the run time of a two-phase simulation. Case L1 of Lettieri et al. runs in about 3 minutes, the cases of Berana et al. in 1.5 hours with the automated mesh refinement.
+- The explicit scheme is limited by the CFL condition, and the iterative :math:`(\rho, e)` flash dominates the run time of a two-phase simulation. Case L1 of Lettieri et al. runs in about 3 minutes, the cases of Berana et al. in 1.5 hours with mesh sequencing.
 
 References
 ----------
