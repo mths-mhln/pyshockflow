@@ -5,7 +5,7 @@ PyShockFlow solves the quasi-1D Euler equations for the flow of an ideal gas or 
 The documentation is published at [mths-mhln.github.io/pyshockflow](https://mths-mhln.github.io/pyshockflow/), and covers the installation, running a simulation, all inputs of the configuration file, the model and the post-processing. Its sources are in `docs/`, from which it is built locally with Sphinx:
 
 ```bash
-uv pip install -r docs/requirements.txt
+uv pip install -r docs/requirements.txt   # pip: pip install -r docs/requirements.txt
 cd docs
 make html
 ```
@@ -14,24 +14,34 @@ after which the pages are found in `docs/build/html/index.html`.
 
 ## Installation
 
-The tool requires Python 3.12 or newer. Clone the repository, create a virtual environment with [uv](https://docs.astral.sh/uv/) and install the packages in editable mode:
+PyShockFlow requires Python 3.12 or newer, and is installed with [uv](https://docs.astral.sh/uv/) as standard, which is installed once per system with `pip install uv`, or with the standalone installer from the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/). Installing with pip works as well, with the pip commands in the comments below. Clone the repository and create the virtual environment `.venv`:
 
 ```bash
 git clone https://github.com/mths-mhln/pyshockflow.git
 cd pyshockflow
-uv venv
-.venv\Scripts\activate
-uv pip install -e .
+uv venv                         # pip: python -m venv .venv
 ```
 
-On Linux and macOS the environment is activated with `source .venv/bin/activate`. Real-fluid and two-phase simulations with REFPROP require a REFPROP licence and installation, in a location where CoolProp can find it.
-
-The installation is checked by running the automated tests from the root folder:
+Activate the virtual environment, once per terminal session:
 
 ```bash
-uv run pytest test/regression_tests/test_cases.py
-uv run pytest test/integration_tests/test_fluid.py
+.venv\Scripts\activate          # Windows (PowerShell or cmd)
+source .venv/Scripts/activate   # Windows (Git Bash)
+source .venv/bin/activate       # macOS and Linux
 ```
+
+If PowerShell refuses to run the activation script, allow local scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Install PyShockFlow in editable mode, together with the latest versions of its dependencies, and check the installation by running the automated tests:
+
+```bash
+uv pip install -e .             # pip: pip install -e .
+pytest test/regression_tests/test_cases.py
+cd test/integration_tests
+pytest test_fluid.py
+```
+
+The integration tests are run from their own folder, since they read their reference data with paths relative to it. If a newer version of a dependency causes problems: the exact versions with which PyShockFlow was last tested are recorded in `uv.lock`, and `uv sync` installs those.
+
+The dependencies are listed in `pyproject.toml`. Among them is [thermoplot](https://github.com/mths-mhln/thermoplot), for the T-s and p-h diagrams, of which the latest commit is installed, so git must be installed. While developing both, `uv pip install -e path/to/thermoplot` (pip: `pip install -e path/to/thermoplot`) replaces it by a local clone. Real-fluid and two-phase simulations with REFPROP require a REFPROP licence and installation, in a location where CoolProp can find it.
 
 ## How to run
 

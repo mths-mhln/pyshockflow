@@ -11,7 +11,6 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 
-from numpy.compat import Path
 from scipy.optimize import fsolve
 from scipy.interpolate import interp1d
 from pathlib import Path, WindowsPath
