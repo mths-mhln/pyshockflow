@@ -1367,8 +1367,13 @@ class Driver:
         while time < timeMax:
             iterationIndex += 1
             # compute more fluid states that are re-used throughout a single iteration
-            fluidState["soundSpeed"] = fluidModel.computeSoundSpeed_p_rho(
+            # the two-phase mask is computed once per iteration and reused by the sound
+            # speed, the viscosity and the Roe-Arabi scheme (always False for an ideal fluid).
+            fluidState["twoPhaseMask"] = fluidModel.computeTwoPhaseMask_p_rho(
                 fluidState["Pressure"], fluidState["Density"]
+            )
+            fluidState["soundSpeed"] = fluidModel.computeSoundSpeed_p_rho(
+                fluidState["Pressure"], fluidState["Density"], fluidState["twoPhaseMask"]
             )
 
             # Compute the CFL-limited timestep and clip it so we land exactly on timeMax.
@@ -2576,7 +2581,7 @@ def computeSourceTerms(config, meshData, fluidModel, fluidState):
             mu = fluidModel.mu
         # compute dynamic viscosity for real fluid using the current state
         elif config.fluidModelType() == "real":
-            mu_2phase = fluidModel.computeDynamicViscosity_p_rho(p, rho)    
+            mu_2phase = fluidModel.computeDynamicViscosity_p_rho(p, rho, fluidState.get("twoPhaseMask"))
             mu = mu_2phase 
         Re_2phase = rho * np.abs(u) * (2*meshData["yMeshNodes"]) / mu
         # extract surface roughness and compute contribution to friction factor

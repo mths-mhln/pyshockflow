@@ -37,7 +37,14 @@ class FluidIdeal():
     def computeEntropy_p_rho(self, p, rho):
         return p/(rho**self.gmma)
 
-    def computeSoundSpeed_p_rho(self, p, rho):
+    def computeTwoPhaseMask_p_rho(self, p, rho):
+        """An ideal fluid is never two-phase, so the mask is False everywhere. Present
+        so that the driver can call it for both fluid models without an if statement."""
+        return np.zeros(np.shape(p), dtype=bool)
+
+    def computeSoundSpeed_p_rho(self, p, rho, twoPhaseMask=None):
+        """twoPhaseMask is not used, it is present to keep the same function
+        signature as the real fluid."""
         return np.sqrt(self.gmma*p/rho)
 
     def computeMach_u_p_rho(self, u, p, rho):
@@ -233,15 +240,22 @@ class FluidReal():
         Q = FP.PropsSI('Q', 'P', p, 'D', rho, self.fluid)
         return Q
 
-    def computeSoundSpeed_p_rho(self, p: np.ndarray, rho: np.ndarray) -> np.ndarray:
-        # check if the state is two phase
+    def computeTwoPhaseMask_p_rho(self, p: np.ndarray, rho: np.ndarray) -> np.ndarray:
+        """Returns True where the state is two-phase."""
         # readers can find interpretation of the phase number in the CoolProp documentation:
         # https://coolprop.org/_static/doxygen/html/namespace_cool_prop.html#aa1ce7c368d1058004293708038241850a648039a97f7392876038eaf56cf91e95
         # under section "phases"
         phase = FP.PropsSI("Phase", "P", p, "D", rho, self.fluid)
-        
-        # if phase == 6, fluid is in two-phase region. 
-        mask_two_phase = (phase == 6)
+
+        # if phase == 6, fluid is in two-phase region.
+        return phase == 6
+
+    def computeSoundSpeed_p_rho(self, p: np.ndarray, rho: np.ndarray, twoPhaseMask: np.ndarray = None) -> np.ndarray:
+        """twoPhaseMask is optional: pass the mask of computeTwoPhaseMask_p_rho if it is
+        already known for these states, to avoid computing the phase twice."""
+        if twoPhaseMask is None:
+            twoPhaseMask = self.computeTwoPhaseMask_p_rho(p, rho)
+        mask_two_phase = twoPhaseMask
 
         # instantiate SOS array
         a = np.zeros_like(p)
@@ -321,15 +335,12 @@ class FluidReal():
         gamma_pT = 1 / (1 - p/cp*dv_dT_P)
         return gamma_pT
 
-    def computeDynamicViscosity_p_rho(self, p: np.ndarray, rho: np.ndarray) -> np.ndarray:
-        # check if the state is two phase
-        # readers can find interpretation of the phase number in the CoolProp documentation:
-        # https://coolprop.org/_static/doxygen/html/namespace_cool_prop.html#aa1ce7c368d1058004293708038241850a648039a97f7392876038eaf56cf91e95
-        # under section "phases"
-        phase = FP.PropsSI("Phase", "P", p, "D", rho, self.fluid)
-
-        # if phase == 6, fluid is in two-phase region.
-        mask_two_phase = (phase == 6)
+    def computeDynamicViscosity_p_rho(self, p: np.ndarray, rho: np.ndarray, twoPhaseMask: np.ndarray = None) -> np.ndarray:
+        """twoPhaseMask is optional: pass the mask of computeTwoPhaseMask_p_rho if it is
+        already known for these states, to avoid computing the phase twice."""
+        if twoPhaseMask is None:
+            twoPhaseMask = self.computeTwoPhaseMask_p_rho(p, rho)
+        mask_two_phase = twoPhaseMask
 
         # instantiate viscosity array
         mu = np.zeros_like(p)
