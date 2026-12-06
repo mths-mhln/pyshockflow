@@ -71,8 +71,8 @@ Every input belongs to one of four classes: required (R), optional with the list
      - tolerance on the change between two successive meshes
    * - ``TOLERANCE_CALCULATION_METHOD``
      - CR, CP
-     - ``vertical``, ``l2_norm``, ``normal``
-     - measure of that change: maximum pointwise difference, L2 norm of the difference, or distance normal to the profile
+     - ``l1_norm``, ``l2_norm``, ``vertical``
+     - measure of that change, relative to the same measure of the solution on the finer mesh: L1 norm, L2 norm or maximum of the difference; ``l1_norm`` is the standard choice for solutions with shocks
 
 [TIME]
 ------

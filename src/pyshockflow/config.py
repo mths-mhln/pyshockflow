@@ -518,7 +518,7 @@ class Config:
         return self._get_float("MESH", "RELATIVE_MESH_SEQUENCING_TOLERANCE", positive=True)
     
     def toleranceCalculationMethod(self) -> str:
-        return self._get_str("MESH", "TOLERANCE_CALCULATION_METHOD", lower = True, inputOptions=["vertical", "l2_norm", "normal"])
+        return self._get_str("MESH", "TOLERANCE_CALCULATION_METHOD", lower = True, inputOptions=["vertical", "l1_norm", "l2_norm"])
 
 
 

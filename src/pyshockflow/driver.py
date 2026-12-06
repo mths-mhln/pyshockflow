@@ -38,52 +38,46 @@ from pyshockflow.math_utils import (
 )
 
 
-def _normalCurveDistance(xCurrent, currentValues, xPrevious, previousValues):
-    """Measure the local normal distance between two piecewise-linear curves."""
-    xScale = xCurrent[-1] - xCurrent[0]
-    yScale = np.max(np.abs(currentValues)) + 1e-300
-    xOrigin = xCurrent[0]
-    xCurrent = (xCurrent - xOrigin) / xScale
-    xPrevious = (xPrevious - xOrigin) / xScale
-    currentValues = currentValues / yScale
-    previousValues = previousValues / yScale
-    slopes = np.gradient(currentValues, xCurrent)
-    distances = np.full(xCurrent.size, np.inf)
+def relativeMeshChange(xNew, valuesNew, xOld, valuesOld, method):
+    """
+    Relative change of a fluid state variable between two successive meshes of the
+    mesh sequencing. The solution on the previous mesh is interpolated linearly onto
+    the interior nodes of the new mesh, and the difference e is measured relative to
+    the solution on the new mesh, in the same norm:
 
-    for i, (xPoint, yPoint) in enumerate(zip(xCurrent, currentValues)):
-        normal = np.array([-slopes[i], 1.0])
-        point = np.array([xPoint, yPoint])
-        for j in range(xPrevious.size - 1):
-            segmentStart = np.array([xPrevious[j], previousValues[j]])
-            segment = np.array([
-                xPrevious[j + 1] - xPrevious[j],
-                previousValues[j + 1] - previousValues[j],
-            ])
-            matrix = np.column_stack((normal, -segment))
-            if abs(np.linalg.det(matrix)) < 1e-14:
-                continue
-            normalParameter, segmentParameter = np.linalg.solve(matrix, segmentStart - point)
-            if -1e-12 <= segmentParameter <= 1.0 + 1e-12:
-                distances[i] = min(distances[i], abs(normalParameter) * np.linalg.norm(normal))
-        if not np.isfinite(distances[i]):
-            for j in range(xPrevious.size - 1):
-                segmentStart = np.array([xPrevious[j], previousValues[j]])
-                segment = np.array([
-                    xPrevious[j + 1] - xPrevious[j],
-                    previousValues[j + 1] - previousValues[j],
-                ])
-                segmentLengthSquared = np.dot(segment, segment)
-                segmentParameter = np.clip(
-                    np.dot(point - segmentStart, segment) / segmentLengthSquared,
-                    0.0,
-                    1.0,
-                )
-                distances[i] = min(
-                    distances[i],
-                    np.linalg.norm(point - (segmentStart + segmentParameter * segment)),
-                )
+        "l1_norm":   integral |e| dx         / integral |new| dx
+        "l2_norm":   sqrt(integral e^2 dx)   / sqrt(integral new^2 dx)
+        "vertical":  max |e|                 / max |new|
 
-    return distances
+    The integrals are evaluated with the trapezoidal rule, which weights every node
+    with the length of the nozzle it represents, the discrete norms of LeVeque (2002),
+    Finite Volume Methods for Hyperbolic Problems, eq. (8.3). Without these weights,
+    the norm would grow with the number of nodes. A shock that moves by a distance d
+    between two meshes changes the L1 norm by d times the jump, so that the L1 norm
+    goes to zero as the shock position converges, whereas the maximum stays of the
+    order of the jump on every mesh.
+
+    Arguments
+    ---------
+    xNew, valuesNew : np.ndarray
+        Node positions and values on the new (finer) mesh, halo nodes included.
+    xOld, valuesOld : np.ndarray
+        Node positions and values on the previous (coarser) mesh, halo nodes included.
+    method : str
+        "l1_norm", "l2_norm" or "vertical".
+
+    Returns
+    -------
+    float
+        The relative change.
+    """
+    x = xNew[1:-1]
+    new = valuesNew[1:-1]
+    difference = np.abs(new - np.interp(x, xOld, valuesOld))
+    if method == "vertical":
+        return np.max(difference) / (np.max(np.abs(new)) + 1e-300)
+    p = {"l1_norm": 1, "l2_norm": 2}[method]
+    return (np.trapezoid(difference**p, x) / (np.trapezoid(np.abs(new)**p, x) + 1e-300)) ** (1 / p)
 
 
 class Driver:
@@ -231,6 +225,7 @@ class Driver:
                 {variable: values[:, historyIndex] for variable, values in results["fluidStateHistory"].items()},
                 outputDirectory, iterationIndex, results["timeHistory"][historyIndex],
             )
+        pd.DataFrame(results["residualHistory"]).to_csv(outputDirectory / "residuals.csv", index=False)
 
         Path(resultsPath).unlink()
         return outputDirectory / f"step_{restartIteration:06d}.pik"
@@ -1395,9 +1390,12 @@ class Driver:
                 conservativeState, fluidState, residuals, fluidModel
             )
 
-            # Print progress.
+            # Save the residual norm of each conservation equation, then print progress.
+            residualNorms = np.linalg.norm(residuals, axis=0) / residuals.shape[0]
+            with open(resultsSubdirPath / "residuals.csv", "a") as file:
+                file.write(f"{iterationIndex},{residualNorms[0]:.10e},{residualNorms[1]:.10e},{residualNorms[2]:.10e}\n")
             if printResiduals:
-                _printInfoResiduals(iterationIndex, newTime, timeMax, residuals)
+                _printInfoResiduals(iterationIndex, newTime, timeMax, residualNorms)
             else:
                 print(
                     f"Iteration: {iterationIndex}, "
@@ -1451,34 +1449,13 @@ class Driver:
                         xOld = meshData["xMeshNodes"]
                         if sequencingPrev is not None:
                             # Change relative to the previous (coarser) converged solution.
-                            toleranceMethod = config.toleranceCalculationMethod()
-                            if toleranceMethod == "vertical":
-                                relDiff = max(
-                                    np.max(np.abs(fluidState[v][1:-1]
-                                                    - np.interp(xOld[1:-1], sequencingPrev[0], sequencingPrev[1][v])))
-                                    / (np.max(np.abs(fluidState[v][1:-1])) + 1e-300)
-                                    for v in sequencingVars
+                            relDiff = max(
+                                relativeMeshChange(
+                                    xOld, fluidState[v], sequencingPrev[0], sequencingPrev[1][v],
+                                    config.toleranceCalculationMethod(),
                                 )
-                            elif toleranceMethod == "l2_norm":
-                                # The L2 metric measures the cumulative spatial difference.
-                                relDiff = max(
-                                    np.linalg.norm(
-                                        fluidState[v][1:-1]
-                                        - np.interp(xOld[1:-1], sequencingPrev[0], sequencingPrev[1][v])
-                                    )
-                                    / (np.linalg.norm(fluidState[v][1:-1]) + 1e-300)
-                                    for v in sequencingVars
-                                )
-                            else:
-                                relDiff = max(
-                                    np.max(_normalCurveDistance(
-                                        xOld[1:-1],
-                                        fluidState[v][1:-1],
-                                        sequencingPrev[0][1:-1],
-                                        sequencingPrev[1][v][1:-1],
-                                    ))
-                                    for v in sequencingVars
-                                )
+                                for v in sequencingVars
+                            )
                             print(f"Mesh sequencing: {meshData['numMeshNodes']} nodes, change vs previous mesh: {relDiff:.3e}")
                             if relDiff < config.relativeMeshSequencingTolerance():
                                 newTime = timeMax
@@ -1575,8 +1552,11 @@ class Driver:
            number than restartfile, and keep the rest. Then check if output before 
            restart iter idx is already present in the new directory. If not, copy 
            over the iteridx%write_interval == 0 files  from the restart file's
-           directory to the new output directory, to comply with the new config 
+           directory to the new output directory, to comply with the new config
            file's write frequency desires.
+        In all four, residuals.csv is prepared, to which every iteration appends its residuals:
+        empty for a clean start, and for a restart the rows of the restart file's folder up to
+        the restart iteration.
 
         Arguments
         ---------
@@ -1638,7 +1618,7 @@ class Driver:
                 baseName = file.stem
                 if int(str(baseName).split("_")[-1]) > int(iterationIndex):
                     file.unlink()
-            # Chck if output before restart iter idx is already present 
+            # Check if output before restart iter idx is already present 
             # in the new directory. If not, copy over every file from the 
             # restart file's directory to the new output directory,
             # but only the iteridx%write_interval == 0 files, to comply 
@@ -1661,6 +1641,15 @@ class Driver:
                 except shutil.SameFileError:
                     pass
 
+        # Every iteration appends its residuals to residuals.csv: a clean start begins a new
+        # file, a restart continues the file of the restart up to the restart iteration.
+        residualsPath = resultsSubdirPath / "residuals.csv"
+        if self.time == 0.0:
+            residualsPath.write_text("iterIdx,Mass,Momentum,Energy\n")
+        else:
+            residuals = pd.read_csv(Path(restartFilePath).parent / "residuals.csv")
+            residuals[residuals["iterIdx"] <= iterationIndex].to_csv(residualsPath, index=False)
+
 
     @staticmethod
     def assembleResultHistory(ResultsSubdirPath, verbose=True):
@@ -1682,6 +1671,11 @@ class Driver:
         3) meshData: the mesh data for which the governing equations were solved.
         4) fluidStateHistory: the history of the fluid state variables at every simulation iteration.
         5) timeHistory: the history of the physical time at every simulation iteration.
+        6) sequencingSnapshots: the last saved state on every mesh, coarsest mesh first.
+        7) residualHistory: the iteration index ("iterIdx") and the residual norm of the mass,
+           momentum and energy equation ("Mass", "Momentum", "Energy") of every iteration,
+           read from residuals.csv. The norm is the 2-norm over the interior nodes divided
+           by their number, the quantity the console prints the logarithm of.
 
         The resulting file is named Results.pik
 
@@ -1728,6 +1722,8 @@ class Driver:
             singleIterResult['meshData'] = meshes[singleIterResult['meshId']]
             singleIterResults.append(singleIterResult)
 
+        residuals = pd.read_csv(ResultsSubdirPath / "residuals.csv")
+
         finalIterResult = singleIterResults[-1]
         finalMeshNodes = finalIterResult['meshData']['xMeshNodes']
         numMeshNodes = len(finalMeshNodes)
@@ -1764,6 +1760,7 @@ class Driver:
                 {key: singleIterResult[key] for key in ("iterIdx", "time", "meshData", "fluidState")}
                 for _, singleIterResult in sorted({r['meshId']: r for r in singleIterResults}.items())
             ],
+            "residualHistory": {column: residuals[column].to_numpy() for column in residuals.columns},
             }
 
         return simulationResultsHistory
@@ -2680,10 +2677,10 @@ def _computeCFLField(fluidState, meshData, fluidModel, dt):
     return cfl
 
 
-def _printInfoResiduals(iterationIndex, time, timeMax, residuals):
+def _printInfoResiduals(iterationIndex, time, timeMax, residualNorms):
     """
-    Print the L2 norm (in log10) of each equation's residual together with the
-    current simulation progress.
+    Print the base-10 logarithm of the residual norm of each equation together with
+    the current simulation progress.
 
     Arguments
     ---------
@@ -2691,13 +2688,12 @@ def _printInfoResiduals(iterationIndex, time, timeMax, residuals):
     time : float
         Physical time at the end of this iteration.
     timeMax : float
-    residuals : np.ndarray, shape (nPhysicalNodes, 3)
+    residualNorms : np.ndarray, shape (3,)
+        2-norm of the residual of the mass, momentum and energy equation over the
+        interior nodes, divided by their number.
     """
-    nNodes = residuals.shape[0]
-    res    = np.zeros(3)
-    for iEq in range(3):
-        normVal = np.linalg.norm(residuals[:, iEq]) / nNodes
-        res[iEq] = np.log10(normVal) if normVal > 0 else -np.inf
+    res = np.full(3, -np.inf)
+    np.log10(residualNorms, out=res, where=residualNorms > 0)
 
     timeProgress = time / timeMax * 100
     print(

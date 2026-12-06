@@ -24,10 +24,11 @@ import pyshockflow
 import pyshockflow.post_processing
 from thermoplot.thermoplot import thermoplot_cached
 from thermoplot.config import Config as ConfigThermoplot
-from pyshockflow.driver import Driver
+from pyshockflow.driver import Driver, relativeMeshChange
 from pyshockflow.config import Config as ConfigPyshockflow
 from cycler import cycler
 from matplotlib.lines import Line2D
+from matplotlib.ticker import NullLocator
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.transforms import IdentityTransform
 
@@ -166,7 +167,7 @@ def collect_results_by_folder(
             with tempfile.TemporaryDirectory() as temporaryDirectory:
                 temporaryStepPath = Path(temporaryDirectory) / stepPath.name
                 shutil.copy2(stepPath, temporaryStepPath)
-                for file in [resultsFolder / "model.pik", *resultsFolder.glob("mesh_*.pik")]:
+                for file in [resultsFolder / "model.pik", resultsFolder / "residuals.csv", *resultsFolder.glob("mesh_*.pik")]:
                     shutil.copy2(file, temporaryDirectory)
                 simulationResultsHisotry = Driver.assembleResultHistory(
                     Path(temporaryDirectory), verbose=False
@@ -542,31 +543,44 @@ def _case_path(resultsFolder: str, resultsAtIterIdx: dict) -> Path:
     return Path(parts[-1])
 
 
+def _figure_output_folder(figuresFolder: Path, casePaths: list[Path]) -> Path:
+    """Folder of a figure. A figure of a single case goes to <figuresFolder>/<case path>/,
+    e.g. Figures/lettieri/L1_friction/. A figure that compares several cases goes to a
+    "compare__<case>__<case>" folder inside the deepest folder the cases share,
+    e.g. Figures/lettieri/compare__L1_friction__L5_friction/."""
+    casePaths = list(dict.fromkeys(casePaths))
+    if len(casePaths) == 1:
+        return figuresFolder / casePaths[0]
+    commonParts = []
+    for partsAtLevel in zip(*(casePath.parent.parts for casePath in casePaths)):
+        if len(set(partsAtLevel)) > 1:
+            break
+        commonParts.append(partsAtLevel[0])
+    return figuresFolder.joinpath(*commonParts, "compare__" + "__".join(casePath.name for casePath in casePaths))
+
+
 def _figure_output_path(
     figuresFolder: Path, selectedItems: list, fluidStateVarName: str
 ) -> Path:
-    """Output path (without extension) of a profile figure. A figure of a single case
-    goes to <figuresFolder>/<case path>/, e.g. Figures/lettieri/L1_friction/. A figure
-    that compares several cases goes to a "compare__<case>__<case>" folder inside the
-    deepest folder the cases share, e.g. Figures/lettieri/compare__L1_friction__L5_friction/.
-    The file name holds the variable and the plotted iteration(s), e.g. Pressure__iter_0_2500."""
-    casePaths = list(dict.fromkeys(
-        _case_path(resultsFolder, resultsAtIterIdx) for resultsFolder, resultsAtIterIdx in selectedItems
-    ))
-    if len(casePaths) == 1:
-        outputFolder = figuresFolder / casePaths[0]
-    else:
-        commonParts = []
-        for partsAtLevel in zip(*(casePath.parent.parts for casePath in casePaths)):
-            if len(set(partsAtLevel)) > 1:
-                break
-            commonParts.append(partsAtLevel[0])
-        comparisonName = "compare__" + "__".join(casePath.name for casePath in casePaths)
-        outputFolder = figuresFolder.joinpath(*commonParts, comparisonName)
-
+    """Output path (without extension) of a profile figure, in the folder given by
+    _figure_output_folder(). The file name holds the variable and the plotted
+    iteration(s), e.g. Pressure__iter_0_2500."""
+    outputFolder = _figure_output_folder(
+        figuresFolder,
+        [_case_path(resultsFolder, resultsAtIterIdx) for resultsFolder, resultsAtIterIdx in selectedItems],
+    )
     iterIdxs = list(dict.fromkeys(int(resultsAtIterIdx["iterIdx"]) for _, resultsAtIterIdx in selectedItems))
     fileName = f"{fluidStateVarName}__iter_{'_'.join(str(i) for i in iterIdxs)}"
     return outputFolder / fileName
+
+
+def _save_figure(fig: plt.Figure, outputPath: Path, figureFormats: tuple[str, ...]) -> None:
+    """Save fig as outputPath.<format> for every format in figureFormats."""
+    outputPath.parent.mkdir(parents=True, exist_ok=True)
+    for figureFormat in figureFormats:
+        savePath = outputPath.with_name(f"{outputPath.name}.{figureFormat.lstrip('.')}")
+        fig.savefig(savePath)
+        print(f"Saved figure: {savePath}")
 
 
 # -----------------------------
@@ -911,17 +925,13 @@ def generate_fluid_state_var_profile_figs(
 
             if saveFigures:
                 outputPath = _figure_output_path(Path(figuresFolder), selected_items, fluidStateVarName)
-                outputPath.parent.mkdir(parents=True, exist_ok=True)
                 # Remove figures in this folder that belong to other iteration indexes.
                 iterationTag = outputPath.name.split("__iter_", 1)[1]
                 for oldFigure in outputPath.parent.glob("*__iter_*.*"):
                     if oldFigure.stem.split("__iter_", 1)[1] != iterationTag:
                         oldFigure.unlink()
                         print(f"Removed figure: {oldFigure}")
-                for figureFormat in figureFormats:
-                    savePath = outputPath.with_name(f"{outputPath.name}.{figureFormat.lstrip('.')}")
-                    fig.savefig(savePath)
-                    print(f"Saved figure: {savePath}")
+                _save_figure(fig, outputPath, figureFormats)
 
             # Window positioning only works on some backends (e.g. TkAgg).
             try:
@@ -1285,8 +1295,288 @@ def compute_v_and_v_metrics(
         v_and_v_metrics[resultsFolder] = entry
  
     Console().print(table)
- 
+
     return v_and_v_metrics
+
+
+
+# ==========================================
+#  Mesh Sequencing and Residuals
+# ==========================================
+_SEQUENCING_VARIABLES = ("Density", "Velocity", "Pressure")
+_SEQUENCING_METHOD_STYLES = {"l1_norm": ("-", r"$L^1$ norm"), "l2_norm": ("--", r"$L^2$ norm"), "vertical": (":", "maximum")}
+_SEQUENCING_VARIABLE_MARKERS = {"Density": "o", "Velocity": "s", "Pressure": "^", "max": "o"}
+
+
+def compute_mesh_sequencing_changes(
+    resultsFolders: list[str],
+    methods: Sequence[str] = ("l1_norm",),
+) -> dict:
+    """Relative change of the density, velocity and pressure between every two
+    successive meshes of one or more mesh-sequencing runs, computed as the solver
+    does (pyshockflow.driver.relativeMeshChange), so that the stopping criterion can be
+    evaluated afterwards in another norm or with another tolerance. The values are
+    printed as a table.
+
+    Parameters
+    ----------
+    resultsFolders:
+        Results folders of runs with mesh sequencing.
+    methods:
+        Norms in which the change is computed: "l1_norm", "l2_norm" and/or "vertical".
+
+    Returns
+    -------
+    dict
+        {resultsFolder: {"config": Config, "numMeshNodes": array, method: {"Density": array,
+        "Velocity": array, "Pressure": array, "max": array}}}, with one entry per
+        refinement and numMeshNodes the number of interior nodes of the finer mesh. "max" is
+        the maximum over the three variables, the value the solver compares with
+        RELATIVE_MESH_SEQUENCING_TOLERANCE.
+    """
+    table = Table(title="Relative change between successive meshes")
+    table.add_column("Results Folder", style="blue")
+    table.add_column("Nodes", justify="right")
+    table.add_column("Norm", style="cyan")
+    for variable in _SEQUENCING_VARIABLES:
+        table.add_column(variable, justify="right")
+    table.add_column("max", justify="right", style="magenta")
+
+    changes = {}
+    for resultsFolder, history in collect_results_by_folder(resultsFolders).items():
+        snapshots = history["sequencingSnapshots"]
+        if len(snapshots) < 2:
+            raise ValueError(f"{resultsFolder}: results hold fewer than two meshes, so no change between meshes can be computed.")
+        changes[resultsFolder] = {
+            "config": history["config"],
+            "numMeshNodes": np.array([snapshot["meshData"]["numMeshNodes"] - 2 for snapshot in snapshots[1:]]),
+        }
+        for method in methods:
+            values = {
+                variable: np.array([
+                    relativeMeshChange(
+                        new["meshData"]["xMeshNodes"], new["fluidState"][variable],
+                        old["meshData"]["xMeshNodes"], old["fluidState"][variable], method,
+                    )
+                    for old, new in zip(snapshots[:-1], snapshots[1:])
+                ])
+                for variable in _SEQUENCING_VARIABLES
+            }
+            values["max"] = np.max([values[variable] for variable in _SEQUENCING_VARIABLES], axis=0)
+            changes[resultsFolder][method] = values
+        for i, numNodes in enumerate(changes[resultsFolder]["numMeshNodes"]):
+            for method in methods:
+                table.add_row(
+                    str(resultsFolder), str(numNodes), method,
+                    *(f"{changes[resultsFolder][method][key][i]:.3e}" for key in (*_SEQUENCING_VARIABLES, "max")),
+                )
+
+    Console().print(table)
+    return changes
+
+
+def generate_mesh_sequencing_convergence_fig(
+    resultsFolders: list[str],
+    simulationLegendLabels: Optional[list[str]] = None,
+    methods: Sequence[str] = ("l1_norm",),
+    perVariable: bool = False,
+    legendTitle: Optional[str] = None,
+    legendLocation: str = "best",
+    saveFigures: bool = True,
+    figuresFolder: str | Path = "Figures",
+    figureFormats: tuple[str, ...] = ("pdf",),
+    figureSize: tuple[float, float] = (6.2, 3.1),
+    fontSize: float = 10,
+) -> plt.Figure:
+    """Plot the relative change between successive meshes of one or more mesh-sequencing
+    runs against the number of nodes of the finer mesh, on logarithmic axes, with the
+    tolerance (RELATIVE_MESH_SEQUENCING_TOLERANCE) as a dashed black line. The changes
+    are computed with compute_mesh_sequencing_changes(), which also prints them.
+
+    Every run has its own colour and every norm its own line style: solid for
+    "l1_norm", dashed for "l2_norm" and dotted for "vertical". By default, the maximum
+    over the density, velocity and pressure is drawn, the value the solver compares with
+    the tolerance. With perVariable=True, the three variables are drawn separately
+    instead, with circles, squares and triangles, to show whether the normalisation puts
+    them on the same scale. Since the number of nodes doubles per refinement, a slope
+    of -1 means first-order convergence.
+
+    Parameters
+    ----------
+    resultsFolders:
+        Results folders of runs with mesh sequencing.
+    simulationLegendLabels:
+        Legend label of each results folder (same order/length). Defaults to the
+        folder paths.
+    methods:
+        Norms to draw: "l1_norm", "l2_norm" and/or "vertical".
+    perVariable:
+        If True, draws the density, velocity and pressure separately instead of their
+        maximum.
+    legendTitle, legendLocation:
+        Optional header of the legend box and matplotlib location string of the legend.
+    saveFigures:
+        If True, saves the figure as
+        <figuresFolder>/<case path>/mesh_sequencing__<methods>[__per_variable].<format>,
+        with the case path as in generate_fluid_state_var_profile_figs(), and a
+        "compare__" folder for several cases.
+    figuresFolder, figureFormats, figureSize, fontSize:
+        As in generate_fluid_state_var_profile_figs().
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    changes = compute_mesh_sequencing_changes(resultsFolders, methods)
+    if simulationLegendLabels is None:
+        simulationLegendLabels = list(changes.keys())
+    if len(simulationLegendLabels) != len(changes):
+        raise ValueError("simulationLegendLabels must contain one label for each results folder.")
+
+    use_plot_style(fontSize)
+    fig, ax = plt.subplots(figsize=figureSize)
+    variables = _SEQUENCING_VARIABLES if perVariable else ("max",)
+    for simIndex, change in enumerate(changes.values()):
+        for method in methods:
+            for variable in variables:
+                ax.plot(
+                    change["numMeshNodes"], change[method][variable],
+                    color=LINE_COLORS[simIndex % len(LINE_COLORS)], linestyle=_SEQUENCING_METHOD_STYLES[method][0],
+                    marker=_SEQUENCING_VARIABLE_MARKERS[variable], zorder=3,
+                )
+
+    # The legend explains the colours (runs), line styles (norms) and markers (variables)
+    # in separate columns, rather than every combination.
+    groups = []
+    if len(changes) > 1 or (len(methods) == 1 and not perVariable):
+        groups.append([
+            Line2D([], [], color=LINE_COLORS[i % len(LINE_COLORS)], marker=None if perVariable else "o", label=label)
+            for i, label in enumerate(simulationLegendLabels)
+        ])
+    if len(methods) > 1:
+        groups.append([
+            Line2D([], [], color="black", linestyle=_SEQUENCING_METHOD_STYLES[method][0], label=_SEQUENCING_METHOD_STYLES[method][1])
+            for method in methods
+        ])
+    if perVariable:
+        groups.append([
+            Line2D([], [], color="black", linestyle="none", marker=_SEQUENCING_VARIABLE_MARKERS[variable], label=variable.lower())
+            for variable in _SEQUENCING_VARIABLES
+        ])
+    for tolerance in sorted({change["config"].relativeMeshSequencingTolerance() for change in changes.values()}):
+        groups[0].append(ax.axhline(tolerance, color="black", linestyle="--", linewidth=1.0, label=f"Tolerance {tolerance:g}", zorder=2))
+    # Blank entries fill up the shorter groups, so that every group is one column.
+    numRows = max(len(group) for group in groups)
+    handles = [handle for group in groups for handle in group + [Line2D([], [], linestyle="none")] * (numRows - len(group))]
+
+    allNodes = sorted({int(n) for change in changes.values() for n in change["numMeshNodes"]})
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xticks(allNodes, [str(n) for n in allNodes])
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_xlabel("Number of nodes")
+    ax.set_ylabel("Relative change to the previous mesh")
+    legend = ax.legend(
+        handles=handles, ncols=len(groups), loc=legendLocation,
+        title=legendTitle, title_fontproperties={"weight": "bold"}, alignment="left",
+    )
+    if legendTitle:
+        fig.add_artist(_LegendHeaderRule(legend))
+
+    if saveFigures:
+        outputFolder = _figure_output_folder(
+            Path(figuresFolder),
+            [_case_path(resultsFolder, change) for resultsFolder, change in changes.items()],
+        )
+        fileName = "mesh_sequencing__" + "_".join(methods) + ("__per_variable" if perVariable else "")
+        _save_figure(fig, outputFolder / fileName, figureFormats)
+
+    return fig
+
+
+def generate_residual_history_figs(
+    resultsFolders: list[str],
+    scaled: bool = True,
+    legendTitle: Optional[str] = None,
+    legendLocation: str = "best",
+    saveFigures: bool = True,
+    figuresFolder: str | Path = "Figures",
+    figureFormats: tuple[str, ...] = ("pdf",),
+    figureSize: tuple[float, float] = (6.2, 3.1),
+    fontSize: float = 10,
+) -> list[plt.Figure]:
+    """Plot for every results folder the residuals of the mass, momentum and energy
+    equation against the iteration, on one logarithmic axis.
+
+    The residual of an equation is the change of its conservative variable in one time
+    step, and its norm is the 2-norm over the interior nodes divided by their number,
+    the quantity of which the console prints the logarithm. The three conservative
+    variables differ in unit and size (kg/m^3, kg/(m^2 s) and J/m^3), so that their
+    residuals differ by orders of magnitude. With scaled=True, each residual is divided
+    by its largest value in the first five iterations, so that all three start near one
+    and their decrease can be compared in orders of magnitude.
+
+    For a mesh-sequencing run, a dotted vertical line marks every refinement, labelled
+    with the number of nodes of the new mesh. The residual of a given imbalance falls
+    by a factor of about 2.8 with every refinement, since the time step halves and the
+    norm is divided by twice as many nodes, so the levels reached on different meshes
+    cannot be compared directly.
+
+    Parameters
+    ----------
+    resultsFolders:
+        Results folders to plot, one figure each.
+    scaled:
+        If True, divides each residual by its largest value in the first five iterations.
+    legendTitle, legendLocation:
+        Optional header of the legend box and matplotlib location string of the legend.
+    saveFigures:
+        If True, saves every figure as <figuresFolder>/<case path>/residuals.<format>,
+        with the case path as in generate_fluid_state_var_profile_figs().
+    figuresFolder, figureFormats, figureSize, fontSize:
+        As in generate_fluid_state_var_profile_figs().
+
+    Returns
+    -------
+    list[matplotlib.figure.Figure]
+        One figure per results folder, in the same order.
+    """
+    use_plot_style(fontSize)
+    figures = []
+    for resultsFolder, history in collect_results_by_folder(resultsFolders).items():
+        residuals = history["residualHistory"]
+        if len(residuals["iterIdx"]) == 0:
+            raise ValueError(f"{resultsFolder}: no residuals were saved for this run.")
+
+        fig, ax = plt.subplots(figsize=figureSize)
+        for color, equation in zip(LINE_COLORS, ("Mass", "Momentum", "Energy")):
+            values = residuals[equation] / (np.max(residuals[equation][:5]) if scaled else 1.0)
+            ax.plot(residuals["iterIdx"], values, color=color, linewidth=1.0, label=equation, zorder=3)
+
+        # The last iteration on every mesh but the finest is the iteration index of its snapshot.
+        snapshots = history["sequencingSnapshots"]
+        for snapshot, nextSnapshot in zip(snapshots[:-1], snapshots[1:]):
+            ax.axvline(snapshot["iterIdx"] + 1, color="0.5", linestyle=":", linewidth=0.8, zorder=2)
+            ax.text(
+                snapshot["iterIdx"] + 1, 0.97, f"{nextSnapshot['meshData']['numMeshNodes'] - 2} nodes ",
+                transform=ax.get_xaxis_transform(), rotation=90, ha="right", va="top",
+                fontsize="x-small", color="0.4",
+            )
+
+        ax.set_yscale("log")
+        ax.set_xlim(residuals["iterIdx"][0], residuals["iterIdx"][-1])
+        ax.set_xlabel("Iteration")
+        ax.set_ylabel("Scaled residual" if scaled else "Residual")
+        legend = ax.legend(loc=legendLocation, title=legendTitle, title_fontproperties={"weight": "bold"}, alignment="left")
+        if legendTitle:
+            fig.add_artist(_LegendHeaderRule(legend))
+
+        if saveFigures:
+            outputFolder = _figure_output_folder(Path(figuresFolder), [_case_path(resultsFolder, history)])
+            _save_figure(fig, outputFolder / "residuals", figureFormats)
+        figures.append(fig)
+
+    return figures
 
 
 

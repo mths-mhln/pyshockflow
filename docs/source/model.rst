@@ -153,7 +153,13 @@ A nozzle simulation counts an iteration as converged if
 
 and stops once this holds for :math:`N_p` consecutive iterations (``CONVERGENCE_TOLERANCE`` and ``CONVERGENCE_PATIENCE``). The maximum norm does not let a large local change be averaged out over the domain, and the patience prevents a stop during a momentary stagnation of the transient.
 
-Converging a fine mesh from the initial field can take long, and most of this time is spent on the transient, which need not be resolved on the final mesh. With mesh sequencing, the simulation therefore starts on a coarse mesh, and the number of nodes of the entire mesh is doubled after every converged solution, the converged density, velocity and pressure are interpolated onto the new mesh, and the time marching restarts. Since the first converged solution has no coarser counterpart, the mesh is refined at least once. The refinement ends when the solutions on two successive meshes differ by less than ``RELATIVE_MESH_SEQUENCING_TOLERANCE``, so that the comparison of successive meshes doubles as a mesh convergence study. For the cases of Berana et al., this reduced the run time from up to 20 hours to 1.5 hours.
+Converging a fine mesh from the initial field can take long, and most of this time is spent on the transient, which need not be resolved on the final mesh. With mesh sequencing, the simulation therefore starts on a coarse mesh, and the number of nodes of the entire mesh is doubled after every converged solution, the converged density, velocity and pressure are interpolated onto the new mesh, and the time marching restarts. Since the first converged solution has no coarser counterpart, the mesh is refined at least once. The refinement ends when the solutions on two successive meshes differ by less than ``RELATIVE_MESH_SEQUENCING_TOLERANCE``, so that the comparison of successive meshes doubles as a mesh convergence study. With ``TOLERANCE_CALCULATION_METHOD = l1_norm``, the difference is measured as
+
+.. math::
+
+   \max_{q \in \{\rho, u, p\}} \frac{\int |q_h - q_{2h}|\,\mathrm{d}x}{\int |q_h|\,\mathrm{d}x},
+
+with :math:`q_{2h}` the solution on the coarser mesh, interpolated linearly onto the finer one, and the integrals evaluated with the trapezoidal rule. Unlike the maximum of the difference, which stays of the order of the jump near a shock on every mesh, this L1 norm goes to zero as the shock position converges [LeVeque2002]_. For the cases of Berana et al., this reduced the run time from up to 20 hours to 1.5 hours.
 
 Limitations
 -----------
@@ -172,6 +178,7 @@ References
 .. [Saurel2008] R. Saurel, F. Petitpas and R. Abgrall, "Modelling phase transition in metastable liquids: application to cavitating and flashing flows", *Journal of Fluid Mechanics* 607, 313-350, 2008.
 .. [Arabi2017] S. Arabi, J.-Y. Trépanier and R. Camarero, "A simple extension of Roe's scheme for real gases", *Journal of Computational Physics* 329, 16-28, 2017.
 .. [Vinokur1990] M. Vinokur and J.-L. Montagné, "Generalized flux-vector splitting and Roe average for an equilibrium real gas", *Journal of Computational Physics* 89(2), 276-300, 1990.
+.. [LeVeque2002] R. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems*, Cambridge University Press, 2002, Section 8.1.1.
 
 .. [Cioffi2025] A. Cioffi, A. Bergamin, R. Agromayor and F. Haglind, "A hyperbolic one-dimensional model for two-phase flows in converging-diverging nozzles", *Journal of Turbomachinery* 148(3), 031017, 2025.
 .. [Harten1983] A. Harten and J. M. Hyman, "Self-adjusting grid methods for one-dimensional hyperbolic conservation laws", *Journal of Computational Physics* 50(2), 235-269, 1983.

@@ -37,6 +37,12 @@ All functions take a list of results folders, so that several simulations can be
      - profiles of ``Density``, ``Pressure``, ``Velocity``, ``internalEnergy``, ``Mach``, ``Entropy`` or ``Temperature`` at selected iterations, optionally with reference data, the nozzle contour and the mesh nodes
    * - ``compute_v_and_v_metrics``
      - absolute and relative errors at the points of the reference data, returned as a dictionary; their maxima are printed as a table
+   * - ``compute_mesh_sequencing_changes``
+     - relative change of the density, velocity and pressure between successive meshes of a mesh-sequencing run, in the L1 norm, the L2 norm and/or the maximum, returned as a dictionary and printed as a table
+   * - ``generate_mesh_sequencing_convergence_fig``
+     - that change against the number of nodes, with the tolerance, per run or per variable
+   * - ``generate_residual_history_figs``
+     - residuals of the mass, momentum and energy equation against the iteration, optionally scaled by their initial value, with the refinements of the mesh sequencing
    * - ``generate_expansion_thermoplot``
      - expansion paths in a T-s diagram, drawn with Thermoplot
    * - ``render_profile_video``
