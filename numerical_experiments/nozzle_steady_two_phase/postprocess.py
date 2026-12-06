@@ -540,7 +540,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 
 render_profile_video(
     results_folder="Results/moby_dick/output_MD_20d_local",
-    fluid_state_var_names=["Pressure", "Velocity", "Density"],
+    fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction"],
     speed=0.05,
     start_iteration=0,
     stop_iteration=23000)

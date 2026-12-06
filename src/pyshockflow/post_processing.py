@@ -1040,6 +1040,8 @@ _PROFILE_LABELS = {
     "Temperature": ("Temperature", "K"),
     "Entropy": ("Entropy", "J/(kg K)"),
     "Mach": ("Mach", "-"),
+    "Quality": ("Vapour quality", "-"),
+    "LiquidMassFraction": ("Liquid mass fraction", "-"),
 }
 
 _CONVERGENCE_VARIABLES = ("Density", "Velocity", "Pressure", "staticInternalEnergy")
@@ -1158,6 +1160,9 @@ def render_profile_video(
     stored iteration. Each must be a stored iteration (a multiple of
     ``WRITE_INTERVAL``); otherwise a ValueError lists all stored iterations.
     For an unfinished run only the step files in the range are read.
+
+    Temperature, Entropy, Mach, Quality and LiquidMassFraction (1 - Quality) are derived
+    with the fluid model, only for the stored steps that appear in the video.
     """
     if isinstance(fluid_state_var_names, str):
         fluid_state_var_names = [fluid_state_var_names]
@@ -1201,15 +1206,29 @@ def render_profile_video(
     nodes = _node_slice(show_ghost_nodes)
     x = np.asarray(history["meshData"]["xMeshNodes"])[nodes]
 
+    # The convergence test compares successive stored steps, so it needs all of them.
+    masks = _unconverged_masks(history, config, show_ghost_nodes) if show_unconverged_nodes else None
+
+    # Frame selection:
+    #   speed >= 1  → keep every int(speed)-th stored step
+    #   speed <  1  → keep every stored step and repeat it so the clip is longer
+    # Only the kept steps are evaluated, which matters for the properties from the fluid model.
+    kept = np.arange(0, iters.size, int(round(speed)) if speed >= 1 else 1)
+    frames = np.repeat(np.arange(kept.size), max(1, int(round(1.0 / speed))) if speed < 1 else 1)
+    iters, times = iters[kept], times[kept]
+    if masks is not None:
+        masks = masks[:, kept]
+
     # --- batched state computation (one fluid-model call per property) ---
     fh = history["fluidStateHistory"]
-    p, rho, u = (np.asarray(fh[n])[nodes] for n in ("Pressure", "Density", "Velocity"))
+    p, rho, u = (np.asarray(fh[n])[nodes][:, kept] for n in ("Pressure", "Density", "Velocity"))
     fm = None
+    quality = None   # shared by Quality and LiquidMassFraction
     profiles = []
     for name in fluid_state_var_names:
         key = _profile_key(name)
-        if key not in ("Temperature", "Entropy", "Mach"):
-            profiles.append(np.asarray(fh[key])[nodes])
+        if key not in ("Temperature", "Entropy", "Mach", "Quality", "LiquidMassFraction"):
+            profiles.append(np.asarray(fh[key])[nodes][:, kept])
             continue
         if fm is None:
             with contextlib.redirect_stdout(io.StringIO()):
@@ -1219,20 +1238,13 @@ def render_profile_video(
                 prof = fm.computeTemperature_p_rho(p.ravel(), rho.ravel())
             elif key == "Entropy":
                 prof = fm.computeEntropy_p_rho(p.ravel(), rho.ravel())
-            else:
+            elif key == "Mach":
                 prof = fm.computeMach_u_p_rho(u.ravel(), p.ravel(), rho.ravel())
+            else:
+                if quality is None:
+                    quality = np.asarray(fm.computeQuality_p_rho(p.ravel(), rho.ravel()))
+                prof = quality if key == "Quality" else 1 - quality
         profiles.append(np.asarray(prof).reshape(p.shape))
-
-    masks = _unconverged_masks(history, config, show_ghost_nodes) if show_unconverged_nodes else None
-
-    # Frame selection:
-    #   speed >= 1  → take every int(speed)-th frame
-    #   speed <  1  → keep every frame and repeat it so the clip is longer
-    if speed >= 1:
-        frames = np.arange(0, iters.size, int(round(speed)))
-    else:
-        repeats = max(1, int(round(1.0 / speed)))
-        frames = np.repeat(np.arange(iters.size), repeats)
 
     # --- static figure, built once; only artists' data change per frame ---
     # Up to three panels in one column, so that the profiles line up in x; more in two columns.
