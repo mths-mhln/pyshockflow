@@ -142,7 +142,7 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "Results/nakagawa/output_NA_7d",
         # "Results/nakagawa/output_NA_9b",
 
-        "Results/moby_dick/output_MD_20d",
+        "Results/moby_dick/output_MD_20d_local",
         # "Results/moby_dick/output_MD_20d_smooth",
         # "Results/moby_dick/output_MD_120a",
 
@@ -152,7 +152,7 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "Results/CM-10.2"
     ],
 
-    fluidStateVarNames=["Mach", "Velocity", "Pressure", "Density"],
+    fluidStateVarNames=["Mach", "Velocity", "Pressure", "Density", "LiquidMassFraction"],  # one figure per variable
 
     iterationIndexes=[
         -1
@@ -530,22 +530,21 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # pressureAnimation.show()
 # show_figures()
 
-# render_profile_video("Results/berana/output_B1", "Pressure", "Results_berana_output_B1__pressure.mp4", speed=0.25)
-# render_profile_video("Results/berana/output_B3", "Pressure", "Results_berana_output_B3__pressure.mp4", speed=0.25)
-# render_profile_video("Results/berana/output_B1_sequencing", "Pressure", "Results_berana_output_B1__pressure.mp4", speed=0.25)
+# render_profile_video("Results/berana/output_B1", ["Pressure"], speed=0.25)
+# render_profile_video("Results/berana/output_B3", ["Pressure"], speed=0.25)
+# render_profile_video("Results/berana/output_B1_sequencing", ["Pressure"], speed=0.25)
 
-# render_profile_video("Results/nakagawa/output_NA_6b", "Pressure", "Results_nakagawa_output_NA_6b__pressure.mp4", speed=0.25)
-# render_profile_video("Results/nakagawa/output_NA_7d", "Pressure", "Results_nakagawa_output_NA_7d__pressure.mp4", speed=0.25)
-# render_profile_video("Results/nakagawa/output_NA_9b", "Pressure", "Results_nakagawa_output_NA_9b__pressure.mp4", speed=0.25)
+# render_profile_video("Results/nakagawa/output_NA_6b", ["Pressure"], speed=0.25)
+# render_profile_video("Results/nakagawa/output_NA_7d", ["Pressure"], speed=0.25)
+# render_profile_video("Results/nakagawa/output_NA_9b", ["Pressure"], speed=0.25)
 
-# render_profile_video(
-#     results_folder="Results/moby_dick/output_MD_20d", 
-#     fluid_state_var_name="Pressure", 
-#     output_path="Results_moby_dick_output_MD_20d_smooth__pressure.mp4", 
-#     speed=0.05, 
-#     start_iteration=0,
-#     stop_iteration=50000)
-# render_profile_video("Results/moby_dick/output_MD_120a", "Pressure", "Results_moby_dick_output_MD_120a__pressure.mp4", speed=0.25)
+render_profile_video(
+    results_folder="Results/moby_dick/output_MD_20d_local",
+    fluid_state_var_names=["Pressure", "Velocity", "Density"],
+    speed=0.05,
+    start_iteration=0,
+    stop_iteration=23000)
+# render_profile_video("Results/moby_dick/output_MD_120a", ["Pressure"], speed=0.25)
 
 
 

@@ -130,7 +130,7 @@ The background of the T-s diagram, i.e. the fluid, the region of interest and th
 Videos
 ------
 
-``render_profile_video`` writes a video of one variable to the results folder, as an MP4 file if FFmpeg is available and as a GIF file otherwise. Since every saved step becomes a frame, ``WRITE_INTERVAL`` determines the resolution in time. With ``show_unconverged_nodes=True``, the nodes that do not yet meet the convergence tolerance are highlighted, which helps to find the region that delays the convergence. ``start_iteration`` and ``stop_iteration`` limit the video to the stored iterations between them, both included. Each must be a stored iteration; otherwise the error lists all stored iterations. For an unfinished run, only the step files in this range are read.
+``render_profile_video`` writes a video of the profiles of one or more variables, as an MP4 file if FFmpeg is available and as a GIF file otherwise. Every variable gets its own panel, and all panels show the same iteration in every frame: up to three are stacked with a shared x-axis, more fill two columns. The video goes to the folder of the profile figures of the case, named after the results folder, the variables and the iteration range, e.g. ``Figures/lettieri/L1_smooth/output_L1_smooth__Pressure_Mach__video_0_1617.mp4``. Since every saved step becomes a frame, ``WRITE_INTERVAL`` determines the resolution in time. With ``show_unconverged_nodes=True``, the nodes that do not yet meet the convergence tolerance are highlighted, which helps to find the region that delays the convergence. ``start_iteration`` and ``stop_iteration`` limit the video to the stored iterations between them, both included. Each must be a stored iteration; otherwise the error lists all stored iterations. For an unfinished run, only the step files in this range are read.
 
 .. code-block:: python
 
@@ -138,7 +138,6 @@ Videos
 
    render_profile_video(
        results_folder="Results/lettieri/output_L1_smooth",
-       fluid_state_var_name="Pressure",
-       output_path="pressure.mp4",
+       fluid_state_var_names=["Pressure", "Mach"],
        show_unconverged_nodes=True,
    )

@@ -1089,8 +1089,10 @@ def _unconverged_masks(
     return masks[_node_slice(show_ghost_nodes)]
 
 
-def _make_video_writer(output_path: str, fps: int):
-    """Return (writer, final_path). Prefers MP4 via ffmpeg, falls back to GIF."""
+def _make_video_writer(output_path: Path, fps: int):
+    """Return (writer, final_path), with final_path output_path plus .mp4, or plus .gif if
+    ffmpeg is not usable. The extension is appended, since a results folder name such as
+    output_P1_0.5 may already contain a dot."""
     import matplotlib  # the module only imports matplotlib.pyplot, so `matplotlib` itself was undefined
 
     # 1) Look for ffmpeg on PATH, then for the binary bundled with imageio-ffmpeg.
@@ -1118,29 +1120,38 @@ def _make_video_writer(output_path: str, fps: int):
                     "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
                 ],
             )
-            return writer, str(Path(output_path).with_suffix(".mp4"))
+            return writer, f"{output_path}.mp4"
 
     print("ffmpeg not found or not usable; falling back to GIF (larger and lower quality).")
-    return PillowWriter(fps=min(fps, 30)), str(Path(output_path).with_suffix(".gif"))
+    return PillowWriter(fps=min(fps, 30)), f"{output_path}.gif"
 
 
 def render_profile_video(
     results_folder: str,
-    fluid_state_var_name: str,
-    output_path: str = "profile.mp4",
+    fluid_state_var_names: list[str],
     speed: float = 1.0,          # < 1 slows the video (frames are repeated);
                                  # > 1 skips frames (faster playback)
     fps: int = 60,               # playback frame rate of the video
     show_ghost_nodes: bool = False,
     show_unconverged_nodes: bool = False,
-    size_px: tuple[int, int] = (1280, 720),
+    size_px: tuple[int, int] | None = None,
     start_iteration: int | None = None,
     stop_iteration: int | None = None,
+    figures_folder: str | Path = "Figures",
 ) -> str:
-    """Render a profile video into ``results_folder``.
+    """Render a video of the profiles of one or more fluid state variables during the
+    time marching, and return its path.
 
-    ``output_path`` supplies the output filename; any directory component is
-    ignored so the generated MP4 or fallback GIF stays with the source data.
+    Every variable gets its own panel, and all panels show the same iteration in every
+    frame. Up to three panels are stacked with a shared x-axis; more fill two columns.
+    ``size_px`` defaults to 1280 x 720 pixels for one panel and grows with the number
+    of panels.
+
+    The video goes to the folder of the profile figures of the case,
+    <figures_folder>/<case path>/, as <results folder>__<variables>__video_<first>_<last>,
+    e.g. Figures/moby_dick/MD_20d/output_MD_20d__Pressure_Density__video_0_50000.mp4.
+    The results folder is part of the name because several runs can share one config
+    file. It is an MP4 file if FFmpeg is available and a GIF file otherwise.
 
     ``start_iteration`` and ``stop_iteration`` limit the video to the stored
     iterations between them, both included; by default the first and the last
@@ -1148,8 +1159,11 @@ def render_profile_video(
     ``WRITE_INTERVAL``); otherwise a ValueError lists all stored iterations.
     For an unfinished run only the step files in the range are read.
     """
-    if fluid_state_var_name not in _PROFILE_LABELS:
-        raise ValueError(f"Unsupported variable: {sorted(_PROFILE_LABELS)}")
+    if isinstance(fluid_state_var_names, str):
+        fluid_state_var_names = [fluid_state_var_names]
+    unsupported = [name for name in fluid_state_var_names if name not in _PROFILE_LABELS]
+    if unsupported or not fluid_state_var_names:
+        raise ValueError(f"fluid_state_var_names must hold one or more of {sorted(_PROFILE_LABELS)}, got {fluid_state_var_names}")
     if speed <= 0:
         raise ValueError("speed must be a positive number")
 
@@ -1189,12 +1203,17 @@ def render_profile_video(
 
     # --- batched state computation (one fluid-model call per property) ---
     fh = history["fluidStateHistory"]
-    key = _profile_key(fluid_state_var_name)
-    if key in ("Temperature", "Entropy", "Mach"):
-        p, rho, u = (np.asarray(fh[n])[nodes] for n in ("Pressure", "Density", "Velocity"))
-        with contextlib.redirect_stdout(io.StringIO()):
-            fm = Driver(config=config).fluidModel
-        shape = p.shape
+    p, rho, u = (np.asarray(fh[n])[nodes] for n in ("Pressure", "Density", "Velocity"))
+    fm = None
+    profiles = []
+    for name in fluid_state_var_names:
+        key = _profile_key(name)
+        if key not in ("Temperature", "Entropy", "Mach"):
+            profiles.append(np.asarray(fh[key])[nodes])
+            continue
+        if fm is None:
+            with contextlib.redirect_stdout(io.StringIO()):
+                fm = Driver(config=config).fluidModel
         with np.errstate(invalid="ignore", divide="ignore"):
             if key == "Temperature":
                 prof = fm.computeTemperature_p_rho(p.ravel(), rho.ravel())
@@ -1202,9 +1221,7 @@ def render_profile_video(
                 prof = fm.computeEntropy_p_rho(p.ravel(), rho.ravel())
             else:
                 prof = fm.computeMach_u_p_rho(u.ravel(), p.ravel(), rho.ravel())
-        profiles = np.asarray(prof).reshape(shape)
-    else:
-        profiles = np.asarray(fh[key])[nodes]
+        profiles.append(np.asarray(prof).reshape(p.shape))
 
     masks = _unconverged_masks(history, config, show_ghost_nodes) if show_unconverged_nodes else None
 
@@ -1217,39 +1234,54 @@ def render_profile_video(
         repeats = max(1, int(round(1.0 / speed)))
         frames = np.repeat(np.arange(iters.size), repeats)
 
-    finite = profiles[np.isfinite(profiles)]
-    lo, hi = float(finite.min()), float(finite.max())
-    pad = 0.05 * (hi - lo) if hi > lo else max(abs(lo) * 0.05, 1.0)
-
     # --- static figure, built once; only artists' data change per frame ---
-    label, unit = _PROFILE_LABELS[fluid_state_var_name]
+    # Up to three panels in one column, so that the profiles line up in x; more in two columns.
+    n = len(fluid_state_var_names)
+    columns = 1 if n <= 3 else 2
+    rows = -(-n // columns)
+    if size_px is None:
+        size_px = (1280 if columns == 1 else 1920, max(720, 400 * rows))
     dpi = 100
-    fig, ax = plt.subplots(figsize=(size_px[0] / dpi, size_px[1] / dpi), dpi=dpi)
-    ax.set_xlim(x.min(), x.max())
-    ax.set_ylim(lo - pad, hi + pad)
-    ax.set_xlabel("x [m]")
-    ax.set_ylabel(f"{label} [{unit}]" if unit != "-" else label)
-    ax.grid(alpha=0.3)
-    (line,) = ax.plot(x, profiles[:, frames[0]], lw=1.2, color="tab:blue")
-    pts = ax.scatter(x, profiles[:, frames[0]], s=10, zorder=3, color="green")
-    title = ax.set_title("")
-    fig.tight_layout()
+    fig, axes = plt.subplots(rows, columns, sharex=True, squeeze=False, layout="constrained",
+                             figsize=(size_px[0] / dpi, size_px[1] / dpi), dpi=dpi)
+    lines, points = [], []
+    for i, (ax, name, prof) in enumerate(zip(axes.flat, fluid_state_var_names, profiles)):
+        finite = prof[np.isfinite(prof)]
+        lo, hi = float(finite.min()), float(finite.max())
+        pad = 0.05 * (hi - lo) if hi > lo else max(abs(lo) * 0.05, 1.0)
+        ax.set_xlim(x.min(), x.max())
+        ax.set_ylim(lo - pad, hi + pad)
+        label, unit = _PROFILE_LABELS[name]
+        ax.set_ylabel(f"{label} [{unit}]" if unit != "-" else label)
+        ax.grid(alpha=0.3)
+        if i + columns >= n:   # lowest panel of its column
+            ax.xaxis.set_tick_params(labelbottom=True)
+            ax.set_xlabel("x [m]")
+        lines.append(ax.plot(x, prof[:, frames[0]], lw=1.2, color="tab:blue")[0])
+        points.append(ax.scatter(x, prof[:, frames[0]], s=10, zorder=3, color="green"))
+    for ax in axes.flat[n:]:
+        ax.set_visible(False)
+    title = fig.suptitle("")
 
     def update(k: int):
-        y = profiles[:, k]
-        line.set_ydata(y)
-        pts.set_offsets(np.column_stack([x, y]))
-        if masks is not None:
-            pts.set_color(np.where(masks[:, k], "red", "green"))
-        title.set_text(f"{label}: iteration={iters[k]}, time={times[k]:.6g} s")
+        for line, pts, prof in zip(lines, points, profiles):
+            y = prof[:, k]
+            line.set_ydata(y)
+            pts.set_offsets(np.column_stack([x, y]))
+            if masks is not None:
+                pts.set_color(np.where(masks[:, k], "red", "green"))
+        title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
 
-    output_path = str(Path(results_folder) / Path(output_path).name)
-    writer, output_path = _make_video_writer(output_path, fps)
+    outputFolder = _figure_output_folder(Path(figures_folder), [_case_path(results_folder, history)])
+    outputFolder.mkdir(parents=True, exist_ok=True)
+    fileName = f"{folder.name}__{'_'.join(fluid_state_var_names)}__video_{first}_{last}"
+    writer, output_path = _make_video_writer(outputFolder / fileName, fps)
     with writer.saving(fig, output_path, dpi):
         for k in frames:
             update(k)
             writer.grab_frame()
     plt.close(fig)
+    print(f"Saved video: {output_path}")
 
     return output_path
 
