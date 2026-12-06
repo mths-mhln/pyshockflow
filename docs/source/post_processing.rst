@@ -47,6 +47,8 @@ All functions take a list of results folders, so that several simulations can be
      - expansion paths in a T-s diagram, drawn with Thermoplot
    * - ``render_profile_video``
      - video of the evolution of a profile during the time marching, optionally with the unconverged nodes highlighted
+   * - ``show_figures``
+     - shows all open figures like ``plt.show()``, with the windows tiled on the screen: up to four on the right two thirds, more centred on the whole screen
 
 By default, ``generate_fluid_state_var_profile_figs`` saves every figure as a PDF file in ``Figures/``, in a folder named after the configuration file of the case, e.g. ``Figures/lettieri/L1_friction/Pressure__iter_2500.pdf``; a figure that compares several cases goes to a ``compare__`` folder. The default figure width equals the text width of the thesis, so that the fonts appear at their true size when a figure is included at its own width; ``figureSize`` and ``fontSize`` adapt this. ``use_plot_style`` gives other figures the same style.
 
@@ -66,12 +68,12 @@ The example below plots the pressure and Mach number of case L1 with wall fricti
 
 .. code-block:: python
 
-   import matplotlib.pyplot as plt
    from pyshockflow.post_processing import (
        VandVSpec,
        generate_fluid_state_var_profile_figs,
        compute_v_and_v_metrics,
        generate_expansion_thermoplot,
+       show_figures,
    )
 
    verificationData = VandVSpec(
@@ -105,7 +107,7 @@ The example below plots the pressure and Mach number of case L1 with wall fricti
        simulationLegendLabels=["L1 friction"],
        thermoplotConfigFilePath="inputs/thermoplot/CO2.ini",
    )
-   plt.show()
+   show_figures()
 
 .. _fig-profiles:
 

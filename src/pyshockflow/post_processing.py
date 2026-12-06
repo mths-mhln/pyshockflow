@@ -107,6 +107,59 @@ def use_plot_style(fontSize: float = 10) -> None:
     })
 
 
+def show_figures(block: bool = True) -> None:
+    """Tile the windows of all open figures on the screen, then call plt.show().
+
+    Up to four windows go to the right two thirds of the screen, so that the editor on
+    the left stays visible; more windows are centred on the whole screen. Of all grids,
+    the one that gives the largest windows is used, in the order the figures were made.
+    Windows are only shrunk to fit, never enlarged. Placing windows needs the TkAgg
+    backend; with another backend the figures are shown where the backend puts them."""
+    windows = [plt.figure(n).canvas.manager.window for n in plt.get_fignums()]
+    if windows and all(hasattr(w, "wm_geometry") for w in windows):
+        _tile_windows(windows, side=len(windows) <= 4)
+    plt.show(block=block)
+
+
+def _tile_windows(windows: list, side: bool) -> None:
+    for window in windows:
+        window.deiconify()
+    windows[0].update()
+
+    # Work area: the screen without the taskbar.
+    if sys.platform == "win32":
+        import ctypes
+        import ctypes.wintypes
+        rect = ctypes.wintypes.RECT()
+        ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0)  # SPI_GETWORKAREA
+        left, top, right, bottom = rect.left, rect.top, rect.right, rect.bottom
+    else:
+        left, top, right, bottom = 0, 0, windows[0].winfo_screenwidth(), windows[0].winfo_screenheight()
+    if side:
+        left = right - 2 * (right - left) // 3
+
+    # wm_geometry sets the size of the client area and the position of the frame around it.
+    border = windows[0].winfo_rootx() - windows[0].winfo_x()
+    title = windows[0].winfo_rooty() - windows[0].winfo_y()
+    sizes = [(w.winfo_width() + 2 * border, w.winfo_height() + title + border) for w in windows]
+    cellWidth, cellHeight = max(s[0] for s in sizes), max(s[1] for s in sizes)
+
+    def scale(columns: int) -> float:
+        rows = -(-len(windows) // columns)
+        return min(1.0, (right - left) / (columns * cellWidth), (bottom - top) / (rows * cellHeight))
+
+    columns = max(range(1, len(windows) + 1), key=scale)
+    s = scale(columns)
+    cellWidth, cellHeight = int(s * cellWidth), int(s * cellHeight)
+    x0 = right - columns * cellWidth if side else left + (right - left - columns * cellWidth) // 2
+    for i, (window, (width, height)) in enumerate(zip(windows, sizes)):
+        row, column = divmod(i, columns)
+        window.wm_geometry(
+            f"{int(s * width) - 2 * border}x{int(s * height) - title - border}"
+            f"+{x0 + column * cellWidth}+{top + row * cellHeight}"
+        )
+
+
 # ================================
 #  Helpers
 # ================================
@@ -933,10 +986,9 @@ def generate_fluid_state_var_profile_figs(
                         print(f"Removed figure: {oldFigure}")
                 _save_figure(fig, outputPath, figureFormats)
 
-            # Window positioning only works on some backends (e.g. TkAgg).
+            # Window titles only exist on interactive backends.
             try:
                 manager = fig.canvas.manager
-                manager.window.wm_geometry("+50+120")
                 manager.set_window_title(f"{last_resultsFolder}: Simulation Results")
             except AttributeError:
                 pass
@@ -1736,7 +1788,6 @@ def generate_expansion_thermoplot(
         ax.legend()
         try:
             manager = fig.canvas.manager
-            manager.window.wm_geometry("+50+120")
             window_name = resultsFolders[i] if separatePlots else "Multiple simulations"
             manager.set_window_title(f"{window_name}: Expansion Path")
         except AttributeError:

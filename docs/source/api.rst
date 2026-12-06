@@ -29,3 +29,5 @@ Post-processing
 .. autofunction:: pyshockflow.post_processing.render_profile_video
 
 .. autofunction:: pyshockflow.post_processing.use_plot_style
+
+.. autofunction:: pyshockflow.post_processing.show_figures
