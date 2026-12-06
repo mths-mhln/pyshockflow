@@ -28,7 +28,7 @@ from pyshockflow import Config
 # configFile = "inputs/config_files/CM-15.3/roe_vinokur/single_phase_gas.ini"
 # configFile = "inputs/config_files/CM-15.3/roe_vinokur/two_phase.ini"
 
-# configFile = "inputs/config_files/moby_dick/MD_20d.ini"
+configFile = "inputs/config_files/moby_dick/MD_20d.ini"
 # configFile = "inputs/config_files/moby_dick/MD_120a.ini"
 
 # configFile = "inputs/config_files/nakagawa/NA_6b.ini"

@@ -6,7 +6,10 @@ from pyshockflow.post_processing import (
     generate_fluid_state_var_profile_figs,
     generate_expansion_thermoplot,
     compute_v_and_v_metrics,
-    render_profile_video
+    render_profile_video,
+    generate_mesh_sequencing_convergence_fig,
+    generate_residual_history_figs,
+    show_figures,
 )
 
 
@@ -80,146 +83,146 @@ validationData = VandVSpec(
     },
 )
 
-# fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
-#     resultsFolders=[
-#         # "Results/lettieri/output_L1_smooth",
-#         # "Results/lettieri/output_L5_smooth",
+fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
+    resultsFolders=[
+        # "Results/lettieri/output_L1_smooth",
+        # "Results/lettieri/output_L5_smooth",
 
-#         "Results/lettieri/output_L1_friction",
-#         # "Results/lettieri/output_L1_friction",
-#         # "Results/lettieri/output_L5_friction",
-#         # "Results/petruccelli/output_P1",
-#         # "Results/petruccelli/output_P2",
-#         # "Results/petruccelli/output_P3",
-#         # "Results/petruccelli/output_P4",
-#         # "Results/berana/output_B1_sequencing",
-#         # "Results/berana/output_B1_sequencing",
-#         # "Results/berana/output_B1_200_09",
-#         # "Results/berana/output_B1_400_09",
-#         # "Results/berana/output_B1_800_09",
-#         # "Results/berana/output_B1_1600_09",
-#         # "Results/berana/output_B1",
-#         # "Results/berana/output_B2",
-#         # "Results/berana/output_B3",
+        # "Results/lettieri/output_L1_friction",
+        # "Results/lettieri/output_L1_friction",
+        # "Results/lettieri/output_L5_friction",
+        # "Results/petruccelli/output_P1",
+        # "Results/petruccelli/output_P2",
+        # "Results/petruccelli/output_P3",
+        # "Results/petruccelli/output_P4",
+        # "Results/berana/output_B1_sequencing",
+        # "Results/berana/output_B1_sequencing",
+        # "Results/berana/output_B1_200_09",
+        # "Results/berana/output_B1_400_09",
+        # "Results/berana/output_B1_800_09",
+        # "Results/berana/output_B1_1600_09",
+        # "Results/berana/output_B1",
+        # "Results/berana/output_B2",
+        # "Results/berana/output_B3",
 
-#         # "Results/petruccelli/output_P1_buffer",
-#         # "Results/petruccelli/output_P2_buffer",
-#         # "Results/petruccelli/output_P3_buffer",
-#         # "Results/petruccelli/output_P4_buffer",
+        # "Results/petruccelli/output_P1_buffer",
+        # "Results/petruccelli/output_P2_buffer",
+        # "Results/petruccelli/output_P3_buffer",
+        # "Results/petruccelli/output_P4_buffer",
 
-#         # "Results/petruccelli/output_P1_buffer_5_percent",
-#         # "Results/petruccelli/output_P2_buffer_5_percent",
-#         # "Results/petruccelli/output_P3_buffer_5_percent",
-#         # "Results/petruccelli/output_P4_buffer_5_percent",
+        # "Results/petruccelli/output_P1_buffer_5_percent",
+        # "Results/petruccelli/output_P2_buffer_5_percent",
+        # "Results/petruccelli/output_P3_buffer_5_percent",
+        # "Results/petruccelli/output_P4_buffer_5_percent",
 
-#         # "Results/lettieri/output_L1_smooth_5_percent",
-#         # "Results/lettieri/output_L5_smooth_5_percent",
-#         # "Results/lettieri/output_L1_friction_5_percent",
-#         # "Results/lettieri/output_L5_friction_5_percent",
-#         # "Results/petruccelli/output_P1_5_percent",
-#         # "Results/petruccelli/output_P2_5_percent",
-#         # "Results/petruccelli/output_P3_5_percent",
-#         # "Results/petruccelli/output_P4_5_percent",
+        # "Results/lettieri/output_L1_smooth_5_percent",
+        # "Results/lettieri/output_L5_smooth_5_percent",
+        # "Results/lettieri/output_L1_friction_5_percent",
+        # "Results/lettieri/output_L5_friction_5_percent",
+        # "Results/petruccelli/output_P1_5_percent",
+        # "Results/petruccelli/output_P2_5_percent",
+        # "Results/petruccelli/output_P3_5_percent",
+        # "Results/petruccelli/output_P4_5_percent",
 
-#         # "Results/lettieri/output_L1_smooth_0_percent_vel",
-#         # "Results/lettieri/output_L5_smooth_0_percent_vel",
-#         # "Results/lettieri/output_L1_friction_0_percent_vel",
-#         # "Results/lettieri/output_L5_friction_0_percent_vel",
-#         # "Results/petruccelli/output_P1_0_percent_vel",
-#         # "Results/petruccelli/output_P2_0_percent_vel",
-#         # "Results/petruccelli/output_P3_0_percent_vel",
-#         # "Results/petruccelli/output_P4_0_percent_vel",
+        # "Results/lettieri/output_L1_smooth_0_percent_vel",
+        # "Results/lettieri/output_L5_smooth_0_percent_vel",
+        # "Results/lettieri/output_L1_friction_0_percent_vel",
+        # "Results/lettieri/output_L5_friction_0_percent_vel",
+        # "Results/petruccelli/output_P1_0_percent_vel",
+        # "Results/petruccelli/output_P2_0_percent_vel",
+        # "Results/petruccelli/output_P3_0_percent_vel",
+        # "Results/petruccelli/output_P4_0_percent_vel",
 
-#         # "Results/petruccelli/output_P1_0_percent_vel_rough",
-#         # "Results/petruccelli/output_P2_0_percent_vel_rough",
-#         # "Results/petruccelli/output_P3_0_percent_vel_rough",
-#         # "Results/petruccelli/output_P4_0_percent_vel_rough",
+        # "Results/petruccelli/output_P1_0_percent_vel_rough",
+        # "Results/petruccelli/output_P2_0_percent_vel_rough",
+        # "Results/petruccelli/output_P3_0_percent_vel_rough",
+        # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-#         # "Results/nakagawa/output_NA_6b",
-#         # "Results/nakagawa/output_NA_7d",
-#         # "Results/nakagawa/output_NA_9b",
+        # "Results/nakagawa/output_NA_6b",
+        # "Results/nakagawa/output_NA_7d",
+        # "Results/nakagawa/output_NA_9b",
 
-#         # "Results/moby_dick/output_MD_20d",
-#         # "Results/moby_dick/output_MD_20d_smooth",
-#         # "Results/moby_dick/output_MD_120a",
+        "Results/moby_dick/output_MD_20d",
+        # "Results/moby_dick/output_MD_20d_smooth",
+        # "Results/moby_dick/output_MD_120a",
 
-#         # "Results/zhu_elbel/output_ZE_2a",
-#         # "Results/zhu_elbel/output_ZE_10a",
+        # "Results/zhu_elbel/output_ZE_2a",
+        # "Results/zhu_elbel/output_ZE_10a",
 
-#         # "Results/CM-10.2"
-#     ],
+        # "Results/CM-10.2"
+    ],
 
-#     fluidStateVarNames=["Mach", "Velocity", "Pressure", "Density"],
+    fluidStateVarNames=["Mach", "Velocity", "Pressure", "Density"],
 
-#     iterationIndexes=[
-#         0
-#     ],
+    iterationIndexes=[
+        -1
+    ],
 
-#     simulationLegendLabels=[
-#         # "L1 smooth",
-#         # "L5 smooth",
+    simulationLegendLabels=[
+        # "L1 smooth",
+        # "L5 smooth",
 
-#         "Lettieri L1 (friction) PyShockFlow - initialization",
-#         # "Lettieri L1 (friction) PyShockFlow - final solution",
-#         # "L5 friction",
-#         # "P1 friction",
-#         # "P2 friction",
-#         # "P3 friction",
-#         # "P4 friction",
-#         # "B1 friction mesh sequencing",
-#         # "B1 friction 200",
-#         # "B1 friction 400",
-#         # "B1 friction 800",
-#         # "B1 friction 1600",
-#         # "B1 friction mesh sequencing",
-#         # "B1 friction mesh sequencing",
-#         # "B1 friction",
-#         # "B2 friction",
-#         # "B3 friction",
+        # "Lettieri L1 (friction) PyShockFlow - initialization",
+        # "Lettieri L1 (friction) PyShockFlow - final solution",
+        # "L5 friction",
+        # "P1 friction",
+        # "P2 friction",
+        # "P3 friction",
+        # "P4 friction",
+        # "B1 friction mesh sequencing",
+        # "B1 friction 200",
+        # "B1 friction 400",
+        # "B1 friction 800",
+        # "B1 friction 1600",
+        # "B1 friction mesh sequencing",
+        # "B1 friction mesh sequencing",
+        # "B1 friction",
+        # "B2 friction",
+        # "B3 friction",
 
-#         # "L1 smooth 5 percent",
-#         # "L5 smooth 5 percent",
-#         # "L1 friction 5 percent",
-#         # "L5 friction 5 percent",
-#         # "P1 friction 5 percent",
-#         # "P2 friction 5 percent",
-#         # "P3 friction 5 percent",
-#         # "P4 friction 5 percent",
+        # "L1 smooth 5 percent",
+        # "L5 smooth 5 percent",
+        # "L1 friction 5 percent",
+        # "L5 friction 5 percent",
+        # "P1 friction 5 percent",
+        # "P2 friction 5 percent",
+        # "P3 friction 5 percent",
+        # "P4 friction 5 percent",
 
-#         # "L1 smooth 0 percent vel",
-#         # "L5 smooth 0 percent vel",
-#         # "L1 friction 0 percent vel",
-#         # "L5 friction 0 percent vel",
-#         # "P1 friction 0 percent vel",
-#         # "P2 friction 0 percent vel",
-#         # "P3 friction 0 percent vel",
-#         # "P4 friction 0 percent vel",
+        # "L1 smooth 0 percent vel",
+        # "L5 smooth 0 percent vel",
+        # "L1 friction 0 percent vel",
+        # "L5 friction 0 percent vel",
+        # "P1 friction 0 percent vel",
+        # "P2 friction 0 percent vel",
+        # "P3 friction 0 percent vel",
+        # "P4 friction 0 percent vel",
 
-#         # "P1 friction 0 percent vel rough",
-#         # "P2 friction 0 percent vel rough",
-#         # "P3 friction 0 percent vel rough",
-#         # "P4 friction 0 percent vel rough",
+        # "P1 friction 0 percent vel rough",
+        # "P2 friction 0 percent vel rough",
+        # "P3 friction 0 percent vel rough",
+        # "P4 friction 0 percent vel rough",
 
-#         # "NA_6b",
-#         # "NA_7d",
-#         # "NA_9b",
+        # "NA_6b",
+        # "NA_7d",
+        # "NA_9b",
 
-#         # "MD_20d",
-#         # "MD_20d_smooth",
-#         # "MD_120a",
+        "MD_20d",
+        # "MD_20d_smooth",
+        # "MD_120a",
 
-#         # "ZE_2a",
-#         # "ZE_10a"
-#     ],
+        # "ZE_2a",
+        # "ZE_10a"
+    ],
 
-#     verificationData=verificationData,
-#     # validationData=validationData,
-#     showNozzleGeometry=True,
-#     showGhostNodes=True, 
-#     separatePlots=False, 
-#     saveFigures=False
-# )
-# plt.show()
+    verificationData=verificationData,
+    # validationData=validationData,
+    showNozzleGeometry=True,
+    showGhostNodes=True, 
+    separatePlots=False, 
+    saveFigures=False
+)
+show_figures()
 
 
 import matplotlib.pyplot as plt
@@ -249,7 +252,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 
 # folder = "Results/lettieri/output_L1_friction"
@@ -274,7 +277,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 
 
@@ -300,7 +303,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 
 
@@ -326,7 +329,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 # MESH_SEQUENCING = False
 
@@ -348,7 +351,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 
 # folder = f"Results/petruccelli/output_P2{'_sequencing' if MESH_SEQUENCING else ''}"
@@ -369,7 +372,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 
 
@@ -391,7 +394,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 
 # folder = f"Results/petruccelli/output_P4{'_sequencing' if MESH_SEQUENCING else ''}"
@@ -414,7 +417,7 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     fontSize=14,
 #     transparentLegend=0.6
 # )
-# plt.show()
+# show_figures()
 
 
 # CASES = {
@@ -463,30 +466,58 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #         fontSize=14,
 #         transparentLegend=0.6,
 #     )
-#     plt.show()
+#     show_figures()
 
 
-for case in ["B1", "B2", "B3"]:
-    generate_fluid_state_var_profile_figs(
-        resultsFolders=[f"Results/berana/output_{case}"],
-        fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
-        simulationLegendLabels=["PyShockFlow"],     # ", N nodes" is appended per mesh
-        verificationData=VandVSpec(
-            paths={"Pressure": f"verification_data/berana/{case}_friction__pressure.csv"},
-            legend_labels={"Pressure": "Berana et al. (1D model)"},
-        ),
-        validationData=VandVSpec(
-            paths={"Pressure": f"validation_data/berana/{case}_pressure.csv"},
-            legend_labels={"Pressure": "Berana et al. (experiment)"},
-        ),
-        showNozzleGeometry=True,
-        legendTitle=f"Case {case}",
-        fontSize=14,
-        transparentLegend=0.6,
-        meshSequencing=True,
-        figureSize=(7.3, 3.5)                                   # one curve per mesh, light (coarse) to dark (fine)
-    )
-    plt.show()
+# for case in ["B1", "B2", "B3"]:
+#     generate_fluid_state_var_profile_figs(
+#         resultsFolders=[f"Results/berana/output_{case}"],
+#         fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+#         simulationLegendLabels=["PyShockFlow"],     # ", N nodes" is appended per mesh
+#         verificationData=VandVSpec(
+#             paths={"Pressure": f"verification_data/berana/{case}_friction__pressure.csv"},
+#             legend_labels={"Pressure": "Berana et al. (1D model)"},
+#         ),
+#         validationData=VandVSpec(
+#             paths={"Pressure": f"validation_data/berana/{case}_pressure.csv"},
+#             legend_labels={"Pressure": "Berana et al. (experiment)"},
+#         ),
+#         showNozzleGeometry=True,
+#         legendTitle=f"Case {case}",
+#         fontSize=14,
+#         transparentLegend=0.6,
+#         meshSequencing=True,
+#         figureSize=(7.3, 3.5)                                   # one curve per mesh, light (coarse) to dark (fine)
+#     )
+#     show_figures()
+
+# import pickle, numpy as np
+
+# res = pickle.load(open("Results/berana/output_B1/Results.pik", "rb"))
+# for snap in res["sequencingSnapshots"]:          # coarsest mesh first
+#     m, s = snap["meshData"], snap["fluidState"]
+#     mdot = (s["Density"] * s["Velocity"] * m["deviceAreaAtMeshNodes"])[1:-1]   # drop halo nodes
+#     print(f'{m["numMeshNodes"]:6d} nodes: mass flow rate = {np.median(mdot):.5e} kg/s, '
+#           f'variation along nozzle = {np.ptp(mdot)/abs(np.median(mdot)):.1e}')
+
+
+# # change between successive meshes of the mesh sequencing, in all three norms and per variable,
+# # and the residuals of the mass, momentum and energy equation over all meshes.
+# beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
+# generate_mesh_sequencing_convergence_fig(
+#     resultsFolders=beranaFolders,
+#     simulationLegendLabels=["B1", "B2", "B3"],
+#     methods=("l1_norm", "l2_norm", "vertical"),
+#     legendLocation="lower left",
+# )
+# generate_mesh_sequencing_convergence_fig(
+#     resultsFolders=beranaFolders,
+#     simulationLegendLabels=["B1", "B2", "B3"],
+#     perVariable=True,
+#     legendLocation="lower left",
+# )
+# generate_residual_history_figs(resultsFolders=beranaFolders)
+# show_figures()
 
 
 # pressureAnimation = generate_fluid_state_var_profile_animation_plotly(
@@ -497,7 +528,7 @@ for case in ["B1", "B2", "B3"]:
 #     show_unconverged_nodes=True,
 # )
 # pressureAnimation.show()
-# plt.show()
+# show_figures()
 
 # render_profile_video("Results/berana/output_B1", "Pressure", "Results_berana_output_B1__pressure.mp4", speed=0.25)
 # render_profile_video("Results/berana/output_B3", "Pressure", "Results_berana_output_B3__pressure.mp4", speed=0.25)
@@ -507,7 +538,13 @@ for case in ["B1", "B2", "B3"]:
 # render_profile_video("Results/nakagawa/output_NA_7d", "Pressure", "Results_nakagawa_output_NA_7d__pressure.mp4", speed=0.25)
 # render_profile_video("Results/nakagawa/output_NA_9b", "Pressure", "Results_nakagawa_output_NA_9b__pressure.mp4", speed=0.25)
 
-# render_profile_video("Results/moby_dick/output_MD_20d_smooth", "Pressure", "Results_moby_dick_output_MD_20d_smooth__pressure.mp4", speed=0.05)
+# render_profile_video(
+#     results_folder="Results/moby_dick/output_MD_20d", 
+#     fluid_state_var_name="Pressure", 
+#     output_path="Results_moby_dick_output_MD_20d_smooth__pressure.mp4", 
+#     speed=0.05, 
+#     start_iteration=0,
+#     stop_iteration=50000)
 # render_profile_video("Results/moby_dick/output_MD_120a", "Pressure", "Results_moby_dick_output_MD_120a__pressure.mp4", speed=0.25)
 
 
@@ -551,7 +588,7 @@ for case in ["B1", "B2", "B3"]:
 # )
 # for fig in fluidStateVarProfileFigs:
 #     fig.show()
-# # plt.show()
+# # show_figures()
 
 
 
@@ -711,7 +748,7 @@ fig = generate_expansion_thermoplot(
     showGhostNodes = True, 
     separatePlots = True
     )
-plt.show()
+show_figures()
 
 
 # # plot the expansion path on top of a thermodynamic diagram.
