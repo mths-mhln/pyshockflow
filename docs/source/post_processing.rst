@@ -128,7 +128,7 @@ The background of the T-s diagram, i.e. the fluid, the region of interest and th
 Videos
 ------
 
-``render_profile_video`` writes a video of one variable to the results folder, as an MP4 file if FFmpeg is available and as a GIF file otherwise. Since every saved step becomes a frame, ``WRITE_INTERVAL`` determines the resolution in time. With ``show_unconverged_nodes=True``, the nodes that do not yet meet the convergence tolerance are highlighted, which helps to find the region that delays the convergence.
+``render_profile_video`` writes a video of one variable to the results folder, as an MP4 file if FFmpeg is available and as a GIF file otherwise. Since every saved step becomes a frame, ``WRITE_INTERVAL`` determines the resolution in time. With ``show_unconverged_nodes=True``, the nodes that do not yet meet the convergence tolerance are highlighted, which helps to find the region that delays the convergence. ``start_iteration`` and ``stop_iteration`` limit the video to the stored iterations between them, both included. Each must be a stored iteration; otherwise the error lists all stored iterations. For an unfinished run, only the step files in this range are read.
 
 .. code-block:: python
 

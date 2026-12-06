@@ -1658,7 +1658,7 @@ class Driver:
 
 
     @staticmethod
-    def assembleResultHistory(ResultsSubdirPath, verbose=True):
+    def assembleResultHistory(ResultsSubdirPath, verbose=True, iterIdxRange=None):
         """
         At every iteration of the solver logic, information of interest is generated. 
         This information is of interest for simulation restart, or post-processing purposes.
@@ -1689,7 +1689,10 @@ class Driver:
         ---------
         ResultsSubdirPath : Path
             The path to the results folder in which the regrouped file will be stored.
-        
+        iterIdxRange : tuple of int, optional
+            (first, last) iteration index, both included. Only the step files in this range
+            are read, which bounds the memory use for long runs. Default: all step files.
+
         Returns
         -------
         None, but creates a single regrouped file in the results folder.
@@ -1700,7 +1703,9 @@ class Driver:
         # Check for this
         ResultsSubdirPath = Path(ResultsSubdirPath)
         iterResultFilesSorted = sorted(
-            f for f in os.listdir(ResultsSubdirPath) if re.fullmatch(r'step_\d+\.pik', f)
+            f for f in os.listdir(ResultsSubdirPath)
+            if (match := re.fullmatch(r'step_(\d+)\.pik', f))
+            and (iterIdxRange is None or iterIdxRange[0] <= int(match[1]) <= iterIdxRange[1])
         )
         if not iterResultFilesSorted:
             print("No files with the expected naming convention found. No regrouping necessary.")

@@ -1082,18 +1082,53 @@ def render_profile_video(
     show_ghost_nodes: bool = False,
     show_unconverged_nodes: bool = False,
     size_px: tuple[int, int] = (1280, 720),
+    start_iteration: int | None = None,
+    stop_iteration: int | None = None,
 ) -> str:
     """Render a profile video into ``results_folder``.
 
     ``output_path`` supplies the output filename; any directory component is
     ignored so the generated MP4 or fallback GIF stays with the source data.
+
+    ``start_iteration`` and ``stop_iteration`` limit the video to the stored
+    iterations between them, both included; by default the first and the last
+    stored iteration. Each must be a stored iteration (a multiple of
+    ``WRITE_INTERVAL``); otherwise a ValueError lists all stored iterations.
+    For an unfinished run only the step files in the range are read.
     """
     if fluid_state_var_name not in _PROFILE_LABELS:
         raise ValueError(f"Unsupported variable: {sorted(_PROFILE_LABELS)}")
     if speed <= 0:
         raise ValueError("speed must be a positive number")
 
-    history = next(iter(collect_results_by_folder([results_folder]).values()))
+    folder = Path(results_folder)
+    if (folder / "Results.pik").is_file():
+        history = next(iter(collect_results_by_folder([results_folder]).values()))
+        available = np.asarray(history["iterIdxHistory"])
+    else:
+        history = None
+        available = np.array(sorted(int(f.stem.split("_")[1]) for f in folder.glob("step_*.pik")))
+    first = available[0] if start_iteration is None else start_iteration
+    last = available[-1] if stop_iteration is None else stop_iteration
+    for name, value in (("start_iteration", first), ("stop_iteration", last)):
+        if value not in available:
+            raise ValueError(
+                f"\n{results_folder}: {name}={value} is not a stored iteration.\n"
+                f"Available iteration indexes ({available.size} total):\n"
+                f"{np.array2string(available, threshold=sys.maxsize)}\n"
+            )
+    if first > last:
+        raise ValueError(f"start_iteration ({first}) is after stop_iteration ({last}).")
+
+    if history is None:
+        history = Driver.assembleResultHistory(folder, verbose=False, iterIdxRange=(first, last))
+    else:
+        keep = (available >= first) & (available <= last)
+        history["iterIdxHistory"] = available[keep]
+        history["timeHistory"] = np.asarray(history["timeHistory"])[keep]
+        history["fluidStateHistory"] = {
+            name: np.asarray(values)[:, keep] for name, values in history["fluidStateHistory"].items()
+        }
     iters = np.asarray(history["iterIdxHistory"])
     times = np.asarray(history["timeHistory"])
     config = history["config"]
