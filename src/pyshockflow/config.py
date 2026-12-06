@@ -417,7 +417,7 @@ class Config:
                 "INTERCELL_FLUX_SCHEME is not a Roe-family scheme"),
 
             ("FLUID", "FLUID_MODEL_TYPE", ["ideal"],
-                {"FLUID": ["FLUID_LIBRARY"]},
+                {"FLUID": ["FLUID_LIBRARY", "TWO_PHASE_SOUND_SPEED_MODEL"]},
                 "FLUID_MODEL_TYPE is 'ideal'"),
 
             ("FLUID", "FLUID_MODEL_TYPE", ["real"],
@@ -711,6 +711,12 @@ class Config:
                 f"must be one of {valid}, got '{value}'"
             )
         return value
+
+    def twoPhaseSoundSpeedModel(self) -> str:
+        """Sound speed of two-phase states: 'hem' (default), 'wood' or 'brennen' (CO2 only),
+        see FluidReal.computeSoundSpeed_p_rho."""
+        return self._get_str("FLUID", "TWO_PHASE_SOUND_SPEED_MODEL", lower = True,
+                             inputOptions = ["hem", "wood", "brennen"], default = "hem")
 
 
 

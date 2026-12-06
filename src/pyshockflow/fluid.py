@@ -145,7 +145,10 @@ class FluidReal():
     """
     Real Fluid Class, where thermodynamic properties and transformations are taken from coolprop
     """
-    def __init__(self, fluid_name, fluid_library, fluid_property_extraction_method, print_error=True):
+    def __init__(self, fluid_name, fluid_library, fluid_property_extraction_method, print_error=True,
+                 two_phase_sound_speed_model="hem"):
+        """two_phase_sound_speed_model selects the sound speed of two-phase states, see
+        computeSoundSpeed_p_rho: "hem" (default), "wood" or "brennen"."""
         self.fluid_name = fluid_name
         self.fluid_library = fluid_library
         if fluid_property_extraction_method.lower() == 'fluid':
@@ -154,6 +157,15 @@ class FluidReal():
             self.fluid = FP.AbstractState(fluid_library, fluid_name)
         if fluid_property_extraction_method.lower() == 'abstractstate_v2':
             self.fluid = FP.AbstractState_v2(fluid_library, fluid_name)
+
+        self.two_phase_sound_speed_model = two_phase_sound_speed_model.lower()
+        if self.two_phase_sound_speed_model not in ("hem", "wood", "brennen"):
+            raise ValueError(f"two_phase_sound_speed_model must be 'hem', 'wood' or 'brennen', got '{two_phase_sound_speed_model}'.")
+        if self.two_phase_sound_speed_model == "brennen":
+            # the coefficient of the liquid term of Brennen's formulation is fitted for CO2 only
+            if fluid_name.lower() not in ("co2", "carbondioxide", "r744"):
+                raise ValueError(f"The Brennen sound speed is only available for CO2, got '{fluid_name}'.")
+            self.p_crit = FP.PropsSI("Pcrit", fluid_object=self.fluid)
 
     # -------------------------------------------------------------
     # Cached methods
@@ -251,7 +263,19 @@ class FluidReal():
         return phase == 6
 
     def computeSoundSpeed_p_rho(self, p: np.ndarray, rho: np.ndarray, twoPhaseMask: np.ndarray = None) -> np.ndarray:
-        """twoPhaseMask is optional: pass the mask of computeTwoPhaseMask_p_rho if it is
+        """Sound speed of single-phase states from the EoS, and of two-phase states according
+        to self.two_phase_sound_speed_model:
+        - "hem": homogeneous equilibrium model, Eq. 29 of Cioffi et al.
+        - "wood": homogeneous frozen model of Wood (1941), in which the bulk modulus of the
+          mixture is the harmonic mean of those of the saturated phases, weighted with their
+          volume fractions (Romei, PhD thesis, Eq. 4.24). It equals the HEM without the
+          heat exchange between the phases, and is continuous at the saturated liquid line.
+        - "brennen": Brennen (2005), in which only part of the liquid exchanges heat with the
+          vapour, simplified for CO2 (Romei, PhD thesis, Eq. 4.26). As its sound speed tends
+          to infinity at the saturated liquid line, it is limited to the sound speed of the
+          saturated liquid, as Romei did.
+
+        twoPhaseMask is optional: pass the mask of computeTwoPhaseMask_p_rho if it is
         already known for these states, to avoid computing the phase twice."""
         if twoPhaseMask is None:
             twoPhaseMask = self.computeTwoPhaseMask_p_rho(p, rho)
@@ -265,29 +289,34 @@ class FluidReal():
             return a
         
         def _computeSoundSpeed_p_rho_two_phase(p: float, rho: float) -> float:
-            # two-phase (HEM model from Cioffi et al.)
             T, y_V = FP.PropsSI(("T", "Q"), "P", p, "D", rho, self.fluid)
             y_L = 1 - y_V
-            # print(FP.PropsSI(("A", "D", "Cpmass"), "P", p, "Q", 0, self.fluid))
             soundSpeed_L, rho_L, c_p_L = FP.PropsSI(("A", "D", "Cpmass"), "P", p, "Q", 0, self.fluid)
             soundSpeed_V, rho_V, c_p_V = FP.PropsSI(("A", "D", "Cpmass"), "P", p, "Q", 1, self.fluid)
             alpha_V = y_V * (rho/rho_V)
             alpha_L = y_L * (rho/rho_L)
-            
-            # Central difference for ds/dp at constant Q
-            ds_dp_cQ_L = (FP.PropsSI("S", "P", p + 1e3, "Q", 0, self.fluid) -
-                            FP.PropsSI("S", "P", p - 1e3, "Q", 0, self.fluid)) / (2 * 1e3)
-            ds_dp_cQ_V = (FP.PropsSI("S", "P", p + 1e3, "Q", 1, self.fluid) -
-                            FP.PropsSI("S", "P", p - 1e3, "Q", 1, self.fluid)) / (2 * 1e3)
 
-            # Sound speed according to Eq. 29 (Cioffi et al.)
-            a = (rho * (
-                    alpha_L / (rho_L * soundSpeed_L**2) +
-                    alpha_V / (rho_V * soundSpeed_V**2) +
-                    T * ((alpha_L * rho_L / c_p_L) * ds_dp_cQ_L**2 +
-                            (alpha_V * rho_V / c_p_V) * ds_dp_cQ_V**2)
-                    ))**(-0.5)
-            return a
+            if self.two_phase_sound_speed_model == "brennen":
+                # Romei, Eq. 4.26: the vapour behaves isothermally, the liquid is incompressible,
+                # and a fraction alpha_V of the liquid evaporates with 2.1 (p/p_crit)^-0.566 for CO2.
+                compressibility = (2.1 * alpha_L * alpha_V * self.p_crit**0.566 / p**1.566
+                                   + alpha_V / p)
+                return np.minimum((rho * compressibility)**(-0.5), soundSpeed_L)
+
+            # 1/(rho a^2) of Wood (Romei, Eq. 4.24)
+            compressibility = alpha_L / (rho_L * soundSpeed_L**2) + alpha_V / (rho_V * soundSpeed_V**2)
+
+            if self.two_phase_sound_speed_model == "hem":
+                # Central difference for ds/dp at constant Q
+                ds_dp_cQ_L = (FP.PropsSI("S", "P", p + 1e3, "Q", 0, self.fluid) -
+                                FP.PropsSI("S", "P", p - 1e3, "Q", 0, self.fluid)) / (2 * 1e3)
+                ds_dp_cQ_V = (FP.PropsSI("S", "P", p + 1e3, "Q", 1, self.fluid) -
+                                FP.PropsSI("S", "P", p - 1e3, "Q", 1, self.fluid)) / (2 * 1e3)
+                # heat exchange between the phases, Eq. 29 of Cioffi et al.
+                compressibility = compressibility + T * ((alpha_L * rho_L / c_p_L) * ds_dp_cQ_L**2 +
+                                                         (alpha_V * rho_V / c_p_V) * ds_dp_cQ_V**2)
+
+            return (rho * compressibility)**(-0.5)
 
         if mask_two_phase.any():
             a[mask_two_phase] = _computeSoundSpeed_p_rho_two_phase(p[mask_two_phase], rho[mask_two_phase])

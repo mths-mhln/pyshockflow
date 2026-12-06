@@ -634,7 +634,8 @@ class Driver:
         elif fluidModelType == "real":
             fluidName    = config.fluidName()
             fluidLibrary = config.fluidLibrary()
-            return FluidReal(fluidName, fluidLibrary, config.fluidPropertyExtractionMethod(), False)
+            return FluidReal(fluidName, fluidLibrary, config.fluidPropertyExtractionMethod(), False,
+                             config.twoPhaseSoundSpeedModel())
         
 
 

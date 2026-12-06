@@ -270,6 +270,10 @@ A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is
      - O
      - ``fluid``, ``abstractstate``, ``abstractstate_v2`` (default)
      - how the properties are requested: through the generic fluid object of the property interface, or through a wrapper around the low-level CoolProp ``AbstractState``, which accepts whole arrays
+   * - ``TWO_PHASE_SOUND_SPEED_MODEL``
+     - O, CP
+     - ``hem`` (default), ``wood``, ``brennen``
+     - sound speed of two-phase states: homogeneous equilibrium (Cioffi et al.), homogeneous frozen (Wood), or partial heat exchange between the phases (Brennen, CO2 only). It enters the time step, the Roe-type fluxes and the Mach number; single-phase states always use the EoS
 
 [OUTPUT]
 --------
@@ -330,7 +334,7 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
      - ``False``: roughness and viscosity
    * - ``FLUID_MODEL_TYPE``
      - ``ideal``: gamma and gas constant; ``real``: library
-     - ``ideal``: library; ``real``: gamma and gas constant
+     - ``ideal``: library and two-phase sound speed model; ``real``: gamma and gas constant
    * - Inlet on either side
      - inlet type and values
      -
