@@ -1036,11 +1036,11 @@ pip install imageio-ffmpeg   # bundles an ffmpeg binary, no system install neede
 import contextlib
 import io
 from pathlib import Path
-import shutil
 
+import imageio_ffmpeg
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.animation import FFMpegWriter, PillowWriter
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 
 from pyshockflow.driver import Driver
 from pyshockflow.post_processing import collect_results_by_folder
@@ -1118,48 +1118,11 @@ def _unconverged_masks(
     return masks[_node_slice(show_ghost_nodes)]
 
 
-def _make_video_writer(output_path: Path, fps: int):
-    """Return (writer, final_path), with final_path output_path plus .mp4, or plus .gif if
-    ffmpeg is not usable. The extension is appended, since a results folder name such as
-    output_P1_0.5 may already contain a dot."""
-    import matplotlib  # the module only imports matplotlib.pyplot, so `matplotlib` itself was undefined
-
-    # 1) Look for ffmpeg on PATH, then for the binary bundled with imageio-ffmpeg.
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg is None:
-        try:
-            import imageio_ffmpeg
-            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-        except Exception:  # ImportError, or the bundled binary is missing
-            ffmpeg = None
-
-    # 2) Point matplotlib at it and verify it is usable before committing to MP4.
-    if ffmpeg is not None:
-        matplotlib.rcParams["animation.ffmpeg_path"] = str(ffmpeg)
-        if FFMpegWriter.isAvailable():
-            writer = FFMpegWriter(
-                fps=fps,
-                codec="libx264",
-                extra_args=[
-                    "-pix_fmt", "yuv420p",
-                    "-crf", "20",
-                    "-preset", "veryfast",
-                    "-movflags", "+faststart",
-                    # yuv420p/libx264 require even dimensions; pad if odd.
-                    "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-                ],
-            )
-            return writer, f"{output_path}.mp4"
-
-    print("ffmpeg not found or not usable; falling back to GIF (larger and lower quality).")
-    return PillowWriter(fps=min(fps, 30)), f"{output_path}.gif"
-
-
 def render_profile_video(
     results_folder: str,
     fluid_state_var_names: list[str],
-    speed: float = 1.0,          # < 1 slows the video (frames are repeated);
-                                 # > 1 skips frames (faster playback)
+    speed: float = 1.0,          # < 1 slows the video (every stored step is held 1/speed frames);
+                                 # > 1 skips stored steps (faster playback)
     fps: int = 60,               # playback frame rate of the video
     show_ghost_nodes: bool = False,
     show_unconverged_nodes: bool = False,
@@ -1181,7 +1144,7 @@ def render_profile_video(
     <figures_folder>/<case path>/, as <results folder>__<variables>__video_<first>_<last>,
     e.g. Figures/moby_dick/MD_20d/output_MD_20d__Pressure_Density__video_0_50000.mp4.
     The results folder is part of the name because several runs can share one config
-    file. It is an MP4 file if FFmpeg is available and a GIF file otherwise.
+    file.
 
     ``start_iteration`` and ``stop_iteration`` limit the video to the stored
     iterations between them, both included; by default the first and the last
@@ -1204,7 +1167,7 @@ def render_profile_video(
     if show_phases and show_unconverged_nodes:
         raise ValueError("show_phases and show_unconverged_nodes both colour the nodes; choose one.")
 
-    history, kept, frames, first, last = _video_history(results_folder, speed, start_iteration, stop_iteration)
+    history, kept, first, last = _video_history(results_folder, speed, start_iteration, stop_iteration)
     iters = np.asarray(history["iterIdxHistory"])[kept]
     times = np.asarray(history["timeHistory"])[kept]
     config = history["config"]
@@ -1273,8 +1236,8 @@ def render_profile_video(
         if i + columns >= n:   # lowest panel of its column
             ax.xaxis.set_tick_params(labelbottom=True)
             ax.set_xlabel("x [m]")
-        lines.append(ax.plot(x, prof[:, frames[0]], lw=1.2, color="0.7" if show_phases else "tab:blue")[0])
-        points.append(ax.scatter(x, prof[:, frames[0]], s=10, zorder=3, color="green"))
+        lines.append(ax.plot(x, prof[:, 0], lw=1.2, color="0.7" if show_phases else "tab:blue")[0])
+        points.append(ax.scatter(x, prof[:, 0], s=10, zorder=3, color="green"))
     for ax in axes.flat[n:]:
         ax.set_visible(False)
     if show_phases:
@@ -1294,7 +1257,8 @@ def render_profile_video(
         title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
 
     fileName = f"{Path(results_folder).name}__{'_'.join(fluid_state_var_names)}__video_{first}_{last}"
-    return _write_video(fig, update, frames, dpi, fps, results_folder, history, fileName, figures_folder)
+    moving = [*lines, *points, title] + ([axes.flat[0].get_legend()] if show_phases else [])
+    return _write_video(fig, update, moving, kept.size, fps, speed, results_folder, history, fileName, figures_folder)
 
 
 def render_expansion_thermoplot_video(
@@ -1319,7 +1283,7 @@ def render_expansion_thermoplot_video(
     the ranges of the Thermoplot config file are used. The ranges are the same in every
     frame, so that the isolines are computed only once (and cached by Thermoplot).
     """
-    history, kept, frames, first, last = _video_history(results_folder, speed, start_iteration, stop_iteration)
+    history, kept, first, last = _video_history(results_folder, speed, start_iteration, stop_iteration)
     config = history["config"]
     settings = ConfigThermoplot(config_file=thermoplot_config_file_path)
     settings.get_thermoplot_settings()
@@ -1367,15 +1331,15 @@ def render_expansion_thermoplot_video(
         title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
 
     fileName = f"{Path(results_folder).name}__expansion_path__video_{first}_{last}"
-    return _write_video(fig, update, frames, fig.dpi, fps, results_folder, history, fileName, figures_folder)
+    moving = [path, title] + ([points, ax.get_legend()] if show_phases else [])
+    return _write_video(fig, update, moving, kept.size, fps, speed, results_folder, history, fileName, figures_folder)
 
 
 def _video_history(results_folder: str, speed: float, start_iteration: int | None, stop_iteration: int | None):
-    """Return (history, kept, frames, first, last) for a video: the history of the stored steps
-    from start_iteration to stop_iteration, both included (by default the first and the last
-    stored step); the indexes of the steps that appear in the video (kept); and for every video
-    frame the index of its step in kept (frames). For an unfinished run only the step files in
-    the range are read."""
+    """Return (history, kept, first, last) for a video: the history of the stored steps from
+    start_iteration to stop_iteration, both included (by default the first and the last stored
+    step), and the indexes of the steps that appear in the video (kept), one frame each. For an
+    unfinished run only the step files in the range are read."""
     if speed <= 0:
         raise ValueError("speed must be a positive number")
     folder = Path(results_folder)
@@ -1408,28 +1372,50 @@ def _video_history(results_folder: str, speed: float, start_iteration: int | Non
             name: np.asarray(values)[:, keep] for name, values in history["fluidStateHistory"].items()
         }
 
-    # Frame selection:
-    #   speed >= 1  → keep every int(speed)-th stored step
-    #   speed <  1  → keep every stored step and repeat it so the clip is longer
-    # Only the kept steps are evaluated, which matters for the properties from the fluid model.
+    # speed >= 1: every int(speed)-th stored step; speed < 1: every stored step, which _write_video
+    # holds for 1/speed frames. Only the kept steps are evaluated, which matters for the
+    # properties from the fluid model.
     kept = np.arange(0, len(history["iterIdxHistory"]), int(round(speed)) if speed >= 1 else 1)
-    frames = np.repeat(np.arange(kept.size), max(1, int(round(1.0 / speed))) if speed < 1 else 1)
-    return history, kept, frames, first, last
+    return history, kept, first, last
 
 
-def _write_video(fig, update, frames, dpi, fps, results_folder, history, fileName, figures_folder) -> str:
-    """Write the frames, drawn by update(k), to <figures_folder>/<case path>/<fileName>.mp4
-    (or .gif without FFmpeg), close the figure and return the path of the video."""
+def _write_video(fig, update, moving, numFrames, fps, speed, results_folder, history, fileName, figures_folder) -> str:
+    """Write the frames update(0), ..., update(numFrames - 1) to
+    <figures_folder>/<case path>/<fileName>.mp4, close the figure and return the path of the video.
+
+    The figure is drawn in full only once. Every frame restores that background and redraws only
+    the moving artists on it (blitting), which is many times faster than drawing the whole figure,
+    with its axes, ticks and labels, again. Below speed 1, FFmpeg holds every frame for 1/speed
+    frames of the video, by reading the frames at fps * speed, instead of receiving the same
+    frame 1/speed times."""
     outputFolder = _figure_output_folder(Path(figures_folder), [_case_path(results_folder, history)])
     outputFolder.mkdir(parents=True, exist_ok=True)
-    writer, output_path = _make_video_writer(outputFolder / fileName, fps)
-    with writer.saving(fig, output_path, dpi):
-        for k in frames:
-            update(k)
-            writer.grab_frame()
+    # The extension is appended, since a results folder such as output_P1_0.5 may contain a dot.
+    outputPath = f"{outputFolder / fileName}.mp4"
+
+    canvas = FigureCanvasAgg(fig)       # an Agg canvas whatever the backend, for its pixel buffer
+    update(0)                           # the layout makes room for the text of the first frame
+    for artist in moving:
+        artist.set_animated(True)       # left out of the full draw
+    canvas.draw()
+    background = canvas.copy_from_bbox(fig.bbox)
+    moving = sorted(moving, key=lambda artist: artist.get_zorder())   # the order of a full draw
+    video = imageio_ffmpeg.write_frames(
+        outputPath, canvas.get_width_height(), pix_fmt_in="rgba", fps=fps * min(speed, 1.0),
+        codec="libx264", quality=None, macro_block_size=2, ffmpeg_log_level="error",
+        output_params=["-r", str(fps), "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart"],
+    )
+    video.send(None)
+    for k in range(numFrames):
+        update(k)
+        canvas.restore_region(background)
+        for artist in moving:
+            fig.draw_artist(artist)
+        video.send(canvas.buffer_rgba())
+    video.close()
     plt.close(fig)
-    print(f"Saved video: {output_path}")
-    return output_path
+    print(f"Saved video: {outputPath}")
+    return outputPath
 
 
 
