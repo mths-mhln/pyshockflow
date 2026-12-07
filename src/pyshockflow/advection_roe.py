@@ -650,7 +650,12 @@ def computeFluxRoeVinokurNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, fluid, 
 
 def applyEntropyFix(eigs, aAVG, kappa):
     """
-    Apply Harten entropy fix to eigenvalues.
+    Apply Harten entropy fix to the eigenvalues of the acoustic waves, u - a and u + a.
+
+    The contact wave, u, is linearly degenerate, so it needs no fix and keeps |u|. It is
+    found as the middle eigenvalue, since the order of the columns differs between the Roe
+    schemes. Fixed, its dissipation would be at least kappa*a/2 instead of |u| wherever
+    |u| < kappa*a, as in a liquid at low Mach number, which acts as a numerical heat flux.
 
     eigs : ndarray of shape (3,) or (nFaces, 3)
         Raw Roe eigenvalues.
@@ -669,4 +674,5 @@ def applyEntropyFix(eigs, aAVG, kappa):
 
     abs_eigs = np.abs(eigs)
     fixed_small = 0.5 * (eigs**2 / delta_eff + delta_eff)
-    return np.where(abs_eigs < delta_eff, fixed_small, abs_eigs)
+    acoustic = eigs != np.median(eigs, axis=-1, keepdims=True)
+    return np.where((abs_eigs < delta_eff) & acoustic, fixed_small, abs_eigs)
