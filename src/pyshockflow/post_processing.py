@@ -1140,6 +1140,7 @@ def render_profile_video(
     start_iteration: int | None = None,
     stop_iteration: int | None = None,
     figures_folder: str | Path = "Figures",
+    show_phases: bool = False,
 ) -> str:
     """Render a video of the profiles of one or more fluid state variables during the
     time marching, and return its path.
@@ -1163,12 +1164,17 @@ def render_profile_video(
 
     Temperature, Entropy, Mach, Quality and LiquidMassFraction (1 - Quality) are derived
     with the fluid model, only for the stored steps that appear in the video.
+
+    With ``show_phases=True`` the nodes are coloured by their phase, from the vapour
+    quality: liquid blue, two-phase mixture purple, vapour (or supercritical) red.
     """
     if isinstance(fluid_state_var_names, str):
         fluid_state_var_names = [fluid_state_var_names]
     unsupported = [name for name in fluid_state_var_names if name not in _PROFILE_LABELS]
     if unsupported or not fluid_state_var_names:
         raise ValueError(f"fluid_state_var_names must hold one or more of {sorted(_PROFILE_LABELS)}, got {fluid_state_var_names}")
+    if show_phases and show_unconverged_nodes:
+        raise ValueError("show_phases and show_unconverged_nodes both colour the nodes; choose one.")
     if speed <= 0:
         raise ValueError("speed must be a positive number")
 
@@ -1222,17 +1228,18 @@ def render_profile_video(
     # --- batched state computation (one fluid-model call per property) ---
     fh = history["fluidStateHistory"]
     p, rho, u = (np.asarray(fh[n])[nodes][:, kept] for n in ("Pressure", "Density", "Velocity"))
+    derived = ("Temperature", "Entropy", "Mach", "Quality", "LiquidMassFraction")
     fm = None
-    quality = None   # shared by Quality and LiquidMassFraction
+    if show_phases or any(_profile_key(name) in derived for name in fluid_state_var_names):
+        with contextlib.redirect_stdout(io.StringIO()):
+            fm = Driver(config=config).fluidModel
+    quality = None   # shared by Quality, LiquidMassFraction and show_phases
     profiles = []
     for name in fluid_state_var_names:
         key = _profile_key(name)
-        if key not in ("Temperature", "Entropy", "Mach", "Quality", "LiquidMassFraction"):
+        if key not in derived:
             profiles.append(np.asarray(fh[key])[nodes][:, kept])
             continue
-        if fm is None:
-            with contextlib.redirect_stdout(io.StringIO()):
-                fm = Driver(config=config).fluidModel
         with np.errstate(invalid="ignore", divide="ignore"):
             if key == "Temperature":
                 prof = fm.computeTemperature_p_rho(p.ravel(), rho.ravel())
@@ -1245,6 +1252,15 @@ def render_profile_video(
                     quality = np.asarray(fm.computeQuality_p_rho(p.ravel(), rho.ravel()))
                 prof = quality if key == "Quality" else 1 - quality
         profiles.append(np.asarray(prof).reshape(p.shape))
+
+    # Phase of every node: 0 liquid (quality 0), 1 two-phase mixture, 2 vapour or supercritical (quality 1).
+    phases = None
+    phaseColors = np.array(["tab:blue", "mediumpurple", "tab:red"])
+    if show_phases:
+        if quality is None:
+            quality = np.asarray(fm.computeQuality_p_rho(p.ravel(), rho.ravel()))
+        q = quality.reshape(p.shape)
+        phases = (q > 0).astype(int) + (q >= 1)
 
     # --- static figure, built once; only artists' data change per frame ---
     # Up to three panels in one column, so that the profiles line up in x; more in two columns.
@@ -1269,10 +1285,13 @@ def render_profile_video(
         if i + columns >= n:   # lowest panel of its column
             ax.xaxis.set_tick_params(labelbottom=True)
             ax.set_xlabel("x [m]")
-        lines.append(ax.plot(x, prof[:, frames[0]], lw=1.2, color="tab:blue")[0])
+        lines.append(ax.plot(x, prof[:, frames[0]], lw=1.2, color="0.7" if show_phases else "tab:blue")[0])
         points.append(ax.scatter(x, prof[:, frames[0]], s=10, zorder=3, color="green"))
     for ax in axes.flat[n:]:
         ax.set_visible(False)
+    if show_phases:
+        axes.flat[0].legend(handles=[Line2D([], [], ls="", marker="o", color=c, label=label) for c, label
+                                     in zip(phaseColors, ("liquid", "two-phase mixture", "vapour"))])
     title = fig.suptitle("")
 
     def update(k: int):
@@ -1282,6 +1301,8 @@ def render_profile_video(
             pts.set_offsets(np.column_stack([x, y]))
             if masks is not None:
                 pts.set_color(np.where(masks[:, k], "red", "green"))
+            if phases is not None:
+                pts.set_color(phaseColors[phases[:, k]])
         title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
 
     outputFolder = _figure_output_folder(Path(figures_folder), [_case_path(results_folder, history)])
