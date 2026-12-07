@@ -161,7 +161,7 @@ def computeFluxRoeBaseNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, fluid, ent
 
 
 
-def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive, fixCoefficient):
+def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive, fixCoefficient, lowMachFix=False):
     """Generalised Roe Scheme for real gases, taken from the article 
     'A simple extension of Roe scheme for real gases', Arabi et al. 
     Journal of Computational Physics 2017. Formulation based on 1D problem.
@@ -211,8 +211,11 @@ def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive
     deltaU = uR - uL
     deltaRho = rhoR - rhoL
     a2 = aAVG**2
-    alpha0 = 0.5 / a2 * (deltaP + rhoAVG * aAVG * deltaU)
-    alpha1 = 0.5 / a2 * (deltaP - rhoAVG * aAVG * deltaU)
+    # Low-Mach fix of Rieper (2011), Eq. 3.15, optional (lowMachFix): in the acoustic waves, the
+    # velocity jump is scaled with the local Mach number. X below, the entropy wave, keeps the full jump.
+    deltaUAcoustic = np.minimum(np.abs(uAVG) / aAVG, 1.0) * deltaU if lowMachFix else deltaU
+    alpha0 = 0.5 / a2 * (deltaP + rhoAVG * aAVG * deltaUAcoustic)
+    alpha1 = 0.5 / a2 * (deltaP - rhoAVG * aAVG * deltaUAcoustic)
     alpha2 = deltaRho - deltaP / a2
 
     # compute the eigenvalues of the Roe-averaged Jacobian. 
@@ -262,7 +265,7 @@ def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive
     return 0.5 * (fluxL + fluxR) - 0.5 * deltaF
 
 
-def computeFluxRoeArabiNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, entropyFixActive, fixCoefficient):
+def computeFluxRoeArabiNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, entropyFixActive, fixCoefficient, lowMachFix=False):
     """Generalised Roe Scheme for real gases, taken from the article 
     'A simple extension of Roe scheme for real gases', Arabi et al. 
     Journal of Computational Physics 2017. Formulation based on 1D problem.
@@ -314,8 +317,11 @@ def computeFluxRoeArabiNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, entropyFi
     deltaU = uR - uL
     deltaRho = rhoR - rhoL
     a2 = aAVG**2
-    alpha0 = 0.5 / a2 * (deltaP + rhoAVG * aAVG * deltaU)
-    alpha1 = 0.5 / a2 * (deltaP - rhoAVG * aAVG * deltaU)
+    # Low-Mach fix of Rieper (2011), Eq. 3.15, optional (lowMachFix): in the acoustic waves, the
+    # velocity jump is scaled with the local Mach number. X below, the entropy wave, keeps the full jump.
+    deltaUAcoustic = np.minimum(np.abs(uAVG) / aAVG, 1.0) * deltaU if lowMachFix else deltaU
+    alpha0 = 0.5 / a2 * (deltaP + rhoAVG * aAVG * deltaUAcoustic)
+    alpha1 = 0.5 / a2 * (deltaP - rhoAVG * aAVG * deltaUAcoustic)
     alpha2 = deltaRho - deltaP / a2
 
     # compute the eigenvalues of the Roe-averaged Jacobian.
@@ -650,7 +656,12 @@ def computeFluxRoeVinokurNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, fluid, 
 
 def applyEntropyFix(eigs, aAVG, kappa):
     """
-    Apply Harten entropy fix to eigenvalues.
+    Apply Harten entropy fix to the eigenvalues of the acoustic waves, u - a and u + a.
+
+    The contact wave, u, is linearly degenerate, so it needs no fix and keeps |u|. It is
+    found as the middle eigenvalue, since the order of the columns differs between the Roe
+    schemes. Fixed, its dissipation would be at least kappa*a/2 instead of |u| wherever
+    |u| < kappa*a, as in a liquid at low Mach number, which acts as a numerical heat flux.
 
     eigs : ndarray of shape (3,) or (nFaces, 3)
         Raw Roe eigenvalues.
@@ -669,4 +680,5 @@ def applyEntropyFix(eigs, aAVG, kappa):
 
     abs_eigs = np.abs(eigs)
     fixed_small = 0.5 * (eigs**2 / delta_eff + delta_eff)
-    return np.where(abs_eigs < delta_eff, fixed_small, abs_eigs)
+    acoustic = eigs != np.median(eigs, axis=-1, keepdims=True)
+    return np.where((abs_eigs < delta_eff) & acoustic, fixed_small, abs_eigs)

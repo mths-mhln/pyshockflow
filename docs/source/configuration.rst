@@ -124,7 +124,7 @@ For a shock tube, the section defines the states left and right of the interface
      - float > 0 [K]
      -
 
-A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is initialized along the inlet isentrope with a linear pressure distribution, and needs no initial conditions. The section is then only used to enforce a uniform initial state instead:
+For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``isentropic_choked`` start from the inlet total state, and need an inlet together with an outlet or a transparent boundary; ``uniform`` takes the initial state from this section, and is required for any other pair of boundary conditions:
 
 .. list-table::
    :header-rows: 1
@@ -134,10 +134,10 @@ A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is
      - Class
      - Values
      - Description
-   * - ``ENFORCE_UNIFORM_NOZZLE_INIT_BOOL``
-     - O
-     - ``True``, ``False`` (default)
-     - uniform instead of linear isentropic initialization; required as ``True`` for any other pair of boundary conditions
+   * - ``INITIALIZATION``
+     - CR, CP
+     - ``linear``, ``uniform``, ``isentropic_choked``
+     - ``linear``: static pressure linear between the inlet and the outlet, states on the inlet isentrope; ``uniform``: the state below in the whole domain; ``isentropic_choked``: steady isentropic flow with the choked mass flow (real fluids only), see :ref:`initialization`
    * - ``PRESSURE``, ``VELOCITY``
      - CR, CP
      - float [Pa], [m/s]
@@ -174,6 +174,10 @@ A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is
      - CR, CP
      - float > 0
      - coefficient of the entropy fix; 0.2 in the thesis cases
+   * - ``LOW_MACH_FIX_BOOL``
+     - O
+     - ``True``, ``False`` (default)
+     - low-Mach fix of Rieper (2011, Eq. 3.15) in the ``roe_arabi`` flux: in the acoustic waves, the velocity jump is multiplied by the local Mach number min(:math:`|u|/a`, 1), so that their dissipation in the momentum equation scales with :math:`\rho |u|` instead of :math:`\rho a`. It removes the pressure error of the liquid at low Mach number. With forward Euler it is only stable up to a CFL number of about 0.5 at low Mach number. No effect on the other schemes
    * - ``MUSCL_RECONSTRUCTION_BOOL``
      - R*
      - ``True``, ``False``
@@ -274,6 +278,10 @@ A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is
      - O, CP
      - ``hem`` (default), ``wood``, ``brennen``
      - sound speed of two-phase states: homogeneous equilibrium (Cioffi et al.), homogeneous frozen (Wood), or partial heat exchange between the phases (Brennen, CO2 only). It enters the time step, the Roe-type fluxes and the Mach number; single-phase states always use the EoS
+   * - ``TRIPLE_POINT_CLAMP_BOOL``
+     - O, CP
+     - ``True``, ``False`` (default)
+     - states below the triple line, for which the EoS has no state, get the triple-point pressure instead of stopping the run. Density and internal energy are kept, so the state is inconsistent by the energy deficit. A warning is printed when it first acts. Only for expansions that briefly reach the triple point; a diverging run is clamped as well
 
 [OUTPUT]
 --------
@@ -348,21 +356,24 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
      -
      - ``MASS_FLOW_DIRECTION``, which is inferred
    * - Nozzle with any other boundary pair
-     - ``ENFORCE_UNIFORM_NOZZLE_INIT_BOOL = True``, uniform initial state and ``MASS_FLOW_DIRECTION``
+     - ``INITIALIZATION = uniform``, uniform initial state and ``MASS_FLOW_DIRECTION``
      -
-   * - ``ENFORCE_UNIFORM_NOZZLE_INIT_BOOL``
-     - ``True``: ``PRESSURE``, ``VELOCITY``, and ``DENSITY`` or ``TEMPERATURE``
-     - ``False``: ``PRESSURE``, ``VELOCITY``, ``DENSITY``, ``TEMPERATURE``
+   * - Nozzle
+     - ``INITIALIZATION``; if ``uniform``: ``PRESSURE``, ``VELOCITY``, and ``DENSITY`` or ``TEMPERATURE``
+     - if not ``uniform``: ``PRESSURE``, ``VELOCITY``, ``DENSITY``, ``TEMPERATURE``
+   * - ``INITIALIZATION = isentropic_choked``
+     - ``FLUID_MODEL_TYPE = real``
+     -
    * - Shock tube
      - left and right pressure and velocity; densities or temperatures
-     - densities and temperatures together
+     - densities and temperatures together; ``INITIALIZATION``
 
 .. _geometry-file:
 
 Geometry file
 -------------
 
-The geometry file is a comma-separated file with a header line and two columns. The first column holds the axial coordinate :math:`x` [m]. The second column, named ``y`` or ``A``, holds either the half-height (planar) or radius (axisymmetric) [m], or the cross-sectional area [m²]; the header tells the tool which of the two is given. The rows are sorted by :math:`x` on reading, and the domain spans the first to the last value of :math:`x`. When mesh refinement is used, :math:`x` must start at zero, since the refinement limits are measured from the origin. The geometry file of the nozzle of Lettieri et al., for example, starts as follows:
+The geometry file is a comma-separated file with a header line and two columns. The first column holds the axial coordinate :math:`x` [m]. The second column, named ``y`` or ``A``, holds either the half-height (planar) or radius (axisymmetric) [m], or the cross-sectional area [m²]; the header tells the tool which of the two is given. The given column is interpolated linearly to the mesh nodes; for an axisymmetric device given by ``y``, the area follows from the interpolated radius, so that a straight wall needs only its end points. The rows are sorted by :math:`x` on reading, and the domain spans the first to the last value of :math:`x`. When mesh refinement is used, :math:`x` must start at zero, since the refinement limits are measured from the origin. The geometry file of the nozzle of Lettieri et al., for example, starts as follows:
 
 .. code-block:: text
 
@@ -413,7 +424,7 @@ The configuration below simulates the condensing CO2 expansion of case L1 of Let
    TIME_STEPPING_METHOD = global
 
    [INITIAL CONDITIONS]
-   ENFORCE_UNIFORM_NOZZLE_INIT_BOOL = False
+   INITIALIZATION = linear
 
    [NUMERICS]
    INTERCELL_FLUX_SCHEME = roe_arabi

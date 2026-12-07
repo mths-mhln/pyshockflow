@@ -1,3 +1,4 @@
+import warnings
 import numpy as np
 import fluid_properties.fluid_properties as FP
 
@@ -146,9 +147,11 @@ class FluidReal():
     Real Fluid Class, where thermodynamic properties and transformations are taken from coolprop
     """
     def __init__(self, fluid_name, fluid_library, fluid_property_extraction_method, print_error=True,
-                 two_phase_sound_speed_model="hem"):
+                 two_phase_sound_speed_model="hem", triple_point_clamp=False):
         """two_phase_sound_speed_model selects the sound speed of two-phase states, see
-        computeSoundSpeed_p_rho: "hem" (default), "wood" or "brennen"."""
+        computeSoundSpeed_p_rho: "hem" (default), "wood" or "brennen". triple_point_clamp
+        sets states below the triple line to the triple-point pressure, see
+        computePressure_rho_e."""
         self.fluid_name = fluid_name
         self.fluid_library = fluid_library
         if fluid_property_extraction_method.lower() == 'fluid':
@@ -166,6 +169,7 @@ class FluidReal():
             if fluid_name.lower() not in ("co2", "carbondioxide", "r744"):
                 raise ValueError(f"The Brennen sound speed is only available for CO2, got '{fluid_name}'.")
             self.p_crit = FP.PropsSI("Pcrit", fluid_object=self.fluid)
+        self.triple_point_clamp = triple_point_clamp
 
     # -------------------------------------------------------------
     # Cached methods
@@ -200,6 +204,17 @@ class FluidReal():
 
     def computePressure_rho_e(self, rho, e):
         p = FP.PropsSI('P', 'D', rho, 'U', e, self.fluid)
+        # Triple-point clamp (optional): a state with less energy than the vapour-liquid state
+        # of the same density at the triple-point pressure lies below the triple line, where
+        # the EoS has no state; it gets the triple-point pressure. Its energy is kept, so p,
+        # rho and e are inconsistent by the energy deficit.
+        iNaN = np.flatnonzero(np.isnan(p)) if self.triple_point_clamp else []
+        if len(iNaN):
+            pTriple = FP.PropsSI("P", "T", FP.PropsSI("Ttriple", fluid_object=self.fluid), "Q", 0, self.fluid)
+            below = e[iNaN] < self.computeInternalEnergy_p_rho(np.full(iNaN.size, pTriple), rho[iNaN])
+            p[iNaN[below]] = pTriple
+            if below.any():
+                warnings.warn("Triple-point clamp active: pressure set to the triple-point pressure.")
         return p
 
     def computeInternalEnergy_p_rho(self, p, rho):
@@ -444,7 +459,9 @@ class FluidReal():
         for _ in range(20):
             enthalpy, entropy, density, energy = FP.PropsSI(("H", "S", "D", "U"), "P", pressure, "Q", staticQuality, self.fluid)
             residual = self.computeEnthalpy_p_s(totPressure, entropy) - enthalpy - kineticEnergy
-            if abs(residual) < 1e-6 * kineticEnergy:
+            # the absolute floor lies above the round-off of h, which 1e-6 u^2/2 falls below at
+            # small velocities; the secant would then divide by zero
+            if abs(residual) < 1e-6 * kineticEnergy + 1e-9:
                 break
             pressureNew = pressure - residual * (pressure - pressurePrev) / (residual - residualPrev)
             pressurePrev, residualPrev, pressure = pressure, residual, pressureNew
