@@ -161,7 +161,7 @@ def computeFluxRoeBaseNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, fluid, ent
 
 
 
-def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive, fixCoefficient):
+def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive, fixCoefficient, lowMachFix=False):
     """Generalised Roe Scheme for real gases, taken from the article 
     'A simple extension of Roe scheme for real gases', Arabi et al. 
     Journal of Computational Physics 2017. Formulation based on 1D problem.
@@ -211,9 +211,9 @@ def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive
     deltaU = uR - uL
     deltaRho = rhoR - rhoL
     a2 = aAVG**2
-    # Low-Mach fix of Rieper (2011), Eq. 3.15: in the acoustic waves, the velocity jump is scaled
-    # with the local Mach number. X below, the entropy wave, keeps the full jump.
-    deltaUAcoustic = np.minimum(np.abs(uAVG) / aAVG, 1.0) * deltaU
+    # Low-Mach fix of Rieper (2011), Eq. 3.15, optional (lowMachFix): in the acoustic waves, the
+    # velocity jump is scaled with the local Mach number. X below, the entropy wave, keeps the full jump.
+    deltaUAcoustic = np.minimum(np.abs(uAVG) / aAVG, 1.0) * deltaU if lowMachFix else deltaU
     alpha0 = 0.5 / a2 * (deltaP + rhoAVG * aAVG * deltaUAcoustic)
     alpha1 = 0.5 / a2 * (deltaP - rhoAVG * aAVG * deltaUAcoustic)
     alpha2 = deltaRho - deltaP / a2
@@ -265,7 +265,7 @@ def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive
     return 0.5 * (fluxL + fluxR) - 0.5 * deltaF
 
 
-def computeFluxRoeArabiNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, entropyFixActive, fixCoefficient):
+def computeFluxRoeArabiNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, entropyFixActive, fixCoefficient, lowMachFix=False):
     """Generalised Roe Scheme for real gases, taken from the article 
     'A simple extension of Roe scheme for real gases', Arabi et al. 
     Journal of Computational Physics 2017. Formulation based on 1D problem.
@@ -317,9 +317,9 @@ def computeFluxRoeArabiNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, entropyFi
     deltaU = uR - uL
     deltaRho = rhoR - rhoL
     a2 = aAVG**2
-    # Low-Mach fix of Rieper (2011), Eq. 3.15: in the acoustic waves, the velocity jump is scaled
-    # with the local Mach number. X below, the entropy wave, keeps the full jump.
-    deltaUAcoustic = np.minimum(np.abs(uAVG) / aAVG, 1.0) * deltaU
+    # Low-Mach fix of Rieper (2011), Eq. 3.15, optional (lowMachFix): in the acoustic waves, the
+    # velocity jump is scaled with the local Mach number. X below, the entropy wave, keeps the full jump.
+    deltaUAcoustic = np.minimum(np.abs(uAVG) / aAVG, 1.0) * deltaU if lowMachFix else deltaU
     alpha0 = 0.5 / a2 * (deltaP + rhoAVG * aAVG * deltaUAcoustic)
     alpha1 = 0.5 / a2 * (deltaP - rhoAVG * aAVG * deltaUAcoustic)
     alpha2 = deltaRho - deltaP / a2

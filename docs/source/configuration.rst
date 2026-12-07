@@ -174,6 +174,10 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
      - CR, CP
      - float > 0
      - coefficient of the entropy fix; 0.2 in the thesis cases
+   * - ``LOW_MACH_FIX_BOOL``
+     - O
+     - ``True``, ``False`` (default)
+     - low-Mach fix of Rieper (2011, Eq. 3.15) in the ``roe_arabi`` flux: in the acoustic waves, the velocity jump is multiplied by the local Mach number min(:math:`|u|/a`, 1), so that their dissipation in the momentum equation scales with :math:`\rho |u|` instead of :math:`\rho a`. It removes the pressure error of the liquid at low Mach number. With forward Euler it is only stable up to a CFL number of about 0.5 at low Mach number. No effect on the other schemes
    * - ``MUSCL_RECONSTRUCTION_BOOL``
      - R*
      - ``True``, ``False``

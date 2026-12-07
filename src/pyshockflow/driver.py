@@ -2250,7 +2250,7 @@ def computeResiduals(config, meshData, fluidState,
     flux = computeFluxVector(
         nFaces, fluidState, meshData, fluidModel, dt,
         advectionScheme, musclActiveBool, limiter,
-        entropyFixActiveBool, entropyFixCoefficient,
+        entropyFixActiveBool, entropyFixCoefficient, config.lowMachFixBool(),
     )
     # print("flux at first 10 interfaces", flux[:10, :])
 
@@ -2276,7 +2276,7 @@ def computeResiduals(config, meshData, fluidState,
 
 def computeFluxVector(nFaces, fluidState, meshData, fluidModel, dt,
                       advectionScheme, musclActiveBool, limiter,
-                      entropyFixActiveBool, entropyFixCoefficient):
+                      entropyFixActiveBool, entropyFixCoefficient, lowMachFix=False):
     """
     Compute the numerical flux vector at each meshnode interface using the fluid
     states at the mesh nodes. the interface between mesh nodes iLeft
@@ -2396,12 +2396,12 @@ def computeFluxVector(nFaces, fluidState, meshData, fluidModel, dt,
         if musclActiveBool:
             flux = computeFluxRoeArabiMUSCL(
                 rhoL, rhoR, uL, uR, pL, pR, fluidModel,
-                entropyFixActive=entropyFixActiveBool, fixCoefficient=entropyFixCoefficient,
+                entropyFixActive=entropyFixActiveBool, fixCoefficient=entropyFixCoefficient, lowMachFix=lowMachFix,
             )
         else:
             flux = computeFluxRoeArabiNoMUSCL(
                rhoL, rhoR, uL, uR, pL, pR, fluidState,
-                entropyFixActive=entropyFixActiveBool, fixCoefficient=entropyFixCoefficient,
+                entropyFixActive=entropyFixActiveBool, fixCoefficient=entropyFixCoefficient, lowMachFix=lowMachFix,
             )
 
     elif advectionScheme == "roe_vinokur":

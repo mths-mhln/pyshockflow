@@ -625,6 +625,10 @@ class Config:
     def entropyFixCoefficient(self) -> float:
         return self._get_float("NUMERICS", "ENTROPY_FIX_COEFFICIENT", positive=True)
 
+    def lowMachFixBool(self) -> bool:
+        """Low-Mach fix of Rieper (2011) in the roe_arabi flux, see advection_roe.py."""
+        return self._get_bool("NUMERICS", "LOW_MACH_FIX_BOOL", default = False)
+
     def MUSCLReconstructionBool(self) -> bool:
         return self._get_bool("NUMERICS", "MUSCL_RECONSTRUCTION_BOOL")
 
