@@ -143,7 +143,7 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "Results/nakagawa/output_NA_7d",
         # "Results/nakagawa/output_NA_9b",
 
-        "Results/moby_dick/output_MD_20d_global_rieper",
+        "Results/moby_dick/output_MD_20d_global_entropy_fix_02",
         # "Results/moby_dick/output_MD_20d_smooth",
         # "Results/moby_dick/output_MD_120a",
 
@@ -539,20 +539,20 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # render_profile_video("Results/nakagawa/output_NA_7d", ["Pressure"], speed=0.25)
 # render_profile_video("Results/nakagawa/output_NA_9b", ["Pressure"], speed=0.25)
 
-# render_profile_video(
-#     results_folder="Results/moby_dick/output_MD_20d_global_rieper",
-#     fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
-#     speed=0.05,
-#     start_iteration=0,
-#     stop_iteration=5903,
-#     show_phases=True)
+render_profile_video(
+    results_folder="Results/moby_dick/output_MD_20d_global_entropy_fix_false",
+    fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
+    speed=0.05,
+    start_iteration=0,
+    stop_iteration=24500,
+    show_phases=True)
 render_expansion_thermoplot_video(
-    results_folder="Results/moby_dick/output_MD_20d_local",
+    results_folder="Results/moby_dick/output_MD_20d_global_entropy_fix_false",
     thermoplot_config_file_path="inputs/thermoplot/water.ini",
     zoom=True,
     speed=0.05,
     start_iteration=0,
-    stop_iteration=23000)
+    stop_iteration=24500)
 # render_profile_video("Results/moby_dick/output_MD_120a", ["Pressure"], speed=0.25)
 
 
