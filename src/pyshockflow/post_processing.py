@@ -113,7 +113,8 @@ def show_figures(block: bool = True) -> None:
     Up to four windows go to the right two thirds of the screen, so that the editor on
     the left stays visible; more windows are centred on the whole screen. Of all grids,
     the one that gives the largest windows is used, in the order the figures were made.
-    Windows are only shrunk to fit, never enlarged. Placing windows needs the TkAgg
+    With figures of several simulations (window titles), each simulation gets its own row,
+    or its own column if that gives larger windows. Windows are only shrunk to fit, never enlarged. Placing windows needs the TkAgg
     backend; with another backend the figures are shown where the backend puts them."""
     windows = [plt.figure(n).canvas.manager.window for n in plt.get_fignums()]
     if windows and all(hasattr(w, "wm_geometry") for w in windows):
@@ -144,16 +145,26 @@ def _tile_windows(windows: list, side: bool) -> None:
     sizes = [(w.winfo_width() + 2 * border, w.winfo_height() + title + border) for w in windows]
     cellWidth, cellHeight = max(s[0] for s in sizes), max(s[1] for s in sizes)
 
-    def scale(columns: int) -> float:
-        rows = -(-len(windows) // columns)
+    # Layouts as the (row, column) of each window. With several simulations (window
+    # titles), each gets a row or a column, so that a variable stays in one column or row.
+    titles = [w.wm_title() for w in windows]
+    groups = list(dict.fromkeys(titles))
+    if len(groups) > 1:
+        cells = [(groups.index(t), titles[:i].count(t)) for i, t in enumerate(titles)]
+        layouts = [cells, [(c, r) for r, c in cells]]
+    else:
+        layouts = [[divmod(i, c) for i in range(len(windows))] for c in range(1, len(windows) + 1)]
+
+    def scale(layout: list) -> float:
+        rows, columns = (1 + max(cell[k] for cell in layout) for k in (0, 1))
         return min(1.0, (right - left) / (columns * cellWidth), (bottom - top) / (rows * cellHeight))
 
-    columns = max(range(1, len(windows) + 1), key=scale)
-    s = scale(columns)
+    layout = max(layouts, key=scale)
+    s = scale(layout)
+    columns = 1 + max(c for _, c in layout)
     cellWidth, cellHeight = int(s * cellWidth), int(s * cellHeight)
     x0 = right - columns * cellWidth if side else left + (right - left - columns * cellWidth) // 2
-    for i, (window, (width, height)) in enumerate(zip(windows, sizes)):
-        row, column = divmod(i, columns)
+    for window, (width, height), (row, column) in zip(windows, sizes, layout):
         window.wm_geometry(
             f"{int(s * width) - 2 * border}x{int(s * height) - title - border}"
             f"+{x0 + column * cellWidth}+{top + row * cellHeight}"
