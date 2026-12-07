@@ -274,6 +274,10 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
      - O, CP
      - ``hem`` (default), ``wood``, ``brennen``
      - sound speed of two-phase states: homogeneous equilibrium (Cioffi et al.), homogeneous frozen (Wood), or partial heat exchange between the phases (Brennen, CO2 only). It enters the time step, the Roe-type fluxes and the Mach number; single-phase states always use the EoS
+   * - ``TRIPLE_POINT_CLAMP_BOOL``
+     - O, CP
+     - ``True``, ``False`` (default)
+     - states below the triple line, for which the EoS has no state, get the triple-point pressure instead of stopping the run. Density and internal energy are kept, so the state is inconsistent by the energy deficit. A warning is printed when it first acts. Only for expansions that briefly reach the triple point; a diverging run is clamped as well
 
 [OUTPUT]
 --------

@@ -430,7 +430,7 @@ class Config:
                 "INTERCELL_FLUX_SCHEME is not a Roe-family scheme"),
 
             ("FLUID", "FLUID_MODEL_TYPE", ["ideal"],
-                {"FLUID": ["FLUID_LIBRARY", "TWO_PHASE_SOUND_SPEED_MODEL"]},
+                {"FLUID": ["FLUID_LIBRARY", "TWO_PHASE_SOUND_SPEED_MODEL", "TRIPLE_POINT_CLAMP_BOOL"]},
                 "FLUID_MODEL_TYPE is 'ideal'"),
 
             ("FLUID", "FLUID_MODEL_TYPE", ["real"],
@@ -741,6 +741,11 @@ class Config:
         see FluidReal.computeSoundSpeed_p_rho."""
         return self._get_str("FLUID", "TWO_PHASE_SOUND_SPEED_MODEL", lower = True,
                              inputOptions = ["hem", "wood", "brennen"], default = "hem")
+
+    def triplePointClampBool(self) -> bool:
+        """Set states below the triple line to the triple-point pressure instead of failing,
+        see FluidReal.computePressure_rho_e."""
+        return self._get_bool("FLUID", "TRIPLE_POINT_CLAMP_BOOL", default = False)
 
 
 

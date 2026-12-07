@@ -639,7 +639,7 @@ class Driver:
             fluidName    = config.fluidName()
             fluidLibrary = config.fluidLibrary()
             return FluidReal(fluidName, fluidLibrary, config.fluidPropertyExtractionMethod(), False,
-                             config.twoPhaseSoundSpeedModel())
+                             config.twoPhaseSoundSpeedModel(), config.triplePointClampBool())
         
 
 
