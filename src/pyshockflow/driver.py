@@ -12,6 +12,7 @@ import pickle
 import sys
 import copy
 import shutil
+from time import time as wallTime
 from functools import lru_cache
 
 import numpy as np
@@ -1678,6 +1679,15 @@ class Driver:
             # and if it is a directory. Then instantiate a new empty directory 
             # with the same name.
             if resultsSubdirPath.exists() and resultsSubdirPath.is_dir():
+                # refuse to remove the folder of a simulation that is still running
+                residualsPath = resultsSubdirPath / "residuals.csv"
+                if residualsPath.exists() and (age := wallTime() - residualsPath.stat().st_mtime) < 5:
+                    raise RuntimeError(
+                        f"A simulation was detected to be running in {resultsSubdirPath}: it wrote its "
+                        f"residuals {age:.1f} s ago. Only simulations that stopped writing residuals at "
+                        f"least 5 s ago can be overwritten, also with OVERWRITE_RESULTS = True. Change "
+                        f"RESULTS_SUBDIRECTORY_NAME or stop the running simulation."
+                    )
                 shutil.rmtree(resultsSubdirPath)
             resultsSubdirPath.mkdir(parents=True, exist_ok=True)
         elif self.time == 0.0:
