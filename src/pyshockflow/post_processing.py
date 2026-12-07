@@ -1159,7 +1159,8 @@ def render_profile_video(
     ``start_iteration`` and ``stop_iteration`` limit the video to the stored
     iterations between them, both included; by default the first and the last
     stored iteration. Each must be a stored iteration (a multiple of
-    ``WRITE_INTERVAL``); otherwise a ValueError lists all stored iterations.
+    ``WRITE_INTERVAL``) or -1, the last stored iteration; otherwise a ValueError
+    lists all stored iterations.
     For an unfinished run only the step files in the range are read.
 
     Temperature, Entropy, Mach, Quality and LiquidMassFraction (1 - Quality) are derived
@@ -1352,6 +1353,7 @@ def _video_history(results_folder: str, speed: float, start_iteration: int | Non
         available = np.array(sorted(int(f.stem.split("_")[1]) for f in folder.glob("step_*.pik")))
     first = available[0] if start_iteration is None else start_iteration
     last = available[-1] if stop_iteration is None else stop_iteration
+    first, last = (available[-1] if value == -1 else value for value in (first, last))   # -1: last stored step
     for name, value in (("start_iteration", first), ("stop_iteration", last)):
         if value not in available:
             raise ValueError(
