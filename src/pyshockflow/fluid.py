@@ -459,7 +459,9 @@ class FluidReal():
         for _ in range(20):
             enthalpy, entropy, density, energy = FP.PropsSI(("H", "S", "D", "U"), "P", pressure, "Q", staticQuality, self.fluid)
             residual = self.computeEnthalpy_p_s(totPressure, entropy) - enthalpy - kineticEnergy
-            if abs(residual) < 1e-6 * kineticEnergy:
+            # the absolute floor lies above the round-off of h, which 1e-6 u^2/2 falls below at
+            # small velocities; the secant would then divide by zero
+            if abs(residual) < 1e-6 * kineticEnergy + 1e-9:
                 break
             pressureNew = pressure - residual * (pressure - pressurePrev) / (residual - residualPrev)
             pressurePrev, residualPrev, pressure = pressure, residual, pressureNew
