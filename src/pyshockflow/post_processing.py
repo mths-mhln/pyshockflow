@@ -567,6 +567,23 @@ class _LegendHeaderRule(Line2D):
         super().draw(renderer)
 
 
+#: Colours of the nodes by phase: liquid, two-phase mixture, vapour (or supercritical).
+PHASE_COLORS = np.array(["tab:blue", "orchid", "tab:red"])
+
+
+def _phase_colors(quality) -> np.ndarray:
+    """Colour of every node by its phase, from the vapour quality: liquid (quality 0),
+    two-phase mixture, vapour or supercritical (quality 1)."""
+    quality = np.asarray(quality)
+    return PHASE_COLORS[(quality > 0).astype(int) + (quality >= 1)]
+
+
+def _add_phase_legend_entries(ax) -> None:
+    """Add a legend entry for the colour of every phase."""
+    for color, label in zip(PHASE_COLORS, ("liquid", "two-phase mixture", "vapour")):
+        ax.plot([], [], ls="none", marker="o", color=color, label=label)
+
+
 def _sorted_v_and_v_record(record: dict) -> tuple[np.ndarray, np.ndarray]:
     """Return the (x, value) arrays of a V&V record, sorted along x, so that
     digitized data can be drawn as a line."""
@@ -662,6 +679,7 @@ def generate_fluid_state_var_profile_figs(
     figureSize: tuple[float, float] = (6.2, 3.1),
     fontSize: float = 10,
     meshSequencing: bool = False,
+    showPhases: bool = False,
 ) -> list[plt.Figure]:
     """Plot spatial profiles of one or more fluid state variables across one
     or more simulation results, optionally overlaid with verification and/or
@@ -754,6 +772,9 @@ def generate_fluid_state_var_profile_figs(
         show how the solution converged with the number of nodes.
         iterationIndexes, simulationColors and simulationLineStyles are then
         ignored. Needs results saved with sequencingSnapshots.
+    showPhases:
+        If True, the nodes are coloured by their phase, from the vapour quality:
+        liquid blue, two-phase mixture orchid, vapour (or supercritical) red.
 
     Returns
     -------
@@ -897,14 +918,18 @@ def generate_fluid_state_var_profile_figs(
                 if showIterationInLegend:
                     label = f"{simLabel} (iteration {resultsAtIterIdx['iterIdx']})"
 
+                xNodes = resultsAtIterIdx["meshData"]["xMeshNodes"][node_slice] * xScale
                 ax.plot(
-                    resultsAtIterIdx["meshData"]["xMeshNodes"][node_slice] * xScale,
+                    xNodes,
                     profile * valueScale,
                     color=simulationColors[simIndex] if simulationColors else LINE_COLORS[simIndex % len(LINE_COLORS)],
                     linestyle=simulationLineStyles[simIndex] if simulationLineStyles else "-",
                     label=label,
                     zorder=3,
                 )
+                if showPhases:
+                    quality = _compute_fluid_state_var_profile("Quality", resultsAtIterIdx, showGhostNodes=showGhostNodes)
+                    ax.scatter(xNodes, profile * valueScale, s=6, zorder=3, color=_phase_colors(quality))
 
                 last_resultsFolder = resultsFolder
                 last_resultsAtIterIdx = resultsAtIterIdx
@@ -930,6 +955,8 @@ def generate_fluid_state_var_profile_figs(
                     color="black", linestyle="none", marker=("s", "o", "^", "D")[i % 4],
                     markersize=4, label=label, zorder=5,
                 )
+            if showPhases:
+                _add_phase_legend_entries(ax)
 
             ax.set_xlabel(rf"Axial position $x$ ({xUnit})")
             ax.set_ylabel(axisLabel)
@@ -1167,7 +1194,7 @@ def render_profile_video(
     with the fluid model, only for the stored steps that appear in the video.
 
     With ``show_phases=True`` the nodes are coloured by their phase, from the vapour
-    quality: liquid blue, two-phase mixture purple, vapour (or supercritical) red.
+    quality: liquid blue, two-phase mixture orchid, vapour (or supercritical) red.
     """
     if isinstance(fluid_state_var_names, str):
         fluid_state_var_names = [fluid_state_var_names]
@@ -1217,14 +1244,11 @@ def render_profile_video(
                 prof = quality if key == "Quality" else 1 - quality
         profiles.append(np.asarray(prof).reshape(p.shape))
 
-    # Phase of every node: 0 liquid (quality 0), 1 two-phase mixture, 2 vapour or supercritical (quality 1).
-    phases = None
-    phaseColors = np.array(["tab:blue", "mediumpurple", "tab:red"])
+    phaseColors = None
     if show_phases:
         if quality is None:
             quality = np.asarray(fm.computeQuality_p_rho(p.ravel(), rho.ravel()))
-        q = quality.reshape(p.shape)
-        phases = (q > 0).astype(int) + (q >= 1)
+        phaseColors = _phase_colors(quality).reshape(p.shape)
 
     # --- static figure, built once; only artists' data change per frame ---
     # Up to three panels in one column, so that the profiles line up in x; more in two columns.
@@ -1254,8 +1278,8 @@ def render_profile_video(
     for ax in axes.flat[n:]:
         ax.set_visible(False)
     if show_phases:
-        axes.flat[0].legend(handles=[Line2D([], [], ls="", marker="o", color=c, label=label) for c, label
-                                     in zip(phaseColors, ("liquid", "two-phase mixture", "vapour"))])
+        _add_phase_legend_entries(axes.flat[0])
+        axes.flat[0].legend()
     title = fig.suptitle("")
 
     def update(k: int):
@@ -1265,8 +1289,8 @@ def render_profile_video(
             pts.set_offsets(np.column_stack([x, y]))
             if masks is not None:
                 pts.set_color(np.where(masks[:, k], "red", "green"))
-            if phases is not None:
-                pts.set_color(phaseColors[phases[:, k]])
+            if phaseColors is not None:
+                pts.set_color(phaseColors[:, k])
         title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
 
     fileName = f"{Path(results_folder).name}__{'_'.join(fluid_state_var_names)}__video_{first}_{last}"
@@ -1283,11 +1307,12 @@ def render_expansion_thermoplot_video(
     start_iteration: int | None = None,
     stop_iteration: int | None = None,
     figures_folder: str | Path = "Figures",
+    show_phases: bool = False,
 ) -> str:
     """Render a video of the expansion path in the T-s diagram of Thermoplot during the time
     marching, and return its path. It is saved like the profile video, as
     <results folder>__expansion_path__video_<first>_<last>; ``speed``, ``fps``,
-    ``start_iteration`` and ``stop_iteration`` work as in render_profile_video.
+    ``start_iteration``, ``stop_iteration`` and ``show_phases`` work as in render_profile_video.
 
     With ``zoom=True`` the diagram spans the expansion paths of all frames, with a margin of
     10 % of their span on every side, so that the expansion is centred. With ``zoom=False``
@@ -1311,6 +1336,8 @@ def render_expansion_thermoplot_video(
     with np.errstate(invalid="ignore", divide="ignore"):
         s = np.asarray(fm.computeEntropy_p_rho(p.ravel(), rho.ravel()), dtype=float).reshape(p.shape)
         T = np.asarray(fm.computeTemperature_p_rho(p.ravel(), rho.ravel()), dtype=float).reshape(p.shape)
+        if show_phases:
+            phaseColors = _phase_colors(fm.computeQuality_p_rho(p.ravel(), rho.ravel())).reshape(p.shape)
 
     overwriteSettings = None
     if zoom:
@@ -1323,6 +1350,10 @@ def render_expansion_thermoplot_video(
     fig = thermoplot_cached(thermoplot_config_file_path, thermoplot_overwrite_settings=overwriteSettings)
     ax = fig.get_axes()[0]
     path, = ax.plot(s[:, 0], T[:, 0], color=LINE_COLORS[0], marker="o", markersize=2, zorder=10)
+    if show_phases:
+        points = ax.scatter(s[:, 0], T[:, 0], s=10, zorder=10, color=phaseColors[:, 0])
+        _add_phase_legend_entries(ax)
+        ax.legend(loc="upper right")
     # Only the text that changes every frame would need a new LaTeX run per frame, so it is
     # set without LaTeX; matplotlib compiles the fixed labels of the diagram once and caches them.
     title = ax.text(0.02, 0.98, "", transform=ax.transAxes, va="top", usetex=False, zorder=11,
@@ -1330,6 +1361,9 @@ def render_expansion_thermoplot_video(
 
     def update(k: int):
         path.set_data(s[:, k], T[:, k])
+        if show_phases:
+            points.set_offsets(np.column_stack([s[:, k], T[:, k]]))
+            points.set_color(phaseColors[:, k])
         title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
 
     fileName = f"{Path(results_folder).name}__expansion_path__video_{first}_{last}"
@@ -1826,6 +1860,7 @@ def generate_expansion_thermoplot(
     thermoplotConfigFilePath: str,
     showGhostNodes: bool = False,
     separatePlots: bool = False,
+    showPhases: bool = False,
     ) -> type[plt.Figure]:
     """
     Plot expansion paths from multiple simulation results on a single thermoplot.
@@ -1836,6 +1871,8 @@ def generate_expansion_thermoplot(
         iterationIndexes: List of iteration indexes to plot.
         simulationLegendLabels: List of labels for each expansion path.
         thermoplotConfigFilePath: Path to the thermoplot configuration file.
+        showPhases: If True, the nodes are coloured by their phase, as in
+            generate_fluid_state_var_profile_figs.
     """
     # Extract simulationResultsHistories from resultsFolders
     simulationResultsHistories = collect_results_by_folder(
@@ -1868,30 +1905,24 @@ def generate_expansion_thermoplot(
     # tracking global min/max to set thermoplot axis limits
     all_entropy = []
     all_temperature = []
+    all_phase_colors = []
 
     for resultsAtIterIdx in simulationResultsAtIterIdxs.values():
         with pyshockflow.post_processing.HiddenPrints():
             driver = Driver(config=resultsAtIterIdx["config"])
 
         node_slice = slice(None) if showGhostNodes else slice(1, -1)
-        entropy = driver.fluidModel.computeEntropy_p_rho(
-            resultsAtIterIdx["fluidState"]['Pressure'][node_slice],
-            resultsAtIterIdx["fluidState"]['Density'][node_slice]
-        )
-        temperature = driver.fluidModel.computeTemperature_p_rho(
-            resultsAtIterIdx["fluidState"]['Pressure'][node_slice],
-            resultsAtIterIdx["fluidState"]['Density'][node_slice]
-        )
+        pressure = resultsAtIterIdx["fluidState"]['Pressure'][node_slice]
+        density = resultsAtIterIdx["fluidState"]['Density'][node_slice]
+        entropy = driver.fluidModel.computeEntropy_p_rho(pressure, density)
+        temperature = driver.fluidModel.computeTemperature_p_rho(pressure, density)
 
-        all_entropy.append(entropy)
-        all_temperature.append(temperature)
-
-    # if nan or inf in any of the entropy or temperature arrays, remove these from the array
-    for i in range(len(all_entropy)):
-        all_entropy[i] = all_entropy[i][~np.isnan(all_entropy[i])]
-        all_entropy[i] = all_entropy[i][~np.isinf(all_entropy[i])]
-        all_temperature[i] = all_temperature[i][~np.isnan(all_temperature[i])]
-        all_temperature[i] = all_temperature[i][~np.isinf(all_temperature[i])]
+        # nodes with nan or inf entropy or temperature are left out of the expansion path
+        finite = np.isfinite(entropy) & np.isfinite(temperature)
+        all_entropy.append(entropy[finite])
+        all_temperature.append(temperature[finite])
+        if showPhases:
+            all_phase_colors.append(_phase_colors(driver.fluidModel.computeQuality_p_rho(pressure, density))[finite])
 
     # adapt thermoplot limits to span all expansion paths with margin
     global_entropy_min = min(s.min() for s in all_entropy)
@@ -1922,23 +1953,29 @@ def generate_expansion_thermoplot(
     figures = []
     plot_items = zip(all_entropy, all_temperature, simulationLegendLabels)
     for i, (entropy, temperature, label) in enumerate(plot_items):
-        fig = thermoplot_cached(
-            thermoplotConfigFilePath,
-            thermoplot_overwrite_settings=thermoplot_overwrite_settings,
-        )
-        ax = fig.get_axes()[0]
+        # one figure per expansion path, or one figure for all of them
+        if separatePlots or i == 0:
+            fig = thermoplot_cached(
+                thermoplotConfigFilePath,
+                thermoplot_overwrite_settings=thermoplot_overwrite_settings,
+            )
+            ax = fig.get_axes()[0]
+            try:
+                manager = fig.canvas.manager
+                window_name = resultsFolders[i] if separatePlots else "Multiple simulations"
+                manager.set_window_title(f"{window_name}: Expansion Path")
+            except AttributeError:
+                pass
+            figures.append(fig)
         color = color_cycle[i % len(color_cycle)]
         ax.plot(entropy, temperature, color=color, marker='o', markersize=2, label=label)
-        ax.legend()
-        try:
-            manager = fig.canvas.manager
-            window_name = resultsFolders[i] if separatePlots else "Multiple simulations"
-            manager.set_window_title(f"{window_name}: Expansion Path")
-        except AttributeError:
-            pass
-        figures.append(fig)
-        if not separatePlots:
-            break
+        if showPhases:
+            ax.scatter(entropy, temperature, s=6, zorder=3, color=all_phase_colors[i])
+        # legend once all expansion paths of the figure are drawn
+        if separatePlots or i == len(all_entropy) - 1:
+            if showPhases:
+                _add_phase_legend_entries(ax)
+            ax.legend()
 
     return figures if separatePlots else figures[0]
 
