@@ -362,7 +362,7 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
 Geometry file
 -------------
 
-The geometry file is a comma-separated file with a header line and two columns. The first column holds the axial coordinate :math:`x` [m]. The second column, named ``y`` or ``A``, holds either the half-height (planar) or radius (axisymmetric) [m], or the cross-sectional area [m²]; the header tells the tool which of the two is given. The rows are sorted by :math:`x` on reading, and the domain spans the first to the last value of :math:`x`. When mesh refinement is used, :math:`x` must start at zero, since the refinement limits are measured from the origin. The geometry file of the nozzle of Lettieri et al., for example, starts as follows:
+The geometry file is a comma-separated file with a header line and two columns. The first column holds the axial coordinate :math:`x` [m]. The second column, named ``y`` or ``A``, holds either the half-height (planar) or radius (axisymmetric) [m], or the cross-sectional area [m²]; the header tells the tool which of the two is given. The given column is interpolated linearly to the mesh nodes; for an axisymmetric device given by ``y``, the area follows from the interpolated radius, so that a straight wall needs only its end points. The rows are sorted by :math:`x` on reading, and the domain spans the first to the last value of :math:`x`. When mesh refinement is used, :math:`x` must start at zero, since the refinement limits are measured from the origin. The geometry file of the nozzle of Lettieri et al., for example, starts as follows:
 
 .. code-block:: text
 

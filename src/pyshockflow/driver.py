@@ -373,8 +373,9 @@ class Driver:
         # extract x ordinate
         deviceGeometryData["deviceX"] = deviceGeometryDataArray[:, 0]
 
-        # coordinate is either the device radius, or the local circular cross-sectional 
-        # area of the device. 
+        # coordinate is either the device radius, or the local circular cross-sectional
+        # area of the device. generateMesh interpolates the given one.
+        deviceGeometryData["geometryColumn"] = deviceGeometryCSVDataFrame.columns[1]
         if deviceGeometryCSVDataFrame.columns[1] == "y":
             deviceGeometryData["deviceY"] = deviceGeometryDataArray[:, 1]
             if config.deviceTopology() == "planar":
@@ -578,16 +579,19 @@ class Driver:
         # at the boundaries, 
         meshData["meshNodeSpacing"] = np.gradient(xMeshNodes)
 
-        # Interpolate the device cross-sectional area variation at the mesh node
-        # locations.  Keeping the area constant outside the physical domain prevents
-        # spurious area gradients from being extrapolated into the halo nodes.
-        meshData["deviceAreaAtMeshNodes"] = np.interp(
-            xMeshNodes,
-            deviceGeometryData["deviceX"],
-            deviceGeometryData["deviceArea"],
-            left=deviceGeometryData["deviceArea"][0],
-            right=deviceGeometryData["deviceArea"][-1],
-        )
+        # Cross-sectional area at the mesh nodes. Between two points of a geometry file
+        # with straight walls, y varies linearly, but the area of an axisymmetric device
+        # quadratically. If the file gives y, the area therefore follows from the
+        # interpolated y, as interpolating the area would overestimate it (up to 11x near
+        # the throat of the three-point Nakagawa nozzles). np.interp keeps y and the area
+        # constant outside the physical domain, which prevents spurious area gradients
+        # in the halo nodes.
+        if deviceGeometryData["geometryColumn"] == "y" and config.deviceTopology() == "axissymmetric":
+            meshData["deviceAreaAtMeshNodes"] = np.pi * meshData["yMeshNodes"] ** 2
+        else:
+            meshData["deviceAreaAtMeshNodes"] = np.interp(
+                xMeshNodes, deviceGeometryData["deviceX"], deviceGeometryData["deviceArea"]
+            )
 
         # Pre-compute the area gradient along x; it appears in the quasi-1D source
         # terms and is cheaper to compute once here than every residual evaluation.
