@@ -210,7 +210,8 @@ class Config:
             "GEOMETRY": ["EXPANSION_DEVICE_TYPE", "DEVICE_TOPOLOGY", "DEVICE_GEOMETRY_FILE_PATH"],
             "MESH": ["NUM_MESH_NODES"],
             "TIME": ["MAX_TIME"],
-            "NUMERICS": ["INTERCELL_FLUX_SCHEME", "CFL_MAX"], 
+            "INITIAL CONDITIONS": ["INITIALIZATION"],
+            "NUMERICS": ["INTERCELL_FLUX_SCHEME", "CFL_MAX"],
             "BOUNDARY CONDITIONS": ["BOUNDARY_CONDITION_LEFT", "BOUNDARY_CONDITION_RIGHT"],
             "FLUID": ["FLUID_NAME", "FLUID_MODEL_TYPE"],
             "OUTPUT": ["RESULTS_SUBDIRECTORY_NAME"]
@@ -328,16 +329,28 @@ class Config:
         # inputs that are specific to the expansion device type. They also require specific 
         # handling, which is dealt with below.
         if expansion_device_type == "nozzle":
-            # If the boundary condition pair is not one of inlet/outlet/transparent
-            # combinations, the initial conditions must be fully specified by the user
-            # and the nozzle fluid state will be initialized uniformly. 
+            # The linear and isentropic_choked initializations start from the inlet total
+            # state, so they need an inlet; the uniform initialization needs the initial
+            # state to be fully specified by the user.
             bc_left  = self._get_str("BOUNDARY CONDITIONS", "BOUNDARY_CONDITION_LEFT", lower=True)
             bc_right = self._get_str("BOUNDARY CONDITIONS", "BOUNDARY_CONDITION_RIGHT", lower=True)
             linear_init_pairs = [
                 ("transparent", "inlet"), ("inlet", "transparent"),
                 ("inlet", "outlet"),      ("outlet", "inlet"),
             ]
-            if ((bc_left, bc_right) not in linear_init_pairs) or (self.enforceUniformNozzleInitBool()):
+            initialization = self.nozzleInitialization()
+            if initialization != "uniform" and (bc_left, bc_right) not in linear_init_pairs:
+                raise ConfigError(
+                    f"{self.config_file} [INITIAL CONDITIONS]: INITIALIZATION = '{initialization}' requires "
+                    f"an inlet and an outlet or transparent boundary, got '{bc_left}' and '{bc_right}'. "
+                    f"Use INITIALIZATION = uniform instead."
+                )
+            if initialization == "isentropic_choked" and self.fluidModelType() != "real":
+                raise ConfigError(
+                    f"{self.config_file} [INITIAL CONDITIONS]: INITIALIZATION = 'isentropic_choked' "
+                    f"requires FLUID_MODEL_TYPE = real."
+                )
+            if initialization == "uniform":
                 # user must specify inputs "PRESSURE", "VELOCITY", ("DENSITY" or "TEMPERATURE") in the config file
                 # check "PRESSURE" and "VELOCITY"
                 if self._parser.has_option("INITIAL CONDITIONS", "PRESSURE") is False:
@@ -449,13 +462,15 @@ class Config:
         elif bc_left != "outlet" and bc_right != "outlet":
             check_prohibited_keys(_outlet_keys,  "Neither BOUNDARY_CONDITION_LEFT nor BOUNDARY_CONDITION_RIGHT is 'outlet'")
 
-        # in case of nozzle expansions, enforce_uniform_init_nozzle = False prohibits specification of the 
-        # initial conditions PRESSURE, VELOCITY, DENSITY or TEMPERATURE
-        if expansion_device_type == "nozzle" and not self.enforceUniformNozzleInitBool():
+        # in case of nozzle expansions, only the uniform initialization takes the initial
+        # conditions PRESSURE, VELOCITY, DENSITY or TEMPERATURE. Shock tubes have no INITIALIZATION.
+        if expansion_device_type == "nozzle" and self.nozzleInitialization() != "uniform":
             check_prohibited_keys(
                 {"INITIAL CONDITIONS": ["PRESSURE", "VELOCITY", "DENSITY", "TEMPERATURE"]},
-                "ENFORCE_UNIFORM_NOZZLE_INIT_BOOL is False"
+                "INITIALIZATION is not 'uniform'"
             )
+        if expansion_device_type == "shocktube":
+            check_prohibited_keys({"INITIAL CONDITIONS": ["INITIALIZATION"]}, "EXPANSION_DEVICE_TYPE is 'shocktube'")
 
         # if boundary conditions are within the set ((inlet, outlet), (outlet, inlet), 
         # (inlet, transparent), (transparent, inlet)), the specification of MASS_FLOW_DIRECTION is prohibited, 
@@ -560,9 +575,21 @@ class Config:
     def initialPressureRight(self) -> float:
         return self._get_float("INITIAL CONDITIONS", "PRESSURE_RIGHT", positive=True)
 
-    # for nozzle simulations w/ BC not in set ((inlet, outlet), (outlet, inlet), (inlet, transparent), 
-    # (transparent, inlet)) or enforce_uniform_init_nozzle = True
-    # ------------------------------------------------------------------------------------------------
+    # for nozzle simulations
+    # ---------------------
+    def nozzleInitialization(self) -> str:
+        """
+        linear: static pressure linear in x between the inlet total pressure and the outlet,
+            states on the isentrope of the inlet total state.
+        uniform: PRESSURE, VELOCITY and DENSITY or TEMPERATURE in the whole domain.
+        isentropic_choked: steady isentropic flow with the choked mass flow, i.e. the
+            maximum mass flux on the isentrope of the inlet total state times the throat area.
+        """
+        return self._get_str("INITIAL CONDITIONS", "INITIALIZATION", lower = True,
+                             inputOptions=["linear", "uniform", "isentropic_choked"])
+
+    # for nozzle simulations with INITIALIZATION = uniform
+    # ----------------------------------------------------
     def initialPressure(self) -> float:
         return self._get_float("INITIAL CONDITIONS", "PRESSURE", positive=True)
 
@@ -575,11 +602,8 @@ class Config:
     def initialDensity(self) -> float:
         return self._get_float("INITIAL CONDITIONS", "DENSITY", positive=True)
 
-    def enforceUniformNozzleInitBool(self) -> bool:
-        return self._get_bool("INITIAL CONDITIONS", "ENFORCE_UNIFORM_NOZZLE_INIT_BOOL", default=False)
-
-    # for nozzle simulations w/ BC not in set ((inlet, outlet), (outlet, inlet), (inlet, transparent), 
-    # (transparent, inlet)) or enforce_uniform_init_nozzle = True
+    # for nozzle simulations w/ BC not in set ((inlet, outlet), (outlet, inlet), (inlet, transparent),
+    # (transparent, inlet))
     # ------------------------------------------------------------------------------------------------
     def massFlowDirection(self) -> str:
         return self._get_int("INITIAL CONDITIONS", "MASS_FLOW_DIRECTION", inputOptions=[1, -1])

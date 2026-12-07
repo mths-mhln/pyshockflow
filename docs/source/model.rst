@@ -84,10 +84,22 @@ Numerical fluxes
 
 The Roe-Arabi scheme was used for the two-phase cases of the thesis, since the derivatives of the equilibrium equation of state are discontinuous at the saturation line. The Roe-type schemes optionally apply the entropy fix of Harten and Hyman [Harten1983]_, which prevents non-physical expansion shocks at a sonic throat. Second-order accuracy in space is obtained with MUSCL reconstruction of the primitive variables, which is not yet robust for all two-phase cases.
 
+.. _initialization:
+
 Initialization
 --------------
 
-A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is initialized after Cioffi et al. [Cioffi2025]_: the static pressure varies linearly between the inlet and the outlet, and every node receives the state on the inlet isentrope at its pressure. For a transparent outlet, one fifth of the inlet pressure is used as outlet pressure. If the inlet isentrope gives no valid state at that pressure, the tool finds the lowest valid outlet pressure by bisection and reports this with a warning. For other boundary conditions, or when ``ENFORCE_UNIFORM_NOZZLE_INIT_BOOL`` is ``True``, the domain is initialized with a uniform state. A shock tube is initialized with a left and a right state, separated by the interface given in the geometry file.
+``INITIALIZATION`` selects the initial state of a nozzle. With ``linear``, the nozzle is initialized after Cioffi et al. [Cioffi2025]_: the static pressure varies linearly between the inlet and the outlet, and every node receives the state on the inlet isentrope at its pressure. For a transparent outlet, one fifth of the inlet pressure is used as outlet pressure. If the inlet isentrope gives no valid state at that pressure, the tool finds the lowest valid outlet pressure by bisection and reports this with a warning. This initial state does not carry the same mass flow through every cross-section; in a nozzle with a large contraction, the excess mass in the converging part can cause a strong start-up transient.
+
+With ``isentropic_choked``, every node receives the steady isentropic state that carries the choked mass flow. On the isentrope of the inlet total state :math:`(s_0, h_0)`, the mass flux is
+
+.. math::
+
+   G(p) = \rho(p, s_0)\,\sqrt{2\,\bigl(h_0 - h(p, s_0)\bigr)}.
+
+It vanishes at the total pressure and at low pressure, and :math:`\mathrm{d}G/\mathrm{d}p = 0` gives :math:`u^2 = (\partial p/\partial \rho)_s` at its maximum :math:`G^*`: the flow reaches the sound speed of the equation of state, i.e. the equilibrium sound speed for the HEM. The choked mass flow is :math:`\dot{m} = G^* A_\mathrm{throat}`, and every node receives the pressure at which :math:`G(p) = \dot{m}/A`, on the subsonic branch upstream of the throat and on the supersonic branch downstream. With an outlet, the subsonic branch is used downstream as well, so that the outlet starts subsonic and imposes its pressure, which a supersonic outlet would ignore. If the pressure of an outlet lies above the throat pressure and allows a smaller mass flow, the flow is not choked. For an inlet given by the total pressure and the vapour quality, the isentrope through that state is used. The mass flow is only exact without friction, but the initial state is free of the mass surplus of the linear initialization.
+
+With ``uniform``, the domain is initialized with the uniform state of the configuration file; this is required for boundary conditions other than an inlet with an outlet or a transparent boundary. A shock tube is initialized with a left and a right state, separated by the interface given in the geometry file.
 
 .. _boundary-conditions:
 

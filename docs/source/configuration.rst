@@ -124,7 +124,7 @@ For a shock tube, the section defines the states left and right of the interface
      - float > 0 [K]
      -
 
-A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is initialized along the inlet isentrope with a linear pressure distribution, and needs no initial conditions. The section is then only used to enforce a uniform initial state instead:
+For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``isentropic_choked`` start from the inlet total state, and need an inlet together with an outlet or a transparent boundary; ``uniform`` takes the initial state from this section, and is required for any other pair of boundary conditions:
 
 .. list-table::
    :header-rows: 1
@@ -134,10 +134,10 @@ A nozzle with an inlet and an outlet, or an inlet and a transparent boundary, is
      - Class
      - Values
      - Description
-   * - ``ENFORCE_UNIFORM_NOZZLE_INIT_BOOL``
-     - O
-     - ``True``, ``False`` (default)
-     - uniform instead of linear isentropic initialization; required as ``True`` for any other pair of boundary conditions
+   * - ``INITIALIZATION``
+     - CR, CP
+     - ``linear``, ``uniform``, ``isentropic_choked``
+     - ``linear``: static pressure linear between the inlet and the outlet, states on the inlet isentrope; ``uniform``: the state below in the whole domain; ``isentropic_choked``: steady isentropic flow with the choked mass flow (real fluids only), see :ref:`initialization`
    * - ``PRESSURE``, ``VELOCITY``
      - CR, CP
      - float [Pa], [m/s]
@@ -348,14 +348,17 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
      -
      - ``MASS_FLOW_DIRECTION``, which is inferred
    * - Nozzle with any other boundary pair
-     - ``ENFORCE_UNIFORM_NOZZLE_INIT_BOOL = True``, uniform initial state and ``MASS_FLOW_DIRECTION``
+     - ``INITIALIZATION = uniform``, uniform initial state and ``MASS_FLOW_DIRECTION``
      -
-   * - ``ENFORCE_UNIFORM_NOZZLE_INIT_BOOL``
-     - ``True``: ``PRESSURE``, ``VELOCITY``, and ``DENSITY`` or ``TEMPERATURE``
-     - ``False``: ``PRESSURE``, ``VELOCITY``, ``DENSITY``, ``TEMPERATURE``
+   * - Nozzle
+     - ``INITIALIZATION``; if ``uniform``: ``PRESSURE``, ``VELOCITY``, and ``DENSITY`` or ``TEMPERATURE``
+     - if not ``uniform``: ``PRESSURE``, ``VELOCITY``, ``DENSITY``, ``TEMPERATURE``
+   * - ``INITIALIZATION = isentropic_choked``
+     - ``FLUID_MODEL_TYPE = real``
+     -
    * - Shock tube
      - left and right pressure and velocity; densities or temperatures
-     - densities and temperatures together
+     - densities and temperatures together; ``INITIALIZATION``
 
 .. _geometry-file:
 
@@ -413,7 +416,7 @@ The configuration below simulates the condensing CO2 expansion of case L1 of Let
    TIME_STEPPING_METHOD = global
 
    [INITIAL CONDITIONS]
-   ENFORCE_UNIFORM_NOZZLE_INIT_BOOL = False
+   INITIALIZATION = linear
 
    [NUMERICS]
    INTERCELL_FLUX_SCHEME = roe_arabi

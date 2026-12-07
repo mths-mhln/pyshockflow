@@ -652,11 +652,10 @@ class Driver:
         Initialize fluid state arrays at the mesh nodes. The fluid state arrays comprise
         four variables of interest: density, velocity, pressure and energy.
 
-        For nozzle geometries, the fluid thermodynamic state is initialized in different
-        ways depending on the boundary conditions specified by the user. If inlet and
-        outlet, or inlet and transparent boundary conditions are specified, the fluid
-        thermodynamic state is initialized linearly between the boundary conditions;
-        otherwise, the state assumes the boundary conditions throughout the geometry.
+        For nozzle geometries, INITIALIZATION in the configuration file selects the
+        initial state: linear (static pressure linear between the inlet and the outlet),
+        isentropic_choked (steady isentropic flow with the choked mass flow) or uniform
+        (a user-specified state throughout the geometry).
 
         For shocktube geometries, the fluid thermodynamic state is initialized based on
         user-specified initial conditions that specify the thermodynamic state of the
@@ -960,6 +959,99 @@ class Driver:
             return fluidState
 
         # ------------------------------------------------------------------
+        # isentropic choked nozzle initialization
+        # ------------------------------------------------------------------
+        def _imposeInitialConditionsNozzleIsentropicChoked(config, meshData, fluidModel, fluidState):
+            """
+            Initialize the nozzle with the steady isentropic flow that carries the choked
+            mass flow, such that rho*u*A is the same at every node.
+
+            On the isentrope of the inlet total state (s0, h0), the mass flux is
+            G(p) = rho(p, s0) * sqrt(2 (h0 - h(p, s0))). It vanishes at the total pressure
+            and at low pressure; at its maximum G*, dG/dp = 0 gives u^2 = (dp/drho)_s, the
+            sound speed of the equation of state, so the choked mass flow is G* times the
+            throat area. Every node gets the pressure at which G(p) = mdot / A: the subsonic
+            root upstream of the throat and the supersonic root downstream. With an outlet,
+            the subsonic root is used downstream as well, so that the outlet starts subsonic
+            and imposes its pressure; a supersonic outlet would ignore it. If an outlet
+            pressure above the throat pressure p* allows a smaller mass flow, G(p_out) * A_out,
+            the flow is not choked. For a (pt, Q) inlet, the isentrope
+            through (pt, Q) is used.
+
+            Arguments
+            ---------
+            config : Config
+            meshData : dict
+            fluidModel : FluidReal
+            fluidState : dict (modified in-place and returned)
+
+            Returns
+            -------
+            fluidState : dict
+            """
+            bcs = config.boundaryConditions()
+            iInlet, iInternal = (0, 1) if bcs[0] == "inlet" else (-1, -2)
+
+            # With the velocity still zero, the inlet halo node receives the inlet total state.
+            inletConditionsValues = config.inletConditionsValues()
+            fluidState = _applyInletBC(
+                iInlet, iInternal, fluidModel, fluidState,
+                _inferInletConditionVars(config, inletConditionsValues), inletConditionsValues,
+            )
+            p0, rho0 = fluidState["Pressure"][iInlet], fluidState["Density"][iInlet]
+            s0 = fluidModel.computeEntropy_p_rho(p0, rho0)
+            h0 = fluidModel.computeEnthalpy_p_rho(p0, rho0)
+
+            # Mass flux on the isentrope, from the total pressure down to 1e-3 of it. Pressures
+            # without a valid state (e.g. below the triple point) are left out.
+            pTable = np.geomspace(p0, 1e-3 * p0, 2000)
+            sTable = np.full_like(pTable, s0)
+            hTable = fluidModel.computeEnthalpy_p_s(pTable, sTable)
+            GTable = fluidModel.computeDensity_p_s(pTable, sTable) * np.sqrt(np.maximum(2 * (h0 - hTable), 0))
+            valid = np.isfinite(GTable)
+            pTable, GTable = pTable[valid], GTable[valid]
+            kStar = np.argmax(GTable)
+
+            area = meshData["deviceAreaAtMeshNodes"]
+            iThroat = np.argmin(area[1:-1]) + 1
+            massFlow, choked = GTable[kStar] * area[iThroat], True
+            if "outlet" in bcs:
+                pOut, iOut = config.outletConditionsValues(), (-1 if iInlet == 0 else 0)
+                if pOut > pTable[kStar]:
+                    GOut = np.interp(pOut, pTable[kStar::-1], GTable[kStar::-1])
+                    if GOut * area[iOut] < massFlow:
+                        massFlow, choked = GOut * area[iOut], False
+
+            # Pressure at which G(p) = mdot / A on each branch. The pressure table decreases,
+            # so G increases on the subsonic branch and decreases on the supersonic one;
+            # np.maximum.accumulate removes noise that would break the monotonicity np.interp
+            # needs. G^2 is interpolated instead of G, since it is linear in p - p0 near the
+            # total pressure, where the converging part of a nozzle with a large contraction lies.
+            G2, G2Table = (massFlow / area) ** 2, GTable ** 2
+            pSubsonic = np.interp(G2, np.maximum.accumulate(G2Table[:kStar + 1]), pTable[:kStar + 1])
+            pSupersonic = np.interp(G2, np.maximum.accumulate(G2Table[kStar:][::-1]), pTable[kStar:][::-1])
+            nodes = np.arange(area.size)
+            downstream = nodes > iThroat if iInlet == 0 else nodes < iThroat
+            fluidState["Pressure"] = np.where(choked & downstream & ("outlet" not in bcs), pSupersonic, pSubsonic)
+            if choked and np.any(fluidState["Pressure"] <= pTable[-1]):
+                print(f"Note: the isentrope has no valid state below {pTable[-1]:.6e} Pa; the nodes that "
+                      f"would expand further are initialized at this pressure.")
+
+            # The velocity follows from the mass flow, so that rho*u*A is the same at every node,
+            # also where the pressure is limited by the table.
+            fluidState["Density"] = fluidModel.computeDensity_p_s(
+                fluidState["Pressure"], np.full_like(fluidState["Pressure"], s0)
+            )
+            fluidState["Velocity"] = _inferInitialMassFlowDirection(config) * massFlow / (fluidState["Density"] * area)
+            fluidState["staticInternalEnergy"] = fluidModel.computeInternalEnergy_p_rho(
+                fluidState["Pressure"], fluidState["Density"]
+            )
+
+            print(f"Isentropic initial mass flow [kg/s]: {massFlow:.6e} ({'choked' if choked else 'subsonic'}), "
+                  f"throat pressure p* [Pa]: {pTable[kStar]:.6e}")
+            return fluidState
+
+        # ------------------------------------------------------------------
         # uniform thdy quantities nozzle initialization
         # ------------------------------------------------------------------
         def _imposeInitialConditionsNozzleUniform(config, fluidModel, fluidState):
@@ -1017,27 +1109,23 @@ class Driver:
         # Dispatch to the correct initialization helper.
         # ------------------------------------------------------------------
         deviceType = config.expansionDeviceType()
-        bcs = [bc for bc in config.boundaryConditions()]
 
         if deviceType == "shocktube":
             fluidState = _imposeInitialConditionsShocktube(config, deviceGeometryData, meshData, fluidModel, fluidState)
 
         elif deviceType == "nozzle":
-            # Linear initialization is only supported for real-fluid nozzle simulations
-            # with (inlet, outlet) or (inlet, transparent) boundary conditions.
-            linearBCPairs = [
-                ("inlet", "outlet"),
-                ("outlet", "inlet"),
-                ("inlet", "transparent"),
-                ("transparent", "inlet"),
-            ]
-            if tuple(bcs) in linearBCPairs and not config.enforceUniformNozzleInitBool():
+            # config.py ensures that linear and isentropic_choked have an inlet, and that
+            # uniform has a fully specified initial state.
+            initialization = config.nozzleInitialization()
+            if initialization == "linear":
                 fluidState = _imposeInitialConditionsNozzleLinear(
                     config, meshData, fluidModel, fluidState
                 )
+            elif initialization == "isentropic_choked":
+                fluidState = _imposeInitialConditionsNozzleIsentropicChoked(
+                    config, meshData, fluidModel, fluidState
+                )
             else:
-                # For any other BC combination (e.g. reflective/periodic/transparent-
-                # transparent), fall back to a user-specified uniform initial condition.
                 fluidState = _imposeInitialConditionsNozzleUniform(
                     config, fluidModel, fluidState
                 )
