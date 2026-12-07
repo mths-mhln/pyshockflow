@@ -21,7 +21,7 @@ verificationData = VandVSpec(
             # "verification_data/lettieri/L1_smooth__pressure.csv",
             # "verification_data/lettieri/L5_smooth__pressure.csv",
 
-            "verification_data/lettieri/L1_friction__pressure.csv",
+            # "verification_data/lettieri/L1_friction__pressure.csv",
             # "verification_data/lettieri/L5_friction__pressure.csv",
 
             # "verification_data/petruccelli/P1_friction__pressure.csv",
@@ -32,6 +32,45 @@ verificationData = VandVSpec(
             # "verification_data/berana/B1_friction__pressure.csv",
             # "verification_data/berana/B2_friction__pressure.csv",
             # "verification_data/berana/B3_friction__pressure.csv",
+
+            # "verification_data/moby_dick/MD_20d__pressure.csv",            # legend: "Cioffi et al."
+            # "verification_data/moby_dick/MD_20d__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
+            
+            # "verification_data/moby_dick/MD_120a__pressure.csv",           # legend: "Cioffi et al.
+            # "verification_data/moby_dick/MD_120a__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
+
+            # "verification_data/nakagawa/NA_6b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
+            # "verification_data/nakagawa/NA_6b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
+            # "verification_data/nakagawa/NA_6b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
+            # "verification_data/nakagawa/NA_6b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
+            # "verification_data/nakagawa/NA_6b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
+
+            # "verification_data/nakagawa/NA_7d__pressure_isentropic.csv",              # legend: "Cioffi et al. isentropic"
+            # "verification_data/nakagawa/NA_7d__pressure_friedel.csv",                 # legend: "Cioffi et al. Friedel"
+            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_isentropic.csv",   # legend: "Angielczyk et al. isentropic"
+            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_friedel.csv",      # legend: "Angielczyk et al. Friedel"
+            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_dem.csv",          # legend: "Angielczyk et al. DEM"
+            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_dem0.csv",         # legend: "Angielczyk et al. DEM0"
+
+            # "verification_data/nakagawa/NA_9b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
+            # "verification_data/nakagawa/NA_9b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
+            # "verification_data/nakagawa/NA_9b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
+            # "verification_data/nakagawa/NA_9b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
+            # "verification_data/nakagawa/NA_9b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
+
+            # "verification_data/zhu_elbel/ZE_2a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
+            # "verification_data/zhu_elbel/ZE_2a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
+            # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
+            # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
+            "verification_data/zhu_elbel/ZE_2a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
+            # "verification_data/zhu_elbel/ZE_2a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
+
+            # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
+            # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
+            # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
+            # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
+            "verification_data/zhu_elbel/ZE_10a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
+            # "verification_data/zhu_elbel/ZE_10a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
         ),
         "Quality": (
             # "verification_data/lettieri/L1_friction__liquid_mass_fraction.csv",
@@ -47,7 +86,7 @@ verificationData = VandVSpec(
             # "L1_smooth_verification",
             # "L5_smooth_verification",
 
-            "Lettieri L1 (friction) Cioffi et al.", 
+            # "Lettieri L1 (friction) Cioffi et al.", 
             # "L5_friction_verification",
 
             # "P1_verification",
@@ -57,7 +96,43 @@ verificationData = VandVSpec(
 
             # "B1_verification",
             # "B2_verification",
-            # "B3_verification"
+            # "B3_verification",
+
+            # "Moby Dick Tammone et al.",
+            # "Moby Dick De Lorenzo et al."
+
+            # "NA_6b Cioffi et al. isentropic",
+            # "NA_6b Cioffi et al. Richardson",
+            # "NA_6b Cioffi et al. Friedel",
+            # "NA_6b Romei and Persico rough walls",
+            # "NA_6b Romei and Persico smooth walls",
+
+            # "NA_7d Cioffi et al. isentropic",
+            # "NA_7d Cioffi et al. Friedel",
+            # "NA_7d Angielczyk et al. isentropic",
+            # "NA_7d Angielczyk et al. Friedel",
+            # "NA_7d Angielczyk et al. DEM",
+            # "NA_7d Angielczyk et al. DEM0",
+
+            # "NA_9b Cioffi et al. isentropic",
+            # "NA_9b Cioffi et al. Richardson",
+            # "NA_9b Cioffi et al. Friedel",
+            # "NA_9b Romei and Persico rough walls",
+            # "NA_9b Romei and Persico smooth walls",
+
+            # "ZE_2a Cioffi et al. Beattie, subsonic",
+            # "ZE_2a Cioffi et al. Beattie, supersonic",
+            # "ZE_2a Cioffi et al. isentropic, subsonic",
+            # "ZE_2a Cioffi et al. isentropic, supersonic",
+            "ZE_2a Cioffi et al. Richardson, subsonic",
+            # "ZE_2a Cioffi et al. Groennerud, subsonic",
+
+            # "ZE_10a Cioffi et al. Beattie, subsonic",
+            # "ZE_10a Cioffi et al. Beattie, supersonic",
+            # "ZE_10a Cioffi et al. isentropic, subsonic",
+            # "ZE_10a Cioffi et al. isentropic, supersonic",
+            "ZE_10a Cioffi et al. Richardson, subsonic",
+            # "ZE_10a Cioffi et al. Groennerud, subsonic",
         ),
     },
 )
@@ -71,6 +146,13 @@ validationData = VandVSpec(
             # "validation_data/petruccelli/P2_friction__pressure.csv",
             # "validation_data/petruccelli/P3_friction__pressure.csv",
             # "validation_data/petruccelli/P4_friction__pressure.csv",
+            # "validation_data/moby_dick/MD_20d__pressure.csv",               # legend: "Super Moby Dick"
+            # "validation_data/moby_dick/MD_120a__pressure.csv",              # legend: "Super Moby Dick"
+            # "validation_data/nakagawa/NA_6b__pressure.csv",                 # legend: "Nakagawa et al."
+            # "validation_data/nakagawa/NA_7d__pressure.csv",                 # legend: "Nakagawa et al."
+            # "validation_data/nakagawa/NA_9b__pressure.csv",                 # legend: "Nakagawa et al."
+            "validation_data/zhu_elbel/ZE_2a__pressure.csv",                # legend: "Zhu and Elbel"
+            "validation_data/zhu_elbel/ZE_10a__pressure.csv",               # legend: "Zhu and Elbel"
         ),
         "Quality": (
             # "validation_data/lettieri/L1_friction__liquid_mass_fraction.csv",
@@ -80,6 +162,12 @@ validationData = VandVSpec(
     legend_labels={
         "Pressure": (
             # "L1_friction",
+            # "Super Moby Dick",
+            # "NA_6b Nakagawa et al.",
+            # "NA_7d Nakagawa et al.",
+            # "NA_9b Nakagawa et al.",
+            "ZE_2a Zhu and Elbel",
+            "ZE_10a Zhu and Elbel",
         ),
     },
 )
@@ -139,24 +227,25 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "Results/petruccelli/output_P3_0_percent_vel_rough",
         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-        # "Results/nakagawa/output_NA_6b",
-        # "Results/nakagawa/output_NA_7d",
-        # "Results/nakagawa/output_NA_9b",
+        # "Results/nakagawa/output_NA_6b_global_rieper_contact_fix_heos_isentropic_choked_outlet",
+        # "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked_outlet",
+        # "Results/nakagawa/output_NA_9b_global_rieper_contact_fix_heos_isentropic_choked_outlet",
 
-        "Results/moby_dick/output_MD_20d_global_rieper",
+        # "Results/moby_dick/output_MD_20d_global_rieper_contact_fix_heos",
+        # "Results/moby_dick/output_MD_120a_global_rieper_contact_fix_heos",
         # "Results/moby_dick/output_MD_20d_smooth",
         # "Results/moby_dick/output_MD_120a",
 
-        # "Results/zhu_elbel/output_ZE_2a",
-        # "Results/zhu_elbel/output_ZE_10a",
+        "Results/zhu_elbel/output_ZE_2a_global_rieper_contact_fix_heos_isentropic_choked_outlet",
+        "Results/zhu_elbel/output_ZE_10a_global_rieper_contact_fix_heos_isentropic_choked_outlet",
 
         # "Results/CM-10.2"
     ],
 
-    fluidStateVarNames=["Mach", "Velocity", "Pressure", "Density", "LiquidMassFraction"],  # one figure per variable
+    fluidStateVarNames=["Mach", "Velocity", "Pressure"],  # one figure per variable
 
     iterationIndexes=[
-        -1
+        -1, -1
     ],
 
     simulationLegendLabels=[
@@ -208,19 +297,19 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "NA_7d",
         # "NA_9b",
 
-        "MD_20d",
+        # "MD_20d",
         # "MD_20d_smooth",
         # "MD_120a",
 
-        # "ZE_2a",
-        # "ZE_10a"
+        "ZE_2a",
+        "ZE_10a"
     ],
 
     verificationData=verificationData,
-    # validationData=validationData,
+    validationData=validationData,
     showNozzleGeometry=True,
     showGhostNodes=True, 
-    separatePlots=False, 
+    separatePlots=True,     # one figure per case, with the reference data of that case
     saveFigures=False
 )
 show_figures()
@@ -540,19 +629,86 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 # render_profile_video("Results/nakagawa/output_NA_9b", ["Pressure"], speed=0.25)
 
 # render_profile_video(
-#     results_folder="Results/moby_dick/output_MD_20d_global_rieper",
+#     results_folder="Results/moby_dick/output_MD_120a_global_rieper_contact_fix_heos",
 #     fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
 #     speed=0.05,
 #     start_iteration=0,
-#     stop_iteration=5903,
+#     stop_iteration=-1,
 #     show_phases=True)
+# render_expansion_thermoplot_video(
+#     results_folder="Results/moby_dick/output_MD_120a_global_rieper_contact_fix_heos",
+#     thermoplot_config_file_path="inputs/thermoplot/water.ini",
+#     zoom=True,
+#     speed=0.05,
+#     start_iteration=0,
+#     stop_iteration=-1)
+
+# for case in ["NA_6b", "NA_7d", "NA_9b"]:
+#     resultsFolder = f"Results/nakagawa/output_{case}_global_rieper_contact_fix_heos_isentropic_choked_outlet"
+#     render_profile_video(
+#         results_folder=resultsFolder,
+#         fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
+#         speed=0.05,
+#         start_iteration=0,
+#         stop_iteration=-1,
+#         show_phases=True)
+#     render_expansion_thermoplot_video(
+#         results_folder=resultsFolder,
+#         thermoplot_config_file_path="inputs/thermoplot/CO2.ini",
+#         zoom=True,
+#         speed=0.05,
+#         start_iteration=0,
+#         stop_iteration=-1)
+
+# for case in ["ZE_2a", "ZE_10a"]:
+#     resultsFolder = f"Results/zhu_elbel/output_{case}_global_rieper_contact_fix_heos_isentropic_choked_outlet"
+#     render_profile_video(
+#         results_folder=resultsFolder,
+#         fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
+#         speed=0.05,
+#         start_iteration=52250,
+#         stop_iteration=-1,
+#         show_phases=True)
+#     render_expansion_thermoplot_video(
+#         results_folder=resultsFolder,
+#         thermoplot_config_file_path="inputs/thermoplot/R134a.ini",
+#         zoom=True,
+#         speed=0.05,
+#         start_iteration=52250,
+#         stop_iteration=-1)
+    
+# resultsFolder = "Results/zhu_elbel/output_ZE_2a_global_rieper_contact_fix_heos_isentropic_choked_outlet"
+# render_profile_video(
+#     results_folder=resultsFolder,
+#     fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
+#     speed=0.05,
+#     start_iteration=52250,
+#     stop_iteration=-1,
+#     show_phases=True)
+# render_expansion_thermoplot_video(
+#     results_folder=resultsFolder,
+#     thermoplot_config_file_path="inputs/thermoplot/R134a.ini",
+#     zoom=True,
+#     speed=0.05,
+#     start_iteration=52250,
+#     stop_iteration=-1)
+
+resultsFolder = "Results/zhu_elbel/output_ZE_10a_global_rieper_contact_fix_heos_isentropic_choked_outlet"
+render_profile_video(
+    results_folder=resultsFolder,
+    fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
+    speed=0.05,
+    start_iteration=0,
+    stop_iteration=-1,
+    show_phases=True)
 render_expansion_thermoplot_video(
-    results_folder="Results/moby_dick/output_MD_20d_local",
-    thermoplot_config_file_path="inputs/thermoplot/water.ini",
+    results_folder=resultsFolder,
+    thermoplot_config_file_path="inputs/thermoplot/R134a.ini",
     zoom=True,
     speed=0.05,
     start_iteration=0,
-    stop_iteration=23000)
+    stop_iteration=-1)
+
 # render_profile_video("Results/moby_dick/output_MD_120a", ["Pressure"], speed=0.25)
 
 
@@ -686,8 +842,8 @@ fig = generate_expansion_thermoplot(
         # "Results/petruccelli/output_P3_0_percent_vel_rough",
         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-        # "Results/nakagawa/output_NA_6b",
-        # "Results/nakagawa/output_NA_7d",
+        # "Results/nakagawa/output_NA_6b_global_rieper_contact_fix_heos_isentropic_choked",
+        "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked",
         # "Results/nakagawa/output_NA_9b",
 
         # "Results/moby_dick/output_MD_20d_smooth",
@@ -696,11 +852,11 @@ fig = generate_expansion_thermoplot(
         # "Results/zhu_elbel/output_ZE_2a",
         # "Results/zhu_elbel/output_ZE_10a",
 
-        "Results/CM-10.2"
+        # "Results/CM-10.2"
     ],
     iterationIndexes=[
         # -1, -1,  # Smooth
-        0
+        -1
         # -1, -1, -1, -1, -1, -1, -1, -1,  # 5 percent
         # -1, -1, -1, -1, -1, -1, -1, -1,  # 0 percent velocity
         # -1, -1, -1, -1,  # 0 percent velocity + rough
@@ -746,7 +902,7 @@ fig = generate_expansion_thermoplot(
         # "NA_7d",
         # "NA_9b",
 
-        "MD_20d_smooth",
+        # "MD_20d_smooth",
         # "MD_120a",
 
         # "ZE_2a",
