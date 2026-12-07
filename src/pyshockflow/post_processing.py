@@ -1175,53 +1175,16 @@ def render_profile_video(
         raise ValueError(f"fluid_state_var_names must hold one or more of {sorted(_PROFILE_LABELS)}, got {fluid_state_var_names}")
     if show_phases and show_unconverged_nodes:
         raise ValueError("show_phases and show_unconverged_nodes both colour the nodes; choose one.")
-    if speed <= 0:
-        raise ValueError("speed must be a positive number")
 
-    folder = Path(results_folder)
-    if (folder / "Results.pik").is_file():
-        history = next(iter(collect_results_by_folder([results_folder]).values()))
-        available = np.asarray(history["iterIdxHistory"])
-    else:
-        history = None
-        available = np.array(sorted(int(f.stem.split("_")[1]) for f in folder.glob("step_*.pik")))
-    first = available[0] if start_iteration is None else start_iteration
-    last = available[-1] if stop_iteration is None else stop_iteration
-    for name, value in (("start_iteration", first), ("stop_iteration", last)):
-        if value not in available:
-            raise ValueError(
-                f"\n{results_folder}: {name}={value} is not a stored iteration.\n"
-                f"Available iteration indexes ({available.size} total):\n"
-                f"{np.array2string(available, threshold=sys.maxsize)}\n"
-            )
-    if first > last:
-        raise ValueError(f"start_iteration ({first}) is after stop_iteration ({last}).")
-
-    if history is None:
-        history = Driver.assembleResultHistory(folder, verbose=False, iterIdxRange=(first, last))
-    else:
-        keep = (available >= first) & (available <= last)
-        history["iterIdxHistory"] = available[keep]
-        history["timeHistory"] = np.asarray(history["timeHistory"])[keep]
-        history["fluidStateHistory"] = {
-            name: np.asarray(values)[:, keep] for name, values in history["fluidStateHistory"].items()
-        }
-    iters = np.asarray(history["iterIdxHistory"])
-    times = np.asarray(history["timeHistory"])
+    history, kept, frames, first, last = _video_history(results_folder, speed, start_iteration, stop_iteration)
+    iters = np.asarray(history["iterIdxHistory"])[kept]
+    times = np.asarray(history["timeHistory"])[kept]
     config = history["config"]
     nodes = _node_slice(show_ghost_nodes)
     x = np.asarray(history["meshData"]["xMeshNodes"])[nodes]
 
     # The convergence test compares successive stored steps, so it needs all of them.
     masks = _unconverged_masks(history, config, show_ghost_nodes) if show_unconverged_nodes else None
-
-    # Frame selection:
-    #   speed >= 1  → keep every int(speed)-th stored step
-    #   speed <  1  → keep every stored step and repeat it so the clip is longer
-    # Only the kept steps are evaluated, which matters for the properties from the fluid model.
-    kept = np.arange(0, iters.size, int(round(speed)) if speed >= 1 else 1)
-    frames = np.repeat(np.arange(kept.size), max(1, int(round(1.0 / speed))) if speed < 1 else 1)
-    iters, times = iters[kept], times[kept]
     if masks is not None:
         masks = masks[:, kept]
 
@@ -1305,9 +1268,124 @@ def render_profile_video(
                 pts.set_color(phaseColors[phases[:, k]])
         title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
 
+    fileName = f"{Path(results_folder).name}__{'_'.join(fluid_state_var_names)}__video_{first}_{last}"
+    return _write_video(fig, update, frames, dpi, fps, results_folder, history, fileName, figures_folder)
+
+
+def render_expansion_thermoplot_video(
+    results_folder: str,
+    thermoplot_config_file_path: str,
+    zoom: bool = True,
+    speed: float = 1.0,
+    fps: int = 60,
+    show_ghost_nodes: bool = False,
+    start_iteration: int | None = None,
+    stop_iteration: int | None = None,
+    figures_folder: str | Path = "Figures",
+) -> str:
+    """Render a video of the expansion path in the T-s diagram of Thermoplot during the time
+    marching, and return its path. It is saved like the profile video, as
+    <results folder>__expansion_path__video_<first>_<last>; ``speed``, ``fps``,
+    ``start_iteration`` and ``stop_iteration`` work as in render_profile_video.
+
+    With ``zoom=True`` the diagram spans the expansion paths of all frames, with a margin of
+    10 % of their span on every side, so that the expansion is centred. With ``zoom=False``
+    the ranges of the Thermoplot config file are used. The ranges are the same in every
+    frame, so that the isolines are computed only once (and cached by Thermoplot).
+    """
+    history, kept, frames, first, last = _video_history(results_folder, speed, start_iteration, stop_iteration)
+    config = history["config"]
+    settings = ConfigThermoplot(config_file=thermoplot_config_file_path)
+    settings.get_thermoplot_settings()
+    if settings.diagram_type != "TS" or settings.thermoplot_settings["fluid_name"].lower() != config.fluidName().lower():
+        raise ValueError(f"{thermoplot_config_file_path} must be a TS diagram of {config.fluidName()}.")
+    iters = np.asarray(history["iterIdxHistory"])[kept]
+    times = np.asarray(history["timeHistory"])[kept]
+
+    fh = history["fluidStateHistory"]
+    nodes = _node_slice(show_ghost_nodes)
+    p, rho = (np.asarray(fh[n])[nodes][:, kept] for n in ("Pressure", "Density"))
+    with contextlib.redirect_stdout(io.StringIO()):
+        fm = Driver(config=config).fluidModel
+    with np.errstate(invalid="ignore", divide="ignore"):
+        s = np.asarray(fm.computeEntropy_p_rho(p.ravel(), rho.ravel()), dtype=float).reshape(p.shape)
+        T = np.asarray(fm.computeTemperature_p_rho(p.ravel(), rho.ravel()), dtype=float).reshape(p.shape)
+
+    overwriteSettings = None
+    if zoom:
+        finite = np.isfinite(s) & np.isfinite(T)
+        overwriteSettings = {}
+        for key, values in (("S_range", s[finite]), ("T_range", T[finite])):
+            lo, hi = float(values.min()), float(values.max())
+            pad = 0.1 * (hi - lo) if hi > lo else 0.01 * abs(lo)
+            overwriteSettings[key] = [lo - pad, hi + pad]
+    fig = thermoplot_cached(thermoplot_config_file_path, thermoplot_overwrite_settings=overwriteSettings)
+    ax = fig.get_axes()[0]
+    path, = ax.plot(s[:, 0], T[:, 0], color=LINE_COLORS[0], marker="o", markersize=2, zorder=10)
+    # Only the text that changes every frame would need a new LaTeX run per frame, so it is
+    # set without LaTeX; matplotlib compiles the fixed labels of the diagram once and caches them.
+    title = ax.text(0.02, 0.98, "", transform=ax.transAxes, va="top", usetex=False, zorder=11,
+                    bbox=dict(facecolor="white", edgecolor="0.5"))
+
+    def update(k: int):
+        path.set_data(s[:, k], T[:, k])
+        title.set_text(f"iteration {iters[k]}, time {times[k]:.6g} s")
+
+    fileName = f"{Path(results_folder).name}__expansion_path__video_{first}_{last}"
+    return _write_video(fig, update, frames, fig.dpi, fps, results_folder, history, fileName, figures_folder)
+
+
+def _video_history(results_folder: str, speed: float, start_iteration: int | None, stop_iteration: int | None):
+    """Return (history, kept, frames, first, last) for a video: the history of the stored steps
+    from start_iteration to stop_iteration, both included (by default the first and the last
+    stored step); the indexes of the steps that appear in the video (kept); and for every video
+    frame the index of its step in kept (frames). For an unfinished run only the step files in
+    the range are read."""
+    if speed <= 0:
+        raise ValueError("speed must be a positive number")
+    folder = Path(results_folder)
+    if (folder / "Results.pik").is_file():
+        history = next(iter(collect_results_by_folder([results_folder]).values()))
+        available = np.asarray(history["iterIdxHistory"])
+    else:
+        history = None
+        available = np.array(sorted(int(f.stem.split("_")[1]) for f in folder.glob("step_*.pik")))
+    first = available[0] if start_iteration is None else start_iteration
+    last = available[-1] if stop_iteration is None else stop_iteration
+    for name, value in (("start_iteration", first), ("stop_iteration", last)):
+        if value not in available:
+            raise ValueError(
+                f"\n{results_folder}: {name}={value} is not a stored iteration.\n"
+                f"Available iteration indexes ({available.size} total):\n"
+                f"{np.array2string(available, threshold=sys.maxsize)}\n"
+            )
+    if first > last:
+        raise ValueError(f"start_iteration ({first}) is after stop_iteration ({last}).")
+
+    if history is None:
+        history = Driver.assembleResultHistory(folder, verbose=False, iterIdxRange=(first, last))
+    else:
+        keep = (available >= first) & (available <= last)
+        history["iterIdxHistory"] = available[keep]
+        history["timeHistory"] = np.asarray(history["timeHistory"])[keep]
+        history["fluidStateHistory"] = {
+            name: np.asarray(values)[:, keep] for name, values in history["fluidStateHistory"].items()
+        }
+
+    # Frame selection:
+    #   speed >= 1  → keep every int(speed)-th stored step
+    #   speed <  1  → keep every stored step and repeat it so the clip is longer
+    # Only the kept steps are evaluated, which matters for the properties from the fluid model.
+    kept = np.arange(0, len(history["iterIdxHistory"]), int(round(speed)) if speed >= 1 else 1)
+    frames = np.repeat(np.arange(kept.size), max(1, int(round(1.0 / speed))) if speed < 1 else 1)
+    return history, kept, frames, first, last
+
+
+def _write_video(fig, update, frames, dpi, fps, results_folder, history, fileName, figures_folder) -> str:
+    """Write the frames, drawn by update(k), to <figures_folder>/<case path>/<fileName>.mp4
+    (or .gif without FFmpeg), close the figure and return the path of the video."""
     outputFolder = _figure_output_folder(Path(figures_folder), [_case_path(results_folder, history)])
     outputFolder.mkdir(parents=True, exist_ok=True)
-    fileName = f"{folder.name}__{'_'.join(fluid_state_var_names)}__video_{first}_{last}"
     writer, output_path = _make_video_writer(outputFolder / fileName, fps)
     with writer.saving(fig, output_path, dpi):
         for k in frames:
@@ -1315,7 +1393,6 @@ def render_profile_video(
             writer.grab_frame()
     plt.close(fig)
     print(f"Saved video: {output_path}")
-
     return output_path
 
 

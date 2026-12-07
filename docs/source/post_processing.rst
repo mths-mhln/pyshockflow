@@ -47,6 +47,8 @@ All functions take a list of results folders, so that several simulations can be
      - expansion paths in a T-s diagram, drawn with Thermoplot
    * - ``render_profile_video``
      - video of the evolution of a profile during the time marching, optionally with the unconverged nodes highlighted
+   * - ``render_expansion_thermoplot_video``
+     - video of the expansion path in the T-s diagram during the time marching, zoomed in on the path or with the ranges of the Thermoplot configuration file
    * - ``show_figures``
      - shows all open figures like ``plt.show()``, with the windows tiled on the screen: up to four on the right two thirds, more centred on the whole screen
 
@@ -131,6 +133,8 @@ Videos
 ------
 
 ``render_profile_video`` writes a video of the profiles of one or more variables, as an MP4 file if FFmpeg is available and as a GIF file otherwise. Every variable gets its own panel, and all panels show the same iteration in every frame: up to three are stacked with a shared x-axis, more fill two columns. The video goes to the folder of the profile figures of the case, named after the results folder, the variables and the iteration range, e.g. ``Figures/lettieri/L1_smooth/output_L1_smooth__Pressure_Mach__video_0_1617.mp4``. Since every saved step becomes a frame, ``WRITE_INTERVAL`` determines the resolution in time. Besides the stored variables, the video can show ``Temperature``, ``Entropy``, ``Mach``, ``Quality`` and ``LiquidMassFraction`` (one minus the vapour quality), which are derived with the fluid model, only for the saved steps that appear in the video. With ``show_unconverged_nodes=True``, the nodes that do not yet meet the convergence tolerance are highlighted, which helps to find the region that delays the convergence. With ``show_phases=True``, the nodes are instead coloured by their phase, from the vapour quality: liquid blue, two-phase mixture purple and vapour red, which shows where the saturation line is crossed. ``start_iteration`` and ``stop_iteration`` limit the video to the stored iterations between them, both included. Each must be a stored iteration; otherwise the error lists all stored iterations. For an unfinished run, only the step files in this range are read.
+
+``render_expansion_thermoplot_video`` makes such a video of the expansion path in the T-s diagram, saved as ``<results folder>__expansion_path__video_<first>_<last>``. With ``zoom=True``, the diagram spans the expansion paths of all frames with a margin of 10 %, so that the expansion is centred; with ``zoom=False``, the ranges of the Thermoplot configuration file are used. The ranges are the same in every frame, so that the isolines are computed only once. If the configuration file sets ``latex_formatting``, LaTeX compiles the fixed labels of the diagram only once, while the iteration shown in every frame is written without LaTeX.
 
 .. code-block:: python
 
