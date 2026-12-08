@@ -591,23 +591,23 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #           f'variation along nozzle = {np.ptp(mdot)/abs(np.median(mdot)):.1e}')
 
 
-# # change between successive meshes of the mesh sequencing, in all three norms and per variable,
-# # and the residuals of the mass, momentum and energy equation over all meshes.
-# beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
-# generate_mesh_sequencing_convergence_fig(
-#     resultsFolders=beranaFolders,
-#     simulationLegendLabels=["B1", "B2", "B3"],
-#     methods=("l1_norm", "l2_norm", "vertical"),
-#     legendLocation="lower left",
-# )
-# generate_mesh_sequencing_convergence_fig(
-#     resultsFolders=beranaFolders,
-#     simulationLegendLabels=["B1", "B2", "B3"],
-#     perVariable=True,
-#     legendLocation="lower left",
-# )
-# generate_residual_history_figs(resultsFolders=beranaFolders)
-# show_figures()
+# change between successive meshes of the mesh sequencing, in all three norms and per variable,
+# and the residuals of the mass, momentum and energy equation over all meshes.
+beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
+generate_mesh_sequencing_convergence_fig(
+    resultsFolders=beranaFolders,
+    simulationLegendLabels=["B1", "B2", "B3"],
+    methods=("l1_norm", "l2_norm", "vertical"),
+    legendLocation="lower left",
+)
+generate_mesh_sequencing_convergence_fig(
+    resultsFolders=beranaFolders,
+    simulationLegendLabels=["B1", "B2", "B3"],
+    perVariable=True,
+    legendLocation="lower left",
+)
+generate_residual_history_figs(resultsFolders=beranaFolders)
+show_figures()
 
 
 # pressureAnimation = generate_fluid_state_var_profile_animation_plotly(
@@ -693,21 +693,21 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     start_iteration=52250,
 #     stop_iteration=-1)
 
-resultsFolder = "Results/zhu_elbel/output_ZE_10a_global_rieper_contact_fix_heos_isentropic_choked_outlet"
-render_profile_video(
-    results_folder=resultsFolder,
-    fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
-    speed=0.05,
-    start_iteration=0,
-    stop_iteration=-1,
-    show_phases=True)
-render_expansion_thermoplot_video(
-    results_folder=resultsFolder,
-    thermoplot_config_file_path="inputs/thermoplot/R134a.ini",
-    zoom=True,
-    speed=0.05,
-    start_iteration=0,
-    stop_iteration=-1)
+# resultsFolder = "Results/zhu_elbel/output_ZE_10a_global_rieper_contact_fix_heos_isentropic_choked_outlet"
+# render_profile_video(
+#     results_folder=resultsFolder,
+#     fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
+#     speed=0.05,
+#     start_iteration=0,
+#     stop_iteration=-1,
+#     show_phases=True)
+# render_expansion_thermoplot_video(
+#     results_folder=resultsFolder,
+#     thermoplot_config_file_path="inputs/thermoplot/R134a.ini",
+#     zoom=True,
+#     speed=0.05,
+#     start_iteration=0,
+#     stop_iteration=-1)
 
 # render_profile_video("Results/moby_dick/output_MD_120a", ["Pressure"], speed=0.25)
 
