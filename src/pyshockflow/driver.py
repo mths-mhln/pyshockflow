@@ -1489,8 +1489,9 @@ class Driver:
                 conservativeState, fluidState, residuals, fluidModel
             )
 
-            # Save the residual norm of each conservation equation, then print progress.
-            residualNorms = np.linalg.norm(residuals, axis=0) / residuals.shape[0]
+            # Save the residual norm of each conservation equation, then print progress: the
+            # RMS over the interior nodes of the rate of change dU/dt (the increment / dt).
+            residualNorms = np.sqrt(np.mean((residuals / np.reshape(dt, (-1, 1))) ** 2, axis=0))
             with open(resultsSubdirPath / "residuals.csv", "a") as file:
                 file.write(f"{iterationIndex},{residualNorms[0]:.10e},{residualNorms[1]:.10e},{residualNorms[2]:.10e}\n")
             if printResiduals:
@@ -1782,8 +1783,8 @@ class Driver:
         6) sequencingSnapshots: the last saved state on every mesh, coarsest mesh first.
         7) residualHistory: the iteration index ("iterIdx") and the residual norm of the mass,
            momentum and energy equation ("Mass", "Momentum", "Energy") of every iteration,
-           read from residuals.csv. The norm is the 2-norm over the interior nodes divided
-           by their number, the quantity the console prints the logarithm of.
+           read from residuals.csv. The norm is the RMS over the interior nodes of the rate
+           of change dU/dt, the quantity the console prints the logarithm of.
 
         The resulting file is named Results.pik
 
@@ -2802,8 +2803,8 @@ def _printInfoResiduals(iterationIndex, time, timeMax, residualNorms):
         Physical time at the end of this iteration.
     timeMax : float
     residualNorms : np.ndarray, shape (3,)
-        2-norm of the residual of the mass, momentum and energy equation over the
-        interior nodes, divided by their number.
+        RMS over the interior nodes of the rate of change dU/dt of the mass, momentum
+        and energy equation.
     """
     res = np.full(3, -np.inf)
     np.log10(residualNorms, out=res, where=residualNorms > 0)

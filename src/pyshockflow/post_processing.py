@@ -1770,19 +1770,17 @@ def generate_residual_history_figs(
     """Plot for every results folder the residuals of the mass, momentum and energy
     equation against the iteration, on one logarithmic axis.
 
-    The residual of an equation is the change of its conservative variable in one time
-    step, and its norm is the 2-norm over the interior nodes divided by their number,
-    the quantity of which the console prints the logarithm. The three conservative
+    The residual of an equation is the rate of change dU/dt of its conservative variable,
+    and its norm is the RMS over the interior nodes, the quantity of which the console
+    prints the logarithm. Neither depends on the time step or the number of nodes, so
+    the levels reached on different meshes can be compared. The three conservative
     variables differ in unit and size (kg/m^3, kg/(m^2 s) and J/m^3), so that their
     residuals differ by orders of magnitude. With scaled=True, each residual is divided
     by its largest value in the first five iterations, so that all three start near one
     and their decrease can be compared in orders of magnitude.
 
     For a mesh-sequencing run, a dotted vertical line marks every refinement, labelled
-    with the number of nodes of the new mesh. The residual of a given imbalance falls
-    by a factor of about 2.8 with every refinement, since the time step halves and the
-    norm is divided by twice as many nodes, so the levels reached on different meshes
-    cannot be compared directly.
+    with the number of nodes of the new mesh.
 
     Parameters
     ----------
