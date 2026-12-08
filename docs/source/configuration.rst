@@ -24,7 +24,7 @@ Every input belongs to one of four classes: required (R), optional with the list
    * - ``EXPANSION_DEVICE_TYPE``
      - R
      - ``nozzle``, ``shocktube``
-     - steady nozzle flow with early stopping, or transient shock tube
+     - steady nozzle flow, or transient shock tube
    * - ``DEVICE_TOPOLOGY``
      - R
      - ``planar``, ``axissymmetric``
@@ -76,7 +76,7 @@ Every input belongs to one of four classes: required (R), optional with the list
    * - ``MAX_TIME``
      - R
      - float > 0 [s]
-     - simulated time; for a nozzle only an upper bound, since the simulation stops once converged
+     - simulated time; with ``CONVERGENCE_CHECK_BOOL = True`` only an upper bound for a nozzle, since the simulation then stops once converged
    * - ``TIME_STEPPING_METHOD``
      - O
      - ``global`` (default), ``local``
@@ -190,14 +190,18 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
      - CR, CP
      - float > 0 [Pa s]
      - viscosity of an ideal gas, for the wall friction
+   * - ``CONVERGENCE_CHECK_BOOL``
+     - O
+     - ``True``, ``False``, default ``False``
+     - stop a nozzle simulation once the solution stops changing (see :doc:`running`); not allowed for a shock tube
    * - ``CONVERGENCE_TOLERANCE``
-     - O
-     - float > 0, default ``1e-5``
-     - tolerance on the maximum relative change between two iterations (nozzle only)
+     - CR, CP
+     - float > 0
+     - tolerance on the maximum relative change between two iterations, e.g. ``1e-5``
    * - ``CONVERGENCE_PATIENCE``
-     - O
-     - integer > 0, default ``20``
-     - number of consecutive iterations for which the tolerance must be met
+     - CR, CP
+     - integer > 0
+     - number of consecutive iterations for which the tolerance must be met, e.g. ``20``
 
 [BOUNDARY CONDITIONS]
 ---------------------
@@ -325,6 +329,9 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
    * - ``WALL_FRICTION_MODELLING_BOOL``
      - ``True``: roughness; for an ideal gas also the viscosity
      - ``False``: roughness and viscosity
+   * - ``CONVERGENCE_CHECK_BOOL``
+     - ``True``: tolerance and patience
+     - ``False`` or absent: tolerance and patience
    * - ``FLUID_MODEL_TYPE``
      - ``ideal``: gamma and gas constant; ``real``: library
      - ``ideal``: library and two-phase sound speed model; ``real``: gamma and gas constant
@@ -351,7 +358,7 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
      -
    * - Shock tube
      - left and right pressure and velocity; densities or temperatures
-     - densities and temperatures together; ``INITIALIZATION``
+     - densities and temperatures together; ``INITIALIZATION``; ``CONVERGENCE_CHECK_BOOL``
 
 .. _geometry-file:
 
@@ -418,8 +425,6 @@ The configuration below simulates the condensing CO2 expansion of case L1 of Let
    CFL_MAX = 0.5
    WALL_FRICTION_MODELLING_BOOL = True
    DEVICE_SURFACE_ROUGHNESS = 0.0
-   CONVERGENCE_TOLERANCE = 1e-5
-   CONVERGENCE_PATIENCE = 20
 
    [BOUNDARY CONDITIONS]
    BOUNDARY_CONDITION_LEFT = inlet

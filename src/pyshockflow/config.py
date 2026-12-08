@@ -320,6 +320,14 @@ class Config:
         if self.numericalScheme() in ["roe", "roe_arabi", "roe_vinokur"] and self.entropyFixActiveBool():
             check_required_sections({"NUMERICS": ["ENTROPY_FIX_COEFFICIENT"]})
 
+        # The convergence check of a nozzle is optional (CONVERGENCE_CHECK_BOOL, default
+        # False); its tolerance and patience are required if it is on, prohibited if not.
+        convergenceKeys = {"NUMERICS": ["CONVERGENCE_TOLERANCE", "CONVERGENCE_PATIENCE"]}
+        if self.convergenceCheckBool():
+            check_required_sections(convergenceKeys)
+        else:
+            check_prohibited_keys(convergenceKeys, "CONVERGENCE_CHECK_BOOL is False or absent")
+
         # check expansion device specific conditionally required inputs
         # =============================================================
         # for both nozzle and shocktube simulations, there are some conditionally required
@@ -463,7 +471,10 @@ class Config:
                 "INITIALIZATION is not 'uniform'"
             )
         if expansion_device_type == "shocktube":
-            check_prohibited_keys({"INITIAL CONDITIONS": ["INITIALIZATION"]}, "EXPANSION_DEVICE_TYPE is 'shocktube'")
+            check_prohibited_keys(
+                {"INITIAL CONDITIONS": ["INITIALIZATION"], "NUMERICS": ["CONVERGENCE_CHECK_BOOL"]},
+                "EXPANSION_DEVICE_TYPE is 'shocktube'"
+            )
 
         # if boundary conditions are within the set ((inlet, outlet), (outlet, inlet), 
         # (inlet, transparent), (transparent, inlet)), the specification of MASS_FLOW_DIRECTION is prohibited, 
@@ -631,11 +642,14 @@ class Config:
     def fluidViscosity(self) -> float:
         return self._get_float("NUMERICS", "FLUID_VISCOSITY", positive=True)
 
+    def convergenceCheckBool(self) -> bool:
+        return self._get_bool("NUMERICS", "CONVERGENCE_CHECK_BOOL", default=False)
+
     def convergenceTolerance(self) -> float:
-        return self._get_float("NUMERICS", "CONVERGENCE_TOLERANCE", positive=True, default=1e-5)
+        return self._get_float("NUMERICS", "CONVERGENCE_TOLERANCE", positive=True)
 
     def convergencePatience(self) -> int:
-        return self._get_int("NUMERICS", "CONVERGENCE_PATIENCE", positive=True, default=20)
+        return self._get_int("NUMERICS", "CONVERGENCE_PATIENCE", positive=True)
 
 
 

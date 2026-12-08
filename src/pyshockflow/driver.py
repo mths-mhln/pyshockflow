@@ -11,6 +11,7 @@ import re
 import pickle
 import sys
 import shutil
+import signal
 from time import time as wallTime
 from functools import lru_cache
 
@@ -1390,16 +1391,27 @@ class Driver:
             )
 
         # Copy of the previous step's state and the number of consecutive converged
-        # iterations, for the convergence check of a nozzle.
+        # iterations, for the optional convergence check of a nozzle.
+        convergenceCheck    = expansionDeviceType == "nozzle" and config.convergenceCheckBool()
         convergenceVars     = ("Density", "Velocity", "Pressure", "staticInternalEnergy")
         fluidStateOld       = {var: fluidState[var].copy() for var in convergenceVars}
         convergedIterations = 0
         convergedSimulation = False
 
+        # Ctrl+C stops the run after the current iteration; the final state is then saved
+        # and the results assembled as at MAX_TIME. A second Ctrl+C aborts at once.
+        stopRequested  = []
+        defaultHandler = signal.getsignal(signal.SIGINT)
+        def requestStop(signum, frame):
+            print("\nStop requested (Ctrl+C): the run ends after this iteration. Press Ctrl+C again to abort.")
+            stopRequested.append(True)
+            signal.signal(signal.SIGINT, defaultHandler)
+        signal.signal(signal.SIGINT, requestStop)
+
         # -----------------------------------------
         # Iterative solution of governing equations
         # -----------------------------------------
-        while time < timeMax:
+        while time < timeMax and not stopRequested:
             iterationIndex += 1
             # compute more fluid states that are re-used throughout a single iteration
             # the two-phase mask is computed once per iteration and reused by the sound
@@ -1451,17 +1463,19 @@ class Driver:
                     config, deviceGeometryData, meshData, fluidState, resultsSubdirPath, iterationIndex, newTime
                 )
                 # exit the simulation
+                signal.signal(signal.SIGINT, defaultHandler)
                 sys.exit("Simulation diverged. Check the output files for the last step for diagnostics.")
 
             # Re-impose boundary conditions on the halo nodes.
             fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)
 
-            # Convergence check of a nozzle: once the maximum relative change of every
-            # fluid state variable stays below convergenceTolerance for convergencePatience
-            # consecutive iterations, jump straight to timeMax to finalise the run. The
-            # change per iteration falls with the time step, so that the check is less
-            # strict on finer meshes and can pass before the steady state is reached.
-            if expansionDeviceType == "nozzle":
+            # Optional convergence check of a nozzle: once the maximum relative change of
+            # every fluid state variable stays below convergenceTolerance for
+            # convergencePatience consecutive iterations, jump straight to timeMax to
+            # finalise the run. The change per iteration falls with the time step, so that
+            # the check is less strict on finer meshes and can pass before the steady
+            # state is reached.
+            if convergenceCheck:
                 converged = all(
                     np.max(np.abs(fluidState[var] - fluidStateOld[var]))
                     / (np.max(np.abs(fluidStateOld[var])) + 1e-300) < config.convergenceTolerance()
@@ -1482,8 +1496,12 @@ class Driver:
             # Advance physical time.
             time          = newTime
 
-        # A nozzle simulation that reached the time limit without converging gets a warning.
-        if not convergedSimulation and expansionDeviceType == "nozzle":
+        signal.signal(signal.SIGINT, defaultHandler)
+        if stopRequested:
+            print(f"The simulation was stopped by hand at iteration {iterationIndex}, t = {time:.6e} s.")
+        # A nozzle simulation with the convergence check that reached the time limit
+        # without converging gets a warning.
+        elif convergenceCheck and not convergedSimulation:
             print("=" * 80)
             print("Warning: The simulation ended due to reaching the maximum time limit without convergence.")
             print("Consider increasing the maximum simulation time in the configuration file.")

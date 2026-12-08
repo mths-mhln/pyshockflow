@@ -82,7 +82,7 @@ Numerical fluxes
      - averaged pressure derivatives that satisfy the Roe property, after Vinokur and Montagné [Vinokur1990]_
      - ideal gas and real fluid, including the HEM
 
-The Roe-Arabi scheme was used for the two-phase cases of the thesis, since the derivatives of the equilibrium equation of state are discontinuous at the saturation line. The Roe-type schemes optionally apply the entropy fix of Harten and Hyman [Harten1983]_, which prevents non-physical expansion shocks at a sonic throat. Second-order accuracy in space is obtained with MUSCL reconstruction of the primitive variables, which is not yet robust for all two-phase cases.
+The Roe-Arabi scheme was used for the two-phase cases of the thesis, since the derivatives of the equilibrium equation of state are discontinuous at the saturation line. The Roe-type schemes optionally apply the entropy fix of Harten and Hyman [Harten1983]_, which prevents non-physical expansion shocks at a sonic throat. It is applied to all three eigenvalues; a variant limited to the acoustic waves is described in :doc:`appendix_automatic_termination`. Second-order accuracy in space is obtained with MUSCL reconstruction of the primitive variables, which is not yet robust for all two-phase cases.
 
 .. _initialization:
 
@@ -157,7 +157,7 @@ with :math:`D = 2y` and :math:`\varepsilon` the wall roughness. In the two-phase
 Convergence
 -----------
 
-A nozzle simulation counts an iteration as converged if
+With ``CONVERGENCE_CHECK_BOOL = True``, a nozzle simulation counts an iteration as converged if
 
 .. math::
 

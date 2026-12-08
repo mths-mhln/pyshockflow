@@ -28,7 +28,7 @@ The table below summarizes what can be selected in the configuration file.
    * - Feature
      - Options
    * - Device
-     - nozzle (steady state, early stopping) or shock tube (transient)
+     - nozzle (steady state, optional early stopping) or shock tube (transient)
    * - Topology
      - planar (unit depth) or axisymmetric
    * - Fluid model
@@ -50,7 +50,7 @@ The table below summarizes what can be selected in the configuration file.
    * - Reconstruction
      - first order, or MUSCL with the van Albada, van Leer, minmod or superbee limiter
    * - Time stepping
-     - global or local; early stopping with a tolerance and a patience
+     - global or local; optional early stopping with a tolerance and a patience, or a stop by hand with Ctrl+C
    * - Output
      - restart files, results file, profiles, T-s expansion paths, error metrics against reference data, videos
 

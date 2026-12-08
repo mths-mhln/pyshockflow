@@ -1,3 +1,4 @@
+import sys
 from benchmarking_tools.timing import Timer
 t = Timer()
 t.start()
@@ -45,6 +46,11 @@ configFile = "inputs/config_files/berana/B1.ini"
 # driver = Driver(config=config)
 # driver.solve()
  
+# a config file on the command line takes precedence, e.g.
+# python main.py inputs/config_files/lettieri/L1_smooth.ini > terminal_outputs/lettieri/L1_smooth.txt 2>&1 &
+if len(sys.argv) > 1:
+    configFile = sys.argv[1]
+
 config = Config(configFilePath = configFile)
 # driver = Driver(config = config, restartFilePath = "Results/lettieri/output_L5_friction/step_002000.pik")
 driver = Driver(config = config)

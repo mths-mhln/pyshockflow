@@ -27,7 +27,7 @@ Creating the ``Config`` object reads the configuration file and performs the inp
 The solver
 ----------
 
-:numref:`fig-solver-loop` shows the operations of one iteration in the order of the implementation. Every iteration computes the speed of sound and the time step, the numerical fluxes and the source terms, and updates the conservative variables. The new state is checked for non-numerical values, after which the boundary conditions fill the halo nodes. For a nozzle, the solver then checks whether the solution has converged. A shock tube skips this check and runs until ``MAX_TIME``.
+:numref:`fig-solver-loop` shows the operations of one iteration in the order of the implementation. Every iteration computes the speed of sound and the time step, the numerical fluxes and the source terms, and updates the conservative variables. The new state is checked for non-numerical values, after which the boundary conditions fill the halo nodes. For a nozzle with ``CONVERGENCE_CHECK_BOOL = True``, the solver then checks whether the solution has converged. Without it, and for a shock tube, the solver runs until ``MAX_TIME``.
 
 .. _fig-solver-loop:
 
@@ -35,9 +35,11 @@ The solver
    :width: 75%
    :alt: Flowchart of the solver
 
-   Solution procedure of the iterative solver. The convergence check applies to nozzle simulations only.
+   Solution procedure of the iterative solver. The convergence check applies only to nozzle simulations with ``CONVERGENCE_CHECK_BOOL = True``.
 
-A nozzle simulation stops once the maximum relative change of the density, velocity, pressure and internal energy between two iterations stays below ``CONVERGENCE_TOLERANCE`` for ``CONVERGENCE_PATIENCE`` consecutive iterations. ``MAX_TIME`` is then only an upper bound: if it is reached first, the tool stops with a warning that the solution has not converged. A stop does not guarantee a steady state (see :doc:`model`), so the residuals should be inspected as well.
+By default, a simulation runs until ``MAX_TIME``, or until it is stopped by hand with Ctrl+C in the terminal. The run then ends after the current iteration, and its last state is saved and the results are assembled as at ``MAX_TIME``. A second Ctrl+C aborts at once, without the assembly; the step files written so far can still be post-processed. Whether the solution has reached a steady state is judged afterwards from the residuals and the convergence of the mass flow rate and the pressure (``generate_residual_history_figs`` and ``generate_convergence_history_figs``, see :doc:`post_processing`).
+
+With ``CONVERGENCE_CHECK_BOOL = True``, a nozzle simulation also stops once the maximum relative change of the density, velocity, pressure and internal energy between two iterations stays below ``CONVERGENCE_TOLERANCE`` for ``CONVERGENCE_PATIENCE`` consecutive iterations. ``MAX_TIME`` is then only an upper bound: if it is reached first, the tool stops with a warning that the solution has not converged. A stop does not guarantee a steady state (see :doc:`model`), so the residuals should be inspected as well.
 
 Console output and results
 --------------------------
