@@ -1452,7 +1452,7 @@ class Driver:
 
         # Keep a copy of the previous step's fluid state variables for the convergence check.
         fluidStateOld   = copy.deepcopy(fluidState)
-        convergenceHist = []
+        convergedIterations = 0
         convergedSimulation = False
 
         # -----------------------------------------
@@ -1476,6 +1476,9 @@ class Driver:
             dt      = np.minimum(dt, timeMax - time)
             timeStep = np.min(dt)
             newTime = time + timeStep
+            # Iterations per acoustic transit of the nozzle, sum(dx / (c dt)) over the interior
+            # nodes, which grows with the number of nodes; used by the convergence check.
+            iterationsPerTransit = np.sum(meshData["meshNodeSpacing"][1:-1] / (fluidState["soundSpeed"][1:-1] * dt))
             # Compute residuals (finite-volume right-hand side).
             residuals = computeResiduals(
                 config, meshData, fluidState, 
@@ -1516,32 +1519,21 @@ class Driver:
             fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)            
 
             # ------------------------------------------------------------------
-            # Convergence check: if all fluid state variables have changed by less
-            # than convergenceTolerance (relative) for 20 consecutive iterations,
-            # jump straight to timeMax to finalise the run.
+            # Convergence check: the maximum relative change per iteration of the
+            # fluid state, times the iterations per acoustic transit, is the change
+            # the solution would still make in one transit at its current rate. It
+            # does not depend on the number of nodes, unlike the change per
+            # iteration. Once it stays below convergenceTolerance for
+            # convergencePatience transits, jump straight to timeMax (or refine).
             # ------------------------------------------------------------------
             if expansionDeviceType == "nozzle":
-                # if inletBC, percentage of meshondes next to inletBC to ignore for convergence check
-                percentageInletBC = 0
-                nInletBCNodes = int(percentageInletBC / 100 * meshData["numMeshNodes"])
-                if config.boundaryConditions()[0] == "inlet":
-                    sliceToCheck = slice(nInletBCNodes, None)
-                elif config.boundaryConditions()[1] == "inlet":
-                    sliceToCheck = slice(None, -nInletBCNodes)
-                else:
-                    sliceToCheck = slice(None)  # check all nodes if no inlet BC is present
-
-                # early stopping upon convergence of the fluid state for nozzle geometries. 
-                converged = all(
-                    np.max(
-                        np.abs(fluidState[var][sliceToCheck] - fluidStateOld[var][sliceToCheck])
-                        / (np.max(np.abs(fluidStateOld[var][sliceToCheck])) + 1e-300)
-                    ) < config.convergenceTolerance()
-                    for var in ("Density", "Velocity", "Pressure", 'staticInternalEnergy')
+                changePerTransit = iterationsPerTransit * max(
+                    np.max(np.abs(fluidState[var] - fluidStateOld[var]))
+                    / (np.max(np.abs(fluidStateOld[var])) + 1e-300)
+                    for var in ("Density", "Velocity", "Pressure", "staticInternalEnergy")
                 )
-                
-                convergenceHist = convergenceHist + [True] if converged else []
-                if len(convergenceHist) >= config.convergencePatience():
+                convergedIterations = convergedIterations + 1 if changePerTransit < config.convergenceTolerance() else 0
+                if convergedIterations >= config.convergencePatience() * iterationsPerTransit:
                     if not config.meshSequencingBool():
                         newTime = timeMax
                         convergedSimulation = True
@@ -1581,7 +1573,7 @@ class Driver:
                             )
                             fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)
                             conservativeState = self._conservativesFromFluidState(fluidState, fluidModel)
-                            convergenceHist = []
+                            convergedIterations = 0
                             print(f"Mesh sequencing: refining mesh to {meshData['numMeshNodes']} nodes, restarting from interpolated state")
 
             # Periodic file output.

@@ -37,7 +37,7 @@ The solver
 
    Solution procedure of the iterative solver. The convergence check and the mesh sequencing apply to nozzle simulations only.
 
-A nozzle simulation stops once the maximum relative change of the density, velocity, pressure and internal energy between two iterations stays below ``CONVERGENCE_TOLERANCE`` for ``CONVERGENCE_PATIENCE`` consecutive iterations. ``MAX_TIME`` is then only an upper bound: if it is reached first, the tool stops with a warning that the solution has not converged. With mesh sequencing, the number of nodes is doubled after every converged solution, until the solutions on two successive meshes differ by less than ``RELATIVE_MESH_SEQUENCING_TOLERANCE``.
+A nozzle simulation stops once the maximum relative change of the density, velocity, pressure and internal energy in one acoustic transit of the nozzle, at the current rate of change, stays below ``CONVERGENCE_TOLERANCE`` for ``CONVERGENCE_PATIENCE`` consecutive transits. ``MAX_TIME`` is then only an upper bound: if it is reached first, the tool stops with a warning that the solution has not converged. With mesh sequencing, the number of nodes is doubled after every converged solution, until the solutions on two successive meshes differ by less than ``RELATIVE_MESH_SEQUENCING_TOLERANCE``.
 
 Console output and results
 --------------------------

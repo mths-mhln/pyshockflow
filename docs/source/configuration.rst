@@ -204,12 +204,12 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
      - viscosity of an ideal gas, for the wall friction
    * - ``CONVERGENCE_TOLERANCE``
      - O
-     - float > 0, default ``1e-5``
-     - tolerance on the maximum relative change between two iterations (nozzle only)
+     - float > 0, default ``1e-4``
+     - tolerance on the maximum relative change in one acoustic transit of the nozzle, at the current rate (nozzle only)
    * - ``CONVERGENCE_PATIENCE``
      - O
-     - integer > 0, default ``20``
-     - number of consecutive iterations for which the tolerance must be met
+     - integer > 0, default ``1``
+     - number of consecutive acoustic transits for which the tolerance must be met
 
 [BOUNDARY CONDITIONS]
 ---------------------
@@ -434,8 +434,8 @@ The configuration below simulates the condensing CO2 expansion of case L1 of Let
    CFL_MAX = 0.5
    WALL_FRICTION_MODELLING_BOOL = True
    DEVICE_SURFACE_ROUGHNESS = 0.0
-   CONVERGENCE_TOLERANCE = 1e-5
-   CONVERGENCE_PATIENCE = 20
+   CONVERGENCE_TOLERANCE = 1e-4
+   CONVERGENCE_PATIENCE = 1
 
    [BOUNDARY CONDITIONS]
    BOUNDARY_CONDITION_LEFT = inlet

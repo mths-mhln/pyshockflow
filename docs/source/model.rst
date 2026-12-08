@@ -161,9 +161,9 @@ A nozzle simulation counts an iteration as converged if
 
 .. math::
 
-   \max_i \frac{|q_i^{n+1} - q_i^{n}|}{\max_i |q_i^{n}|} < \epsilon_{\mathrm{tol}} \qquad \text{for } q \in \{\rho, u, p, e\},
+   n_{\mathrm{ac}} \max_i \frac{|q_i^{n+1} - q_i^{n}|}{\max_i |q_i^{n}|} < \epsilon_{\mathrm{tol}} \qquad \text{for } q \in \{\rho, u, p, e\}, \qquad n_{\mathrm{ac}} = \sum_i \frac{\Delta x_i}{c_i\,\Delta t_i},
 
-and stops once this holds for :math:`N_p` consecutive iterations (``CONVERGENCE_TOLERANCE`` and ``CONVERGENCE_PATIENCE``). The maximum norm does not let a large local change be averaged out over the domain, and the patience prevents a stop during a momentary stagnation of the transient.
+and stops once this holds for :math:`N_p\,n_{\mathrm{ac}}` consecutive iterations (``CONVERGENCE_TOLERANCE`` and ``CONVERGENCE_PATIENCE``). Here :math:`n_{\mathrm{ac}}` is the number of iterations in which an acoustic wave crosses the nozzle, so that the left-hand side is the change the solution would still make in one transit at its current rate. The change per iteration alone falls with the time step, so that a fixed tolerance on it would become looser with every refinement of the mesh. The maximum norm does not let a large local change be averaged out over the domain, and the patience, in transits, prevents a stop during a momentary stagnation of the transient.
 
 Converging a fine mesh from the initial field can take long, and most of this time is spent on the transient, which need not be resolved on the final mesh. With mesh sequencing, the simulation therefore starts on a coarse mesh, and the number of nodes of the entire mesh is doubled after every converged solution, the converged density, velocity and pressure are interpolated onto the new mesh, and the time marching restarts. Since the first converged solution has no coarser counterpart, the mesh is refined at least once. The refinement ends when the solutions on two successive meshes differ by less than ``RELATIVE_MESH_SEQUENCING_TOLERANCE``, so that the comparison of successive meshes doubles as a mesh convergence study. With ``TOLERANCE_CALCULATION_METHOD = l1_norm``, the difference is measured as
 
