@@ -24,7 +24,7 @@ Every input belongs to one of four classes: required (R), optional with the list
    * - ``EXPANSION_DEVICE_TYPE``
      - R
      - ``nozzle``, ``shocktube``
-     - steady nozzle flow with early stopping, or transient shock tube
+     - steady nozzle flow, or transient shock tube
    * - ``DEVICE_TOPOLOGY``
      - R
      - ``planar``, ``axissymmetric``
@@ -61,18 +61,6 @@ Every input belongs to one of four classes: required (R), optional with the list
      - CR, CP
      - integer > 0
      - number of nodes in the refinement zone
-   * - ``MESH_SEQUENCING_BOOL``
-     - R*
-     - ``True``, ``False``
-     - mesh sequencing: start on a coarse mesh and double the number of nodes after every converged solution (nozzle only)
-   * - ``RELATIVE_MESH_SEQUENCING_TOLERANCE``
-     - CR, CP
-     - float > 0
-     - tolerance on the change between two successive meshes
-   * - ``TOLERANCE_CALCULATION_METHOD``
-     - CR, CP
-     - ``l1_norm``, ``l2_norm``, ``vertical``
-     - measure of that change, relative to the same measure of the solution on the finer mesh: L1 norm, L2 norm or maximum of the difference; ``l1_norm`` is the standard choice for solutions with shocks
 
 [TIME]
 ------
@@ -88,7 +76,7 @@ Every input belongs to one of four classes: required (R), optional with the list
    * - ``MAX_TIME``
      - R
      - float > 0 [s]
-     - simulated time; for a nozzle only an upper bound, since the simulation stops once converged
+     - simulated time, after which the simulation stops
    * - ``TIME_STEPPING_METHOD``
      - O
      - ``global`` (default), ``local``
@@ -202,14 +190,6 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
      - CR, CP
      - float > 0 [Pa s]
      - viscosity of an ideal gas, for the wall friction
-   * - ``CONVERGENCE_TOLERANCE``
-     - O
-     - float > 0, default ``1e-5``
-     - tolerance on the maximum relative change between two iterations (nozzle only)
-   * - ``CONVERGENCE_PATIENCE``
-     - O
-     - integer > 0, default ``20``
-     - number of consecutive iterations for which the tolerance must be met
 
 [BOUNDARY CONDITIONS]
 ---------------------
@@ -328,9 +308,6 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
    * - ``MESH_REFINEMENT_BOOL``
      - ``True``: refinement limits and number of nodes
      - ``False``: refinement limits and number of nodes
-   * - ``MESH_SEQUENCING_BOOL``
-     - ``True``: mesh sequencing tolerance and method
-     - ``False``: mesh sequencing tolerance and method
    * - ``INTERCELL_FLUX_SCHEME``
      - Roe-type scheme: ``ENTROPY_FIX_ACTIVE_BOOL``; with the fix active also its coefficient
      - ``godunov``: both entropy-fix keys
@@ -417,7 +394,6 @@ The configuration below simulates the condensing CO2 expansion of case L1 of Let
    [MESH]
    NUM_MESH_NODES = 200
    MESH_REFINEMENT_BOOL = False
-   MESH_SEQUENCING_BOOL = False
 
    [TIME]
    MAX_TIME = 0.05
@@ -434,8 +410,6 @@ The configuration below simulates the condensing CO2 expansion of case L1 of Let
    CFL_MAX = 0.5
    WALL_FRICTION_MODELLING_BOOL = True
    DEVICE_SURFACE_ROUGHNESS = 0.0
-   CONVERGENCE_TOLERANCE = 1e-5
-   CONVERGENCE_PATIENCE = 20
 
    [BOUNDARY CONDITIONS]
    BOUNDARY_CONDITION_LEFT = inlet

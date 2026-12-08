@@ -10,7 +10,6 @@ import os
 import re
 import pickle
 import sys
-import copy
 import shutil
 from time import time as wallTime
 from functools import lru_cache
@@ -37,48 +36,6 @@ from pyshockflow.math_utils import (
     getFluidStateFromConservatives,
     computeAdvectionFluxFromConservatives
 )
-
-
-def relativeMeshChange(xNew, valuesNew, xOld, valuesOld, method):
-    """
-    Relative change of a fluid state variable between two successive meshes of the
-    mesh sequencing. The solution on the previous mesh is interpolated linearly onto
-    the interior nodes of the new mesh, and the difference e is measured relative to
-    the solution on the new mesh, in the same norm:
-
-        "l1_norm":   integral |e| dx         / integral |new| dx
-        "l2_norm":   sqrt(integral e^2 dx)   / sqrt(integral new^2 dx)
-        "vertical":  max |e|                 / max |new|
-
-    The integrals are evaluated with the trapezoidal rule, which weights every node
-    with the length of the nozzle it represents, the discrete norms of LeVeque (2002),
-    Finite Volume Methods for Hyperbolic Problems, eq. (8.3). Without these weights,
-    the norm would grow with the number of nodes. A shock that moves by a distance d
-    between two meshes changes the L1 norm by d times the jump, so that the L1 norm
-    goes to zero as the shock position converges, whereas the maximum stays of the
-    order of the jump on every mesh.
-
-    Arguments
-    ---------
-    xNew, valuesNew : np.ndarray
-        Node positions and values on the new (finer) mesh, halo nodes included.
-    xOld, valuesOld : np.ndarray
-        Node positions and values on the previous (coarser) mesh, halo nodes included.
-    method : str
-        "l1_norm", "l2_norm" or "vertical".
-
-    Returns
-    -------
-    float
-        The relative change.
-    """
-    x = xNew[1:-1]
-    new = valuesNew[1:-1]
-    difference = np.abs(new - np.interp(x, xOld, valuesOld))
-    if method == "vertical":
-        return np.max(difference) / (np.max(np.abs(new)) + 1e-300)
-    p = {"l1_norm": 1, "l2_norm": 2}[method]
-    return (np.trapezoid(difference**p, x) / (np.trapezoid(np.abs(new)**p, x) + 1e-300)) ** (1 / p)
 
 
 class Driver:
@@ -1425,35 +1382,12 @@ class Driver:
         # prepare output directory
         self.prepareOutputDirectory(config, resultsSubdirPath, restartFilePath, iterationIndex)
 
-        if config.meshSequencingBool():
-            sequencingVars = ("Density", "Velocity", "Pressure")
-            sequencingLevel = int(meshData.get("sequencingLevel", 0))
-            if restartFilePath is not None and "sequencingLevel" not in meshData and not config.meshRefinementBool():
-                baseNodes = config.numberOfMeshNodes()
-                refinedNodes = meshData["numMeshNodes"] - 2
-                levelEstimate = refinedNodes / baseNodes
-                if levelEstimate >= 1 and np.isclose(levelEstimate, 2 ** round(np.log2(levelEstimate))):
-                    sequencingLevel = round(np.log2(levelEstimate))
-            meshData["sequencingLevel"] = sequencingLevel
-            if restartFilePath is not None:
-                sequencingPrev = (
-                    meshData["xMeshNodes"].copy(),
-                    {v: fluidState[v].copy() for v in sequencingVars},
-                )
-            else:
-                sequencingPrev = None
-
         # Save the initial state (iteration 0, t = 0) for a clean start; a restart
         # already has its initial file so we skip this.
         if time == 0.0 and restartFilePath is None:
             saveSingleIterResult(
                 config, deviceGeometryData, meshData, fluidState, resultsSubdirPath, 0, 0.0
             )
-
-        # Keep a copy of the previous step's fluid state variables for the convergence check.
-        fluidStateOld   = copy.deepcopy(fluidState)
-        convergenceHist = []
-        convergedSimulation = False
 
         # -----------------------------------------
         # Iterative solution of governing equations
@@ -1513,76 +1447,7 @@ class Driver:
                 sys.exit("Simulation diverged. Check the output files for the last step for diagnostics.")
 
             # Re-impose boundary conditions on the halo nodes.
-            fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)            
-
-            # ------------------------------------------------------------------
-            # Convergence check: if all fluid state variables have changed by less
-            # than convergenceTolerance (relative) for 20 consecutive iterations,
-            # jump straight to timeMax to finalise the run.
-            # ------------------------------------------------------------------
-            if expansionDeviceType == "nozzle":
-                # if inletBC, percentage of meshondes next to inletBC to ignore for convergence check
-                percentageInletBC = 0
-                nInletBCNodes = int(percentageInletBC / 100 * meshData["numMeshNodes"])
-                if config.boundaryConditions()[0] == "inlet":
-                    sliceToCheck = slice(nInletBCNodes, None)
-                elif config.boundaryConditions()[1] == "inlet":
-                    sliceToCheck = slice(None, -nInletBCNodes)
-                else:
-                    sliceToCheck = slice(None)  # check all nodes if no inlet BC is present
-
-                # early stopping upon convergence of the fluid state for nozzle geometries. 
-                converged = all(
-                    np.max(
-                        np.abs(fluidState[var][sliceToCheck] - fluidStateOld[var][sliceToCheck])
-                        / (np.max(np.abs(fluidStateOld[var][sliceToCheck])) + 1e-300)
-                    ) < config.convergenceTolerance()
-                    for var in ("Density", "Velocity", "Pressure", 'staticInternalEnergy')
-                )
-                
-                convergenceHist = convergenceHist + [True] if converged else []
-                if len(convergenceHist) >= config.convergencePatience():
-                    if not config.meshSequencingBool():
-                        newTime = timeMax
-                        convergedSimulation = True
-                    else:
-                        xOld = meshData["xMeshNodes"]
-                        if sequencingPrev is not None:
-                            # Change relative to the previous (coarser) converged solution.
-                            relDiff = max(
-                                relativeMeshChange(
-                                    xOld, fluidState[v], sequencingPrev[0], sequencingPrev[1][v],
-                                    config.toleranceCalculationMethod(),
-                                )
-                                for v in sequencingVars
-                            )
-                            print(f"Mesh sequencing: {meshData['numMeshNodes']} nodes, change vs previous mesh: {relDiff:.3e}")
-                            if relDiff < config.relativeMeshSequencingTolerance():
-                                newTime = timeMax
-                                convergedSimulation = True
-
-                        if not convergedSimulation:
-                            # Keep the converged coarse state, then bump the index so the
-                            # new mesh's files cannot overwrite it.
-                            saveSingleIterResult(
-                                config, deviceGeometryData, meshData, fluidState,
-                                resultsSubdirPath, iterationIndex, newTime
-                            )
-                            iterationIndex += 1
-                            sequencingPrev = (xOld, {v: fluidState[v].copy() for v in sequencingVars})
-
-                            sequencingLevel += 1
-                            meshData = self.generateMesh(config, deviceGeometryData, 2 ** sequencingLevel)
-                            meshData["sequencingLevel"] = sequencingLevel
-                            fluidState = {v: np.interp(meshData["xMeshNodes"], *sequencingPrev[:1], sequencingPrev[1][v])
-                                            for v in sequencingVars}
-                            fluidState["staticInternalEnergy"] = fluidModel.computeInternalEnergy_p_rho(
-                                fluidState["Pressure"], fluidState["Density"]
-                            )
-                            fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)
-                            conservativeState = self._conservativesFromFluidState(fluidState, fluidModel)
-                            convergenceHist = []
-                            print(f"Mesh sequencing: refining mesh to {meshData['numMeshNodes']} nodes, restarting from interpolated state")
+            fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)
 
             # Periodic file output.
             if iterationIndex % writeInterval == 0:
@@ -1592,18 +1457,6 @@ class Driver:
 
             # Advance physical time.
             time          = newTime
-            fluidStateOld = copy.deepcopy(fluidState)
-            self.meshData = meshData
-
-            
-
-        # if nozzle simulation ended without converging due to time limit exceeding, inform the user
-        # about this with a fair warning, suggesting to increase the time limit.
-        if not convergedSimulation and expansionDeviceType == "nozzle":
-            print("=" * 80)
-            print("Warning: The simulation ended due to reaching the maximum time limit without convergence.")
-            print("Consider increasing the maximum simulation time in the configuration file.")
-            print("=" * 80)
 
         # Save the final state regardless of whether writeInterval aligns with it.
         saveSingleIterResult(
@@ -1780,8 +1633,7 @@ class Driver:
         3) meshData: the mesh data for which the governing equations were solved.
         4) fluidStateHistory: the history of the fluid state variables at every simulation iteration.
         5) timeHistory: the history of the physical time at every simulation iteration.
-        6) sequencingSnapshots: the last saved state on every mesh, coarsest mesh first.
-        7) residualHistory: the iteration index ("iterIdx") and the residual norm of the mass,
+        6) residualHistory: the iteration index ("iterIdx") and the residual norm of the mass,
            momentum and energy equation ("Mass", "Momentum", "Energy") of every iteration,
            read from residuals.csv. The norm is the RMS over the interior nodes of the rate
            of change dU/dt, the quantity the console prints the logarithm of.
@@ -1856,7 +1708,8 @@ class Driver:
                 if np.array_equal(sourceMeshNodes, finalMeshNodes):
                     fluidStateHistory[variable][:, iFile] = sourceValues
                 else:
-                    # Store all states on the final mesh so histories remain rectangular after mesh sequencing.
+                    # The step files of earlier runs with mesh sequencing hold several meshes;
+                    # their states are stored on the final mesh, so that the histories stay rectangular.
                     fluidStateHistory[variable][:, iFile] = np.interp(
                         finalMeshNodes, sourceMeshNodes, sourceValues
                     )
@@ -1868,12 +1721,6 @@ class Driver:
             "iterIdxHistory": iterIdxHistory,
             "timeHistory": timeHistory,
             "fluidStateHistory": fluidStateHistory,
-            # Last stored state of each mesh on its own nodes, coarsest mesh first,
-            # so that the convergence with the number of nodes can be shown without interpolation.
-            "sequencingSnapshots": [
-                {key: singleIterResult[key] for key in ("iterIdx", "time", "meshData", "fluidState")}
-                for _, singleIterResult in sorted({r['meshId']: r for r in singleIterResults}.items())
-            ],
             "residualHistory": {column: residuals[column].to_numpy() for column in residuals.columns},
             }
 
@@ -2848,7 +2695,8 @@ def saveSingleIterResult(config, deviceGeometryData, meshData, fluidState, resul
     None.
     """
     # Data that does not change every step is written once: the config and geometry
-    # to model.pik, and each mesh to mesh_<id>.pik, with the mesh sequencing level as id.
+    # to model.pik, and the mesh to mesh_<id>.pik. The id is 0, except in the step files of
+    # earlier runs with mesh sequencing, which hold one mesh per level, with the level as id.
     meshId = int(meshData.get("sequencingLevel", 0))
     modelPath = resultsSubdirPath / "model.pik"
     if not modelPath.is_file():

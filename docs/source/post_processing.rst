@@ -37,16 +37,12 @@ All functions take a list of results folders, so that several simulations can be
      - profiles of ``Density``, ``Pressure``, ``Velocity``, ``internalEnergy``, ``Mach``, ``Entropy`` or ``Temperature`` at selected iterations, optionally with reference data, the nozzle contour and the mesh nodes
    * - ``compute_v_and_v_metrics``
      - absolute and relative errors at the points of the reference data, returned as a dictionary; their maxima are printed as a table
-   * - ``compute_mesh_sequencing_changes``
-     - relative change of the density, velocity and pressure between successive meshes of a mesh-sequencing run, in the L1 norm, the L2 norm and/or the maximum, returned as a dictionary and printed as a table
-   * - ``generate_mesh_sequencing_convergence_fig``
-     - that change against the number of nodes, with the tolerance, per run or per variable
    * - ``generate_residual_history_figs``
-     - residuals of the mass, momentum and energy equation against the iteration, optionally scaled by their initial value, with the refinements of the mesh sequencing
+     - residuals of the mass, momentum and energy equation against the iteration, optionally scaled by their initial value
    * - ``generate_expansion_thermoplot``
      - expansion paths in a T-s diagram, drawn with Thermoplot
    * - ``render_profile_video``
-     - video of the evolution of a profile during the time marching, optionally with the unconverged nodes highlighted
+     - video of the evolution of a profile during the time marching
    * - ``render_expansion_thermoplot_video``
      - video of the expansion path in the T-s diagram during the time marching, zoomed in on the path or with the ranges of the Thermoplot configuration file
    * - ``show_figures``
@@ -132,7 +128,7 @@ The background of the T-s diagram, i.e. the fluid, the region of interest and th
 Videos
 ------
 
-``render_profile_video`` writes a video of the profiles of one or more variables, as an MP4 file, with the FFmpeg binary of ``imageio-ffmpeg``. The figure is drawn in full once, after which every frame only redraws the profiles and the iteration on it. ``speed`` below 1 slows the video down by holding every saved step for ``1/speed`` frames; above 1 it shows only every ``speed``-th saved step. Every variable gets its own panel, and all panels show the same iteration in every frame: up to three are stacked with a shared x-axis, more fill two columns. The video goes to the folder of the profile figures of the case, named after the results folder, the variables and the iteration range, e.g. ``Figures/lettieri/L1_smooth/output_L1_smooth__Pressure_Mach__video_0_1617.mp4``. Since every saved step becomes a frame, ``WRITE_INTERVAL`` determines the resolution in time. Besides the stored variables, the video can show ``Temperature``, ``Entropy``, ``Mach``, ``Quality`` and ``LiquidMassFraction`` (one minus the vapour quality), which are derived with the fluid model, only for the saved steps that appear in the video. With ``show_unconverged_nodes=True``, the nodes that do not yet meet the convergence tolerance are highlighted, which helps to find the region that delays the convergence. With ``show_phases=True``, the nodes are instead coloured by their phase, from the vapour quality: liquid blue, two-phase mixture orchid and vapour red, which shows where the saturation line is crossed. The same option is ``showPhases`` in ``generate_fluid_state_var_profile_figs`` and ``generate_expansion_thermoplot``, and ``show_phases`` in ``render_expansion_thermoplot_video``. ``start_iteration`` and ``stop_iteration`` limit the video to the stored iterations between them, both included. Each must be a stored iteration or ``-1``, the last stored iteration; otherwise the error lists all stored iterations. For an unfinished run, only the step files in this range are read.
+``render_profile_video`` writes a video of the profiles of one or more variables, as an MP4 file, with the FFmpeg binary of ``imageio-ffmpeg``. The figure is drawn in full once, after which every frame only redraws the profiles and the iteration on it. ``speed`` below 1 slows the video down by holding every saved step for ``1/speed`` frames; above 1 it shows only every ``speed``-th saved step. Every variable gets its own panel, and all panels show the same iteration in every frame: up to three are stacked with a shared x-axis, more fill two columns. The video goes to the folder of the profile figures of the case, named after the results folder, the variables and the iteration range, e.g. ``Figures/lettieri/L1_smooth/output_L1_smooth__Pressure_Mach__video_0_1617.mp4``. Since every saved step becomes a frame, ``WRITE_INTERVAL`` determines the resolution in time. Besides the stored variables, the video can show ``Temperature``, ``Entropy``, ``Mach``, ``Quality`` and ``LiquidMassFraction`` (one minus the vapour quality), which are derived with the fluid model, only for the saved steps that appear in the video. With ``show_phases=True``, the nodes are coloured by their phase, from the vapour quality: liquid blue, two-phase mixture orchid and vapour red, which shows where the saturation line is crossed. The same option is ``showPhases`` in ``generate_fluid_state_var_profile_figs`` and ``generate_expansion_thermoplot``, and ``show_phases`` in ``render_expansion_thermoplot_video``. ``start_iteration`` and ``stop_iteration`` limit the video to the stored iterations between them, both included. Each must be a stored iteration or ``-1``, the last stored iteration; otherwise the error lists all stored iterations. For an unfinished run, only the step files in this range are read.
 
 ``render_expansion_thermoplot_video`` makes such a video of the expansion path in the T-s diagram, saved as ``<results folder>__expansion_path__video_<first>_<last>``. With ``zoom=True``, the diagram spans the expansion paths of all frames with a margin of 10 %, so that the expansion is centred; with ``zoom=False``, the ranges of the Thermoplot configuration file are used. The ranges are the same in every frame, so that the isolines are computed only once. If the configuration file sets ``latex_formatting``, LaTeX compiles the fixed labels of the diagram only once, while the iteration shown in every frame is written without LaTeX.
 
@@ -143,5 +139,4 @@ Videos
    render_profile_video(
        results_folder="Results/lettieri/output_L1_smooth",
        fluid_state_var_names=["Pressure", "Mach"],
-       show_unconverged_nodes=True,
    )

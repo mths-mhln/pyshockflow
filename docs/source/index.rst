@@ -28,7 +28,7 @@ The table below summarizes what can be selected in the configuration file.
    * - Feature
      - Options
    * - Device
-     - nozzle (steady state, early stopping) or shock tube (transient)
+     - nozzle (steady state) or shock tube (transient)
    * - Topology
      - planar (unit depth) or axisymmetric
    * - Fluid model
@@ -44,13 +44,13 @@ The table below summarizes what can be selected in the configuration file.
    * - Wall friction
      - Haaland correlation with wall roughness; Beattie-Whalley viscosity in the two-phase region
    * - Mesh
-     - uniform, or with a refinement zone; mesh sequencing
+     - uniform, or with a refinement zone
    * - Numerical flux
      - Godunov, Roe, Roe-Arabi, Roe-Vinokur; Harten-Hyman entropy fix
    * - Reconstruction
      - first order, or MUSCL with the van Albada, van Leer, minmod or superbee limiter
    * - Time stepping
-     - global or local; early stopping with a tolerance and a patience
+     - global or local
    * - Output
      - restart files, results file, profiles, T-s expansion paths, error metrics against reference data, videos
 
@@ -66,8 +66,9 @@ New users are advised to read :doc:`installation` and :doc:`running` first, and 
    model
    post_processing
    api
+   appendix_automatic_termination
 
 Background and authors
 ----------------------
 
-PyShockFlow was written by Francesco Neri and Matteo Pini (TU Delft). The nozzle and two-phase extensions, the input checks, the convergence and mesh refinement options and the post-processing described here were added by Matthias Van Mechelen. The modelling choices are discussed in detail in Chapter 4 of the thesis, and the verification and validation of the tool in Chapter 5. The implementation of the HEM follows the quasi-1D model of Cioffi et al. [Cioffi2025]_.
+PyShockFlow was written by Francesco Neri and Matteo Pini (TU Delft). The nozzle and two-phase extensions, the input checks, the mesh refinement and the post-processing described here were added by Matthias Van Mechelen. The modelling choices are discussed in detail in Chapter 4 of the thesis, and the verification and validation of the tool in Chapter 5. The implementation of the HEM follows the quasi-1D model of Cioffi et al. [Cioffi2025]_.

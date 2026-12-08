@@ -8,7 +8,6 @@ from pyshockflow.post_processing import (
     compute_v_and_v_metrics,
     render_profile_video,
     render_expansion_thermoplot_video,
-    generate_mesh_sequencing_convergence_fig,
     generate_residual_history_figs,
     show_figures,
 )
@@ -559,53 +558,8 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     show_figures()
 
 
-# for case in ["B1", "B2", "B3"]:
-#     generate_fluid_state_var_profile_figs(
-#         resultsFolders=[f"Results/berana/output_{case}"],
-#         fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
-#         simulationLegendLabels=["PyShockFlow"],     # ", N nodes" is appended per mesh
-#         verificationData=VandVSpec(
-#             paths={"Pressure": f"verification_data/berana/{case}_friction__pressure.csv"},
-#             legend_labels={"Pressure": "Berana et al. (1D model)"},
-#         ),
-#         validationData=VandVSpec(
-#             paths={"Pressure": f"validation_data/berana/{case}_pressure.csv"},
-#             legend_labels={"Pressure": "Berana et al. (experiment)"},
-#         ),
-#         showNozzleGeometry=True,
-#         legendTitle=f"Case {case}",
-#         fontSize=14,
-#         transparentLegend=0.6,
-#         meshSequencing=True,
-#         figureSize=(7.3, 3.5)                                   # one curve per mesh, light (coarse) to dark (fine)
-#     )
-#     show_figures()
-
-# import pickle, numpy as np
-
-# res = pickle.load(open("Results/berana/output_B1/Results.pik", "rb"))
-# for snap in res["sequencingSnapshots"]:          # coarsest mesh first
-#     m, s = snap["meshData"], snap["fluidState"]
-#     mdot = (s["Density"] * s["Velocity"] * m["deviceAreaAtMeshNodes"])[1:-1]   # drop halo nodes
-#     print(f'{m["numMeshNodes"]:6d} nodes: mass flow rate = {np.median(mdot):.5e} kg/s, '
-#           f'variation along nozzle = {np.ptp(mdot)/abs(np.median(mdot)):.1e}')
-
-
-# change between successive meshes of the mesh sequencing, in all three norms and per variable,
-# and the residuals of the mass, momentum and energy equation over all meshes.
+# the residuals of the mass, momentum and energy equation.
 beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
-generate_mesh_sequencing_convergence_fig(
-    resultsFolders=beranaFolders,
-    simulationLegendLabels=["B1", "B2", "B3"],
-    methods=("l1_norm", "l2_norm", "vertical"),
-    legendLocation="lower left",
-)
-generate_mesh_sequencing_convergence_fig(
-    resultsFolders=beranaFolders,
-    simulationLegendLabels=["B1", "B2", "B3"],
-    perVariable=True,
-    legendLocation="lower left",
-)
 generate_residual_history_figs(resultsFolders=beranaFolders)
 show_figures()
 
@@ -615,7 +569,6 @@ show_figures()
 #     fluid_state_var_name="Pressure",
 #     show_ghost_nodes=True,
 #     interval=1,
-#     show_unconverged_nodes=True,
 # )
 # pressureAnimation.show()
 # show_figures()

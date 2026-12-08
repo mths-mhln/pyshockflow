@@ -27,7 +27,7 @@ Creating the ``Config`` object reads the configuration file and performs the inp
 The solver
 ----------
 
-:numref:`fig-solver-loop` shows the operations of one iteration in the order of the implementation. Every iteration computes the speed of sound and the time step, the numerical fluxes and the source terms, and updates the conservative variables. The new state is checked for non-numerical values, after which the boundary conditions fill the halo nodes. For a nozzle, the solver then checks whether the solution has converged and, if mesh sequencing is active, whether it still depends on the mesh. A shock tube skips these checks and runs until ``MAX_TIME``.
+:numref:`fig-solver-loop` shows the operations of one iteration in the order of the implementation. Every iteration computes the speed of sound and the time step, the numerical fluxes and the source terms, and updates the conservative variables. The new state is checked for non-numerical values, after which the boundary conditions fill the halo nodes. Every simulation runs until ``MAX_TIME``, or until it is stopped by hand.
 
 .. _fig-solver-loop:
 
@@ -35,9 +35,9 @@ The solver
    :width: 75%
    :alt: Flowchart of the solver
 
-   Solution procedure of the iterative solver. The convergence check and the mesh sequencing apply to nozzle simulations only.
+   Solution procedure of the iterative solver.
 
-A nozzle simulation stops once the maximum relative change of the density, velocity, pressure and internal energy between two iterations stays below ``CONVERGENCE_TOLERANCE`` for ``CONVERGENCE_PATIENCE`` consecutive iterations. ``MAX_TIME`` is then only an upper bound: if it is reached first, the tool stops with a warning that the solution has not converged. With mesh sequencing, the number of nodes is doubled after every converged solution, until the solutions on two successive meshes differ by less than ``RELATIVE_MESH_SEQUENCING_TOLERANCE``.
+A nozzle simulation does not stop by itself once the steady state is reached. Whether it is reached is judged from the residuals and the profiles, after which the run can be stopped by hand; the saved steps remain available to the post-processing and for a restart. An automatic stop exists only on an experimental branch, see :doc:`appendix_automatic_termination`.
 
 Console output and results
 --------------------------
@@ -48,7 +48,7 @@ The console first summarizes the fluid, the boundary conditions and the numerica
 
    Iteration 555    Progress in Time 21.882%    Residuals: -6.543797, -3.821169, -1.716681
 
-where the residuals are the base-10 logarithm of the RMS over the nodes of the rate of change of the mass, momentum and energy (dU/dt), which depends on neither the time step nor the number of nodes. Note that these residuals are not the quantity on which the convergence check acts. The refinement steps of the mesh sequencing and the warnings are printed as well. Whether printed or not, the residuals of every iteration are written to ``residuals.csv`` in the results folder, and stored in ``Results.pik`` as ``residualHistory``.
+where the residuals are the base-10 logarithm of the RMS over the nodes of the rate of change of the mass, momentum and energy (dU/dt), which depends on neither the time step nor the number of nodes. Warnings are printed as well. Whether printed or not, the residuals of every iteration are written to ``residuals.csv`` in the results folder, and stored in ``Results.pik`` as ``residualHistory``.
 
 The results are written to ``Results/<RESULTS_SUBDIRECTORY_NAME>``. During the run, the state in all nodes is saved every ``WRITE_INTERVAL`` iterations to a file ``step_XXXXXX.pik``, with ``XXXXXX`` the iteration number. At the end of the run, these files are assembled into a single file ``Results.pik``, which contains the configuration, the mesh and the history of all saved steps, and the individual step files are removed. If the results folder already exists and ``OVERWRITE_RESULTS`` is ``False``, a counter is added to the folder name, e.g. ``output_L1_smooth_1``. Both files are pickled Python dictionaries, of which :numref:`fig-output-files` shows the contents.
 
@@ -71,7 +71,7 @@ A simulation can be continued from a saved step by passing a restart file to the
                    restartFilePath="Results/lettieri/output_L1_smooth/step_002000.pik")
    driver.solve()
 
-The restart path can be a step file, a results folder or a ``Results.pik`` file. In the latter two cases, the tool lists the available iterations and asks which one to restart from. The mesh, the fluid state, the time and the level of the mesh sequencing are taken from the restart file, whereas all other settings are taken from ``config``. This makes it possible to continue a simulation with, for instance, a larger ``MAX_TIME`` or a lower ``CFL_MAX``. With ``config=None``, the configuration stored in the restart file is used. New steps are written to the folder of the restart file. When restarting from ``Results.pik``, the steps up to the selected iteration are unpacked into step files, and ``Results.pik`` is replaced at the end of the new run.
+The restart path can be a step file, a results folder or a ``Results.pik`` file. In the latter two cases, the tool lists the available iterations and asks which one to restart from. The mesh, the fluid state and the time are taken from the restart file, whereas all other settings are taken from ``config``. This makes it possible to continue a simulation with, for instance, a larger ``MAX_TIME`` or a lower ``CFL_MAX``. With ``config=None``, the configuration stored in the restart file is used. New steps are written to the folder of the restart file. When restarting from ``Results.pik``, the steps up to the selected iteration are unpacked into step files, and ``Results.pik`` is replaced at the end of the new run.
 
 .. _example-cases:
 
@@ -99,7 +99,7 @@ The regression tests in ``test/regression_tests/`` are the smallest complete exa
 
 The two-phase cases of the thesis are in ``numerical_experiments/nozzle_steady_two_phase/``. The folder contains the configuration files of the nozzles of Lettieri et al., Petruccelli et al., Berana et al., Nakagawa et al., Zhu and Elbel, the Moby Dick nozzle and the ORCHID nozzle, the corresponding geometry files, and verification and validation data. ``main.py`` runs one case, ``postprocess.py`` makes the figures, and ``plot_nozzle_geometry.py`` plots the geometry and the mesh before a simulation is started. The other folders in ``numerical_experiments/`` contain older investigations of the original PyShockFlow, such as the shock-tube problems of Toro, and still use the input format of that version; their configuration files must be updated before they run.
 
-For a new two-phase nozzle simulation, the settings of the thesis cases are a good starting point: REFPROP with ``FLUID_PROPERTY_EXTRACTION_METHOD = AbstractState_v2``, the Roe-Arabi scheme with the entropy fix (coefficient 0.2), first-order reconstruction, a CFL number between 0.5 and 0.9, and between 200 and 1600 mesh nodes, or 200 nodes with mesh sequencing.
+For a new two-phase nozzle simulation, the settings of the thesis cases are a good starting point: REFPROP with ``FLUID_PROPERTY_EXTRACTION_METHOD = AbstractState_v2``, the Roe-Arabi scheme with the entropy fix (coefficient 0.2), first-order reconstruction, a CFL number between 0.5 and 0.9, and between 200 and 1600 mesh nodes.
 
 Troubleshooting
 ---------------
@@ -114,18 +114,15 @@ Troubleshooting
    * - Error on a missing or prohibited key
      - the configuration violates one of the rules of :ref:`input-rules`
      - add or remove the key named in the message
-   * - Error on a missing ``MESH_SEQUENCING_BOOL``
-     - configuration file written for an older version
-     - add the key, with ``False`` to switch the mesh sequencing off
    * - Warning on a non-numerical density during the initialization
      - the outlet pressure guess lies outside the range of the inlet isentrope
      - none needed, the tool raises the outlet pressure by bisection; check the outlet conditions
    * - Simulation stops with non-numerical values and reports a CFL number
      - instability, often at the saturation line or at the start of the run
      - lower ``CFL_MAX``, activate the entropy fix, switch MUSCL off, refine the mesh, check the boundary conditions
-   * - Maximum time reached without convergence
+   * - Solution not yet steady at ``MAX_TIME``
      - slow transient or oscillating solution
-     - increase ``MAX_TIME``, use local time stepping, inspect the unconverged nodes in the profile figures
+     - increase ``MAX_TIME`` and restart from the last saved step, or use local time stepping
    * - Two-phase inlet gives a saturated liquid state
      - inlet specified with :math:`(p_0, T_0)` inside the saturation dome
      - specify the inlet with :math:`(p_0, y_V)`
