@@ -5,7 +5,7 @@ Appendix: automatic termination (experimental)
 
    The functionality described here is highly experimental. It is not part of the main branch, it has not been tested on the two-phase cases of the thesis, and none of the results in the thesis were obtained with it.
 
-The main branch marches in time until ``MAX_TIME``, or until the simulation is stopped by hand. An automatic stop once the steady state is reached, combined with mesh sequencing, is only available on the branch ``automatic_termination``:
+The main branch stops a nozzle simulation once the largest relative change of the flow variables between two iterations remains below a tolerance for a fixed number of iterations (see :doc:`model`). A check that does not depend on the mesh, combined with mesh sequencing, is only available on the branch ``automatic_termination``:
 
 .. code-block:: bash
 
@@ -14,7 +14,7 @@ The main branch marches in time until ``MAX_TIME``, or until the simulation is s
 Background
 ----------
 
-Earlier versions stopped a nozzle simulation once the largest relative change of the flow variables between two iterations remained below a tolerance for a fixed number of iterations. With mesh sequencing, the mesh was then refined, until the solutions on two successive meshes agreed to within a second tolerance. The author found that this check became less strict with every refinement, since the change per iteration is proportional to the time step, which halves when the number of nodes doubles. For the cases of Berana et al., the finest meshes were therefore stopped after less than one acoustic transit of the nozzle, long before the steady state was reached, so that the agreement between successive meshes was overestimated. The check was consequently removed from the main branch.
+Earlier versions combined the check of the main branch with mesh sequencing: after every stop, the mesh was refined, until the solutions on two successive meshes agreed to within a second tolerance. The author found that the check became less strict with every refinement, since the change per iteration is proportional to the time step, which halves when the number of nodes doubles. For the cases of Berana et al., the finest meshes were therefore stopped after less than one acoustic transit of the nozzle, long before the steady state was reached, so that the agreement between successive meshes was overestimated. The mesh sequencing was consequently removed from the main branch, and the check was kept with this limitation stated.
 
 Approach on the branch
 ----------------------

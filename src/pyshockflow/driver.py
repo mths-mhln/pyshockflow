@@ -1389,6 +1389,13 @@ class Driver:
                 config, deviceGeometryData, meshData, fluidState, resultsSubdirPath, 0, 0.0
             )
 
+        # Copy of the previous step's state and the number of consecutive converged
+        # iterations, for the convergence check of a nozzle.
+        convergenceVars     = ("Density", "Velocity", "Pressure", "staticInternalEnergy")
+        fluidStateOld       = {var: fluidState[var].copy() for var in convergenceVars}
+        convergedIterations = 0
+        convergedSimulation = False
+
         # -----------------------------------------
         # Iterative solution of governing equations
         # -----------------------------------------
@@ -1449,6 +1456,23 @@ class Driver:
             # Re-impose boundary conditions on the halo nodes.
             fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)
 
+            # Convergence check of a nozzle: once the maximum relative change of every
+            # fluid state variable stays below convergenceTolerance for convergencePatience
+            # consecutive iterations, jump straight to timeMax to finalise the run. The
+            # change per iteration falls with the time step, so that the check is less
+            # strict on finer meshes and can pass before the steady state is reached.
+            if expansionDeviceType == "nozzle":
+                converged = all(
+                    np.max(np.abs(fluidState[var] - fluidStateOld[var]))
+                    / (np.max(np.abs(fluidStateOld[var])) + 1e-300) < config.convergenceTolerance()
+                    for var in convergenceVars
+                )
+                convergedIterations = convergedIterations + 1 if converged else 0
+                if convergedIterations >= config.convergencePatience():
+                    newTime = timeMax
+                    convergedSimulation = True
+                fluidStateOld = {var: fluidState[var].copy() for var in convergenceVars}
+
             # Periodic file output.
             if iterationIndex % writeInterval == 0:
                 saveSingleIterResult(
@@ -1457,6 +1481,13 @@ class Driver:
 
             # Advance physical time.
             time          = newTime
+
+        # A nozzle simulation that reached the time limit without converging gets a warning.
+        if not convergedSimulation and expansionDeviceType == "nozzle":
+            print("=" * 80)
+            print("Warning: The simulation ended due to reaching the maximum time limit without convergence.")
+            print("Consider increasing the maximum simulation time in the configuration file.")
+            print("=" * 80)
 
         # Save the final state regardless of whether writeInterval aligns with it.
         saveSingleIterResult(

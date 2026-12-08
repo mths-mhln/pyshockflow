@@ -154,10 +154,18 @@ The wall shear stress follows from the Darcy friction factor :math:`f`, evaluate
 
 with :math:`D = 2y` and :math:`\varepsilon` the wall roughness. In the two-phase region, :math:`\mu` is the Beattie-Whalley viscosity [Beattie1982]_, so that the friction relies on a single-phase correlation with a mixture viscosity. Both were derived for flows in channels of constant cross-section, and have not been validated for short, strongly accelerating two-phase nozzle flows. Wall friction is optional, so that the frictionless solution, against which other authors report their results, remains available.
 
-Steady state
-------------
+Convergence
+-----------
 
-A nozzle simulation marches in time until ``MAX_TIME``, or until it is stopped by hand; it does not stop by itself once the steady state is reached. Whether the steady state is reached is judged by the user, from the residuals and from the change of the profiles between saved steps. An automatic stop exists only on an experimental branch, see :doc:`appendix_automatic_termination`.
+A nozzle simulation counts an iteration as converged if
+
+.. math::
+
+   \max_i \frac{|q_i^{n+1} - q_i^{n}|}{\max_i |q_i^{n}|} < \epsilon_{\mathrm{tol}} \qquad \text{for } q \in \{\rho, u, p, e\},
+
+and stops once this holds for :math:`N_p` consecutive iterations (``CONVERGENCE_TOLERANCE`` and ``CONVERGENCE_PATIENCE``). The maximum norm does not let a large local change be averaged out over the domain, and the patience prevents a stop during a momentary stagnation of the transient.
+
+This check does not guarantee that the steady state is reached. The change per iteration is proportional to the time step, so that the same tolerance is less strict on a finer mesh: a slow drift of the solution can pass the check, and the simulation then stops before the steady state is reached. The residuals in ``residuals.csv`` should therefore be inspected before a solution is considered converged. An alternative check, which does not depend on the mesh, is described in :doc:`appendix_automatic_termination`.
 
 Limitations
 -----------

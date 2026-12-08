@@ -27,7 +27,7 @@ Creating the ``Config`` object reads the configuration file and performs the inp
 The solver
 ----------
 
-:numref:`fig-solver-loop` shows the operations of one iteration in the order of the implementation. Every iteration computes the speed of sound and the time step, the numerical fluxes and the source terms, and updates the conservative variables. The new state is checked for non-numerical values, after which the boundary conditions fill the halo nodes. Every simulation runs until ``MAX_TIME``, or until it is stopped by hand.
+:numref:`fig-solver-loop` shows the operations of one iteration in the order of the implementation. Every iteration computes the speed of sound and the time step, the numerical fluxes and the source terms, and updates the conservative variables. The new state is checked for non-numerical values, after which the boundary conditions fill the halo nodes. For a nozzle, the solver then checks whether the solution has converged. A shock tube skips this check and runs until ``MAX_TIME``.
 
 .. _fig-solver-loop:
 
@@ -35,9 +35,9 @@ The solver
    :width: 75%
    :alt: Flowchart of the solver
 
-   Solution procedure of the iterative solver.
+   Solution procedure of the iterative solver. The convergence check applies to nozzle simulations only.
 
-A nozzle simulation does not stop by itself once the steady state is reached. Whether it is reached is judged from the residuals and the profiles, after which the run can be stopped by hand; the saved steps remain available to the post-processing and for a restart. An automatic stop exists only on an experimental branch, see :doc:`appendix_automatic_termination`.
+A nozzle simulation stops once the maximum relative change of the density, velocity, pressure and internal energy between two iterations stays below ``CONVERGENCE_TOLERANCE`` for ``CONVERGENCE_PATIENCE`` consecutive iterations. ``MAX_TIME`` is then only an upper bound: if it is reached first, the tool stops with a warning that the solution has not converged. A stop does not guarantee a steady state (see :doc:`model`), so the residuals should be inspected as well.
 
 Console output and results
 --------------------------
@@ -48,7 +48,7 @@ The console first summarizes the fluid, the boundary conditions and the numerica
 
    Iteration 555    Progress in Time 21.882%    Residuals: -6.543797, -3.821169, -1.716681
 
-where the residuals are the base-10 logarithm of the RMS over the nodes of the rate of change of the mass, momentum and energy (dU/dt), which depends on neither the time step nor the number of nodes. Warnings are printed as well. Whether printed or not, the residuals of every iteration are written to ``residuals.csv`` in the results folder, and stored in ``Results.pik`` as ``residualHistory``.
+where the residuals are the base-10 logarithm of the RMS over the nodes of the rate of change of the mass, momentum and energy (dU/dt), which depends on neither the time step nor the number of nodes. Note that these residuals are not the quantity on which the convergence check acts. Warnings are printed as well. Whether printed or not, the residuals of every iteration are written to ``residuals.csv`` in the results folder, and stored in ``Results.pik`` as ``residualHistory``.
 
 The results are written to ``Results/<RESULTS_SUBDIRECTORY_NAME>``. During the run, the state in all nodes is saved every ``WRITE_INTERVAL`` iterations to a file ``step_XXXXXX.pik``, with ``XXXXXX`` the iteration number. At the end of the run, these files are assembled into a single file ``Results.pik``, which contains the configuration, the mesh and the history of all saved steps, and the individual step files are removed. If the results folder already exists and ``OVERWRITE_RESULTS`` is ``False``, a counter is added to the folder name, e.g. ``output_L1_smooth_1``. Both files are pickled Python dictionaries, of which :numref:`fig-output-files` shows the contents.
 
@@ -120,7 +120,7 @@ Troubleshooting
    * - Simulation stops with non-numerical values and reports a CFL number
      - instability, often at the saturation line or at the start of the run
      - lower ``CFL_MAX``, activate the entropy fix, switch MUSCL off, refine the mesh, check the boundary conditions
-   * - Solution not yet steady at ``MAX_TIME``
+   * - Maximum time reached without convergence
      - slow transient or oscillating solution
      - increase ``MAX_TIME`` and restart from the last saved step, or use local time stepping
    * - Two-phase inlet gives a saturated liquid state
