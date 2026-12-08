@@ -112,7 +112,9 @@ def show_figures(block: bool = True) -> None:
     the left stays visible; more windows are centred on the whole screen. Of all grids,
     the one that gives the largest windows is used, in the order the figures were made.
     With figures of several simulations (window titles), each simulation gets its own row,
-    or its own column if that gives larger windows. Windows are only shrunk to fit, never enlarged. Placing windows needs the TkAgg
+    or its own column if that gives larger windows. Each row is as high as its highest
+    window and each column as wide as its widest. Windows are only shrunk to fit, never
+    enlarged. Placing windows needs the TkAgg
     backend; with another backend the figures are shown where the backend puts them."""
     windows = [plt.figure(n).canvas.manager.window for n in plt.get_fignums()]
     if windows and all(hasattr(w, "wm_geometry") for w in windows):
@@ -141,31 +143,34 @@ def _tile_windows(windows: list, side: bool) -> None:
     border = windows[0].winfo_rootx() - windows[0].winfo_x()
     title = windows[0].winfo_rooty() - windows[0].winfo_y()
     sizes = [(w.winfo_width() + 2 * border, w.winfo_height() + title + border) for w in windows]
-    cellWidth, cellHeight = max(s[0] for s in sizes), max(s[1] for s in sizes)
 
-    # Layouts as the (row, column) of each window. With several simulations (window
-    # titles), each gets a row or a column, so that a variable stays in one column or row.
-    titles = [w.wm_title() for w in windows]
+    # Layouts as the (row, column) of each window. With several figures of several
+    # simulations (window title up to ": "), each simulation gets a row or a column, so
+    # that a variable stays in one column or row.
+    titles = [w.wm_title().split(": ")[0] for w in windows]
     groups = list(dict.fromkeys(titles))
-    if len(groups) > 1:
+    if 1 < len(groups) < len(windows):
         cells = [(groups.index(t), titles[:i].count(t)) for i, t in enumerate(titles)]
         layouts = [cells, [(c, r) for r, c in cells]]
     else:
         layouts = [[divmod(i, c) for i in range(len(windows))] for c in range(1, len(windows) + 1)]
 
+    def tracks(layout: list, k: int) -> list:
+        # Height of every row (k=0) or width of every column (k=1).
+        return [max(size[1 - k] for cell, size in zip(layout, sizes) if cell[k] == i)
+                for i in range(1 + max(cell[k] for cell in layout))]
+
     def scale(layout: list) -> float:
-        rows, columns = (1 + max(cell[k] for cell in layout) for k in (0, 1))
-        return min(1.0, (right - left) / (columns * cellWidth), (bottom - top) / (rows * cellHeight))
+        return min(1.0, (right - left) / sum(tracks(layout, 1)), (bottom - top) / sum(tracks(layout, 0)))
 
     layout = max(layouts, key=scale)
     s = scale(layout)
-    columns = 1 + max(c for _, c in layout)
-    cellWidth, cellHeight = int(s * cellWidth), int(s * cellHeight)
-    x0 = right - columns * cellWidth if side else left + (right - left - columns * cellWidth) // 2
+    heights, widths = tracks(layout, 0), tracks(layout, 1)
+    x0 = right - s * sum(widths) if side else left + (right - left - s * sum(widths)) / 2
     for window, (width, height), (row, column) in zip(windows, sizes, layout):
         window.wm_geometry(
             f"{int(s * width) - 2 * border}x{int(s * height) - title - border}"
-            f"+{x0 + column * cellWidth}+{top + row * cellHeight}"
+            f"+{int(x0 + s * sum(widths[:column]))}+{int(top + s * sum(heights[:row]))}"
         )
 
 
@@ -229,7 +234,7 @@ def collect_results_by_folder(
             with tempfile.TemporaryDirectory() as temporaryDirectory:
                 temporaryStepPath = Path(temporaryDirectory) / stepPath.name
                 shutil.copy2(stepPath, temporaryStepPath)
-                for file in [resultsFolder / "model.pik", resultsFolder / "residuals.csv", *resultsFolder.glob("mesh_*.pik")]:
+                for file in [resultsFolder / "model.pik", resultsFolder / "mesh.pik", resultsFolder / "residuals.csv"]:
                     shutil.copy2(file, temporaryDirectory)
                 simulationResultsHisotry = Driver.assembleResultHistory(
                     Path(temporaryDirectory), verbose=False
@@ -1533,6 +1538,7 @@ def generate_residual_history_figs(
             raise ValueError(f"{resultsFolder}: no residuals were saved for this run.")
 
         fig, ax = plt.subplots(figsize=figureSize)
+        fig.canvas.manager.set_window_title(f"{resultsFolder}: Residuals")
         for color, equation in zip(LINE_COLORS, ("Mass", "Momentum", "Energy")):
             values = residuals[equation] / (np.max(residuals[equation][:5]) if scaled else 1.0)
             ax.plot(residuals["iterIdx"], values, color=color, linewidth=1.0, label=equation, zorder=3)
@@ -1548,6 +1554,86 @@ def generate_residual_history_figs(
         if saveFigures:
             outputFolder = _figure_output_folder(Path(figuresFolder), [_case_path(resultsFolder, history)])
             _save_figure(fig, outputFolder / "residuals", figureFormats)
+        figures.append(fig)
+
+    return figures
+
+
+def generate_convergence_history_figs(
+    resultsFolders: list[str],
+    legendTitle: Optional[str] = None,
+    saveFigures: bool = True,
+    figuresFolder: str | Path = "Figures",
+    figureFormats: tuple[str, ...] = ("pdf",),
+    figureSize: tuple[float, float] = (6.2, 4.6),
+    fontSize: float = 10,
+) -> list[plt.Figure]:
+    """Plot for every results folder the convergence of the mass flow rate and of the
+    pressure profile against the iteration, at the stored steps.
+
+    The residuals show how fast the solution still changes, as an RMS over the nodes,
+    but not how much it will still change, nor where. A slow drift at a few nodes, such
+    as a moving shock or flash front, hardly shows in the RMS. The top panel shows the
+    mass flow rate rho*u*A at the inlet, the throat and the outlet (first interior node,
+    interior node of smallest area, last interior node). In a steady state, the three
+    are constant and equal. The bottom panel shows, on a logarithmic axis, the largest
+    difference over the interior nodes between each stored step and the last one, of
+    the mass flow rate (divided by its last value at the throat) and of the pressure
+    (divided by its last largest value). It is an estimate of the iterative error that
+    holds only if the last step is itself converged.
+
+    Parameters
+    ----------
+    resultsFolders:
+        Results folders to plot, one figure each.
+    legendTitle:
+        Optional header of the legend box of the top panel.
+    saveFigures:
+        If True, saves every figure as <figuresFolder>/<case path>/convergence.<format>,
+        with the case path as in generate_fluid_state_var_profile_figs().
+    figuresFolder, figureFormats, figureSize, fontSize:
+        As in generate_fluid_state_var_profile_figs().
+
+    Returns
+    -------
+    list[matplotlib.figure.Figure]
+        One figure per results folder, in the same order.
+    """
+    use_plot_style(fontSize)
+    figures = []
+    for resultsFolder, history in collect_results_by_folder(resultsFolders).items():
+        iterations = history["iterIdxHistory"]
+        state = history["fluidStateHistory"]
+        area = history["meshData"]["deviceAreaAtMeshNodes"][1:-1, None]
+        massFlow = state["Density"][1:-1] * state["Velocity"][1:-1] * area
+        pressure = state["Pressure"][1:-1]
+        throat = np.argmin(area)
+
+        fig, (axFlow, axChange) = plt.subplots(2, 1, figsize=figureSize, sharex=True)
+        fig.canvas.manager.set_window_title(f"{resultsFolder}: Convergence")
+        for color, (label, node) in zip(LINE_COLORS, (("Inlet", 0), ("Throat", throat), ("Outlet", -1))):
+            axFlow.plot(iterations, massFlow[node], color=color, linewidth=1.0, label=label, zorder=3)
+        unit = "kg/(m s)" if history["config"].deviceTopology() == "planar" else "kg/s"
+        axFlow.set_ylabel(rf"Mass flow rate $\dot{{m}}$ ({unit})")
+        legend = axFlow.legend(title=legendTitle, title_fontproperties={"weight": "bold"}, alignment="left")
+        if legendTitle:
+            fig.add_artist(_LegendHeaderRule(legend))
+
+        for color, (label, values, scale) in zip(LINE_COLORS, (
+            ("Mass flow rate", massFlow, abs(massFlow[throat, -1])),
+            ("Pressure", pressure, np.max(np.abs(pressure[:, -1]))),
+        )):
+            change = np.max(np.abs(values[:, :-1] - values[:, -1:]), axis=0) / scale
+            axChange.plot(iterations[:-1], change, color=color, linewidth=1.0, label=label, zorder=3)
+        axChange.set_yscale("log")
+        axChange.set_xlim(iterations[0], iterations[-1])
+        axChange.set_xlabel("Iteration")
+        axChange.set_ylabel("Change to last step")
+        axChange.legend()
+
+        if saveFigures:
+            outputFolder = _figure_output_folder(Path(figuresFolder), [_case_path(resultsFolder, history)])
+            _save_figure(fig, outputFolder / "convergence", figureFormats)
         figures.append(fig)
 
     return figures

@@ -9,6 +9,7 @@ from pyshockflow.post_processing import (
     render_profile_video,
     render_expansion_thermoplot_video,
     generate_residual_history_figs,
+    generate_convergence_history_figs,
     show_figures,
 )
 
@@ -558,9 +559,11 @@ from pyshockflow.post_processing import VandVSpec, generate_fluid_state_var_prof
 #     show_figures()
 
 
-# the residuals of the mass, momentum and energy equation.
+# the residuals of the mass, momentum and energy equation, and the convergence of the
+# mass flow rate and the pressure profile.
 beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
 generate_residual_history_figs(resultsFolders=beranaFolders)
+generate_convergence_history_figs(resultsFolders=beranaFolders)
 show_figures()
 
 

@@ -39,6 +39,8 @@ All functions take a list of results folders, so that several simulations can be
      - absolute and relative errors at the points of the reference data, returned as a dictionary; their maxima are printed as a table
    * - ``generate_residual_history_figs``
      - residuals of the mass, momentum and energy equation against the iteration, optionally scaled by their initial value
+   * - ``generate_convergence_history_figs``
+     - mass flow rate at the inlet, throat and outlet against the iteration, and the largest change of the mass flow rate and pressure profiles to the last stored step
    * - ``generate_expansion_thermoplot``
      - expansion paths in a T-s diagram, drawn with Thermoplot
    * - ``render_profile_video``

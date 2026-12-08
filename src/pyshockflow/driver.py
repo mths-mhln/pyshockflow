@@ -1600,7 +1600,7 @@ class Driver:
                         # If the source and destination are the same file, skip copying.
                         pass
             # The step files need the model and mesh files they refer to.
-            for file in [restartFilePath.parent / "model.pik", *restartFilePath.parent.glob("mesh_*.pik")]:
+            for file in [restartFilePath.parent / "model.pik", restartFilePath.parent / "mesh.pik"]:
                 shutil.copy(file, resultsSubdirPath)
         elif self.time > 0.0 and resultsSubdirPath.exists():
             # restart case: resultsSubdirPath already exists, and
@@ -1628,7 +1628,7 @@ class Driver:
                         # If the source and destination are the same file, skip copying.
                         pass
             # The step files need the model and mesh files they refer to.
-            for file in [restartFilePath.parent / "model.pik", *restartFilePath.parent.glob("mesh_*.pik")]:
+            for file in [restartFilePath.parent / "model.pik", restartFilePath.parent / "mesh.pik"]:
                 try:
                     shutil.copy(file, resultsSubdirPath)
                 except shutil.SameFileError:
@@ -1697,17 +1697,14 @@ class Driver:
             print("No files with the expected naming convention found. No regrouping necessary.")
             return
 
-        nTimes = len(iterResultFilesSorted)
         fluidStateHistory = {}
         singleIterResults = []
 
-        # The config, geometry and meshes are stored once, apart from the step files.
+        # The config, geometry and mesh are stored once, apart from the step files.
         with open(ResultsSubdirPath / "model.pik", 'rb') as file:
             model = pickle.load(file)
-        meshes = {}
-        for meshPath in ResultsSubdirPath.glob("mesh_*.pik"):
-            with open(meshPath, 'rb') as file:
-                meshes[int(meshPath.stem.split("_")[1])] = pickle.load(file)
+        with open(ResultsSubdirPath / "mesh.pik", 'rb') as file:
+            meshData = pickle.load(file)
 
         if verbose:
             print("Regrouping all the results in a single file...")
@@ -1715,40 +1712,21 @@ class Driver:
             if verbose:
                 print(f"Reading File {iFile+1} of {len(iterResultFilesSorted)}")
             with open(ResultsSubdirPath / iterResultFilesSorted[iFile], 'rb') as file:
-                singleIterResult = pickle.load(file)
-            singleIterResult['meshData'] = meshes[singleIterResult['meshId']]
-            singleIterResults.append(singleIterResult)
+                singleIterResults.append(pickle.load(file))
 
         residuals = pd.read_csv(ResultsSubdirPath / "residuals.csv")
 
-        finalIterResult = singleIterResults[-1]
-        finalMeshNodes = finalIterResult['meshData']['xMeshNodes']
-        numMeshNodes = len(finalMeshNodes)
-        config = model['config']
-        timeHistory = np.zeros(nTimes)
-        iterIdxHistory = np.zeros(nTimes, dtype=int)
+        timeHistory = np.array([singleIterResult['time'] for singleIterResult in singleIterResults])
+        iterIdxHistory = np.array([singleIterResult['iterIdx'] for singleIterResult in singleIterResults], dtype=int)
         for variable in ('Density', 'Velocity', 'Pressure', 'staticInternalEnergy'):
-            fluidStateHistory[variable] = np.zeros((numMeshNodes, nTimes))
+            fluidStateHistory[variable] = np.column_stack(
+                [singleIterResult['fluidState'][variable] for singleIterResult in singleIterResults]
+            )
 
-        for iFile, singleIterResult in enumerate(singleIterResults):
-            timeHistory[iFile] = singleIterResult['time']
-            iterIdxHistory[iFile] = singleIterResult['iterIdx']
-            sourceMeshNodes = singleIterResult['meshData']['xMeshNodes']
-            for variable in fluidStateHistory:
-                sourceValues = singleIterResult['fluidState'][variable]
-                if np.array_equal(sourceMeshNodes, finalMeshNodes):
-                    fluidStateHistory[variable][:, iFile] = sourceValues
-                else:
-                    # The step files of earlier runs with mesh sequencing hold several meshes;
-                    # their states are stored on the final mesh, so that the histories stay rectangular.
-                    fluidStateHistory[variable][:, iFile] = np.interp(
-                        finalMeshNodes, sourceMeshNodes, sourceValues
-                    )
-        
         simulationResultsHistory = {
-            "config": config,
+            "config": model['config'],
             "deviceGeometryData": model['deviceGeometryData'],
-            "meshData": finalIterResult['meshData'],
+            "meshData": meshData,
             "iterIdxHistory": iterIdxHistory,
             "timeHistory": timeHistory,
             "fluidStateHistory": fluidStateHistory,
@@ -2726,14 +2704,12 @@ def saveSingleIterResult(config, deviceGeometryData, meshData, fluidState, resul
     None.
     """
     # Data that does not change every step is written once: the config and geometry
-    # to model.pik, and the mesh to mesh_<id>.pik. The id is 0, except in the step files of
-    # earlier runs with mesh sequencing, which hold one mesh per level, with the level as id.
-    meshId = int(meshData.get("sequencingLevel", 0))
+    # to model.pik, and the mesh to mesh.pik.
     modelPath = resultsSubdirPath / "model.pik"
     if not modelPath.is_file():
         with open(modelPath, "wb") as fh:
             pickle.dump({"config": config, "deviceGeometryData": deviceGeometryData}, fh)
-    meshPath = resultsSubdirPath / f"mesh_{meshId}.pik"
+    meshPath = resultsSubdirPath / "mesh.pik"
     if not meshPath.is_file():
         with open(meshPath, "wb") as fh:
             pickle.dump(meshData, fh)
@@ -2741,7 +2717,6 @@ def saveSingleIterResult(config, deviceGeometryData, meshData, fluidState, resul
     singleIterResults = {
         "iterIdx":                 iterationIndex,
         "time":                    time,
-        "meshId":                  meshId,
         "fluidState":              fluidState
     }
 
@@ -2752,7 +2727,7 @@ def saveSingleIterResult(config, deviceGeometryData, meshData, fluidState, resul
 def loadSingleIterResult(stepPath):
     """
     Read a step file written by saveSingleIterResult() and add the config, device
-    geometry and mesh from the model.pik and mesh_<id>.pik files in the same folder.
+    geometry and mesh from the model.pik and mesh.pik files in the same folder.
 
     Returns
     -------
@@ -2763,7 +2738,7 @@ def loadSingleIterResult(stepPath):
         singleIterResult = pickle.load(fh)
     with open(stepPath.parent / "model.pik", "rb") as fh:
         singleIterResult.update(pickle.load(fh))
-    with open(stepPath.parent / f"mesh_{singleIterResult.pop('meshId')}.pik", "rb") as fh:
+    with open(stepPath.parent / "mesh.pik", "rb") as fh:
         singleIterResult["meshData"] = pickle.load(fh)
     return singleIterResult
 
