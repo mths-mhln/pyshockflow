@@ -187,7 +187,6 @@ def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive
     a_lr = fluid.computeSoundSpeed_p_rho(p_lr, rho_lr, twoPhaseMask_lr)
     aL = a_lr[:n_faces]
     aR = a_lr[n_faces:]
-    # straddles = twoPhaseMask_lr[:n_faces] != twoPhaseMask_lr[n_faces:]
 
     # precompute often reused terms for the Roe average state.
     sqrtRhoL = np.sqrt(rhoL)
@@ -199,11 +198,6 @@ def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive
     uAVG = (sqrtRhoL * uL + sqrtRhoR * uR) / denom
     hAVG = (sqrtRhoL * htL + sqrtRhoR * htR) / denom
     aAVG = (sqrtRhoL * aL + sqrtRhoR * aR) / denom
-
-    # # Clerc (2000), Sec. 3.3: the HEM sound speed jumps at the saturation curve,
-    # # so at faces whose states lie on either side of it, the smaller sound speed
-    # # is used instead of the average.
-    # aAVG = np.where(straddles, np.minimum(aL, aR), aAVG)
 
     # compute the characteristic jumps due to initial conditions. Some delta's
     # are precomputed for efficiency.
@@ -303,13 +297,6 @@ def computeFluxRoeArabiNoMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluidState, entropyFi
     uAVG = (sqrtRhoL * uL + sqrtRhoR * uR) / denom
     hAVG = (sqrtRhoL * ht[:-1] + sqrtRhoR * ht[1:]) / denom
     aAVG = (sqrtRhoL * aL + sqrtRhoR * aR) / denom
-
-    # # Clerc (2000), Sec. 3.3: the HEM sound speed jumps at the saturation curve,
-    # # so at faces whose nodes lie on either side of it, the smaller sound speed
-    # # is used instead of the average.
-    # twoPhaseMask = fluidState["twoPhaseMask"]
-    # straddles = twoPhaseMask[:-1] != twoPhaseMask[1:]
-    # aAVG = np.where(straddles, np.minimum(aL, aR), aAVG)
 
     # compute the characteristic jumps due to initial conditions. Some delta's
     # are precomputed for efficiency.
