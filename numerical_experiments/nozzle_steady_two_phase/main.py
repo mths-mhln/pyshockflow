@@ -15,7 +15,7 @@ from pyshockflow import Config
 # configFile = "inputs/config_files/petruccelli/P2.ini"
 # configFile = "inputs/config_files/petruccelli/P3.ini"
 # configFile = "inputs/config_files/petruccelli/P4.ini"
-configFile = "inputs/config_files/berana/B1.ini"
+# configFile = "inputs/config_files/berana/B1.ini"
 # configFile = "inputs/config_files/berana/B2.ini"
 # configFile = "inputs/config_files/berana/B3.ini"
 
