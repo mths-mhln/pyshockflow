@@ -52,10 +52,10 @@ All: Roe-Arabi flux, first order, global time stepping, HEOS (CoolProp).
 | L1, L5 smooth | CO2 | 250 | 0.8, 0.5 | linear | 0.2 | no | hem | no friction | transparent | 1e-5, 20 |
 | P1-P4 | CO2 | 600 | 0.8 | linear | 0.2 | no | hem | 2 | outlet | 1e-5, 20 |
 | B1-B3 | CO2 | 1600 | 0.8 | linear | 0.2 | no | hem | 2 | outlet | 1e-5, 20 |
-| NA_6b | CO2 | 400 | 0.4 | isentropic_choked | no | yes | **hem** | 6.2 | outlet | off |
-| NA_7d, NA_9b | CO2 | 400 | 0.4 | isentropic_choked | no | yes | wood | 6.2 | outlet | off |
+| NA_6b | CO2 | 400 | 0.4 | isentropic_choked | no | yes | **hem** | 6.2 | outlet | 1e-5, 20 |
+| NA_7d, NA_9b | CO2 | 400 | 0.4 | isentropic_choked | no | yes | wood | 6.2 | outlet | 1e-5, 20 |
 | ZE_2a, ZE_10a | R134a | 200 | 0.4 | isentropic_choked | no | yes | wood | 9.4 | outlet | 1e-5, 20 |
-| MD_20d | water | 200 | 0.4 | linear | no | yes | wood | 9.4 | transparent | off |
+| MD_20d | water | 200 | 0.4 | linear | no | yes | wood | 9.4 | transparent | 1e-5, 20 |
 | MD_120a | water | 200 | 0.4 | linear | no | yes | wood | 9.4 | transparent | 1e-5, 20 |
 
 NA_7d also sets `TRIPLE_POINT_CLAMP_BOOL = True`. Ask the author whether NA_6b with `hem` is
