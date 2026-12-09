@@ -739,10 +739,10 @@ class Config:
         return value
 
     def twoPhaseSoundSpeedModel(self) -> str:
-        """Sound speed of two-phase states: 'hem' (default), 'wood' or 'brennen' (CO2 only),
+        """Sound speed of two-phase states: 'hem' (default) or 'wood',
         see FluidReal.computeSoundSpeed_p_rho."""
         return self._get_str("FLUID", "TWO_PHASE_SOUND_SPEED_MODEL", lower = True,
-                             inputOptions = ["hem", "wood", "brennen"], default = "hem")
+                             inputOptions = ["hem", "wood"], default = "hem")
 
     def triplePointClampBool(self) -> bool:
         """Set states below the triple line to the triple-point pressure instead of failing,

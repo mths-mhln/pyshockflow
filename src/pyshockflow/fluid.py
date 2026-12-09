@@ -149,7 +149,7 @@ class FluidReal():
     def __init__(self, fluid_name, fluid_library, fluid_property_extraction_method, print_error=True,
                  two_phase_sound_speed_model="hem", triple_point_clamp=False):
         """two_phase_sound_speed_model selects the sound speed of two-phase states, see
-        computeSoundSpeed_p_rho: "hem" (default), "wood" or "brennen". triple_point_clamp
+        computeSoundSpeed_p_rho: "hem" (default) or "wood". triple_point_clamp
         sets states below the triple line to the triple-point pressure, see
         computePressure_rho_e."""
         self.fluid_name = fluid_name
@@ -162,13 +162,8 @@ class FluidReal():
             self.fluid = FP.AbstractState_v2(fluid_library, fluid_name)
 
         self.two_phase_sound_speed_model = two_phase_sound_speed_model.lower()
-        if self.two_phase_sound_speed_model not in ("hem", "wood", "brennen"):
-            raise ValueError(f"two_phase_sound_speed_model must be 'hem', 'wood' or 'brennen', got '{two_phase_sound_speed_model}'.")
-        if self.two_phase_sound_speed_model == "brennen":
-            # the coefficient of the liquid term of Brennen's formulation is fitted for CO2 only
-            if fluid_name.lower() not in ("co2", "carbondioxide", "r744"):
-                raise ValueError(f"The Brennen sound speed is only available for CO2, got '{fluid_name}'.")
-            self.p_crit = FP.PropsSI("Pcrit", fluid_object=self.fluid)
+        if self.two_phase_sound_speed_model not in ("hem", "wood"):
+            raise ValueError(f"two_phase_sound_speed_model must be 'hem' or 'wood', got '{two_phase_sound_speed_model}'.")
         self.triple_point_clamp = triple_point_clamp
 
     # -------------------------------------------------------------
@@ -285,10 +280,6 @@ class FluidReal():
           mixture is the harmonic mean of those of the saturated phases, weighted with their
           volume fractions (Romei, PhD thesis, Eq. 4.24). It equals the HEM without the
           heat exchange between the phases, and is continuous at the saturated liquid line.
-        - "brennen": Brennen (2005), in which only part of the liquid exchanges heat with the
-          vapour, simplified for CO2 (Romei, PhD thesis, Eq. 4.26). As its sound speed tends
-          to infinity at the saturated liquid line, it is limited to the sound speed of the
-          saturated liquid, as Romei did.
 
         twoPhaseMask is optional: pass the mask of computeTwoPhaseMask_p_rho if it is
         already known for these states, to avoid computing the phase twice."""
@@ -310,13 +301,6 @@ class FluidReal():
             soundSpeed_V, rho_V, c_p_V = FP.PropsSI(("A", "D", "Cpmass"), "P", p, "Q", 1, self.fluid)
             alpha_V = y_V * (rho/rho_V)
             alpha_L = y_L * (rho/rho_L)
-
-            if self.two_phase_sound_speed_model == "brennen":
-                # Romei, Eq. 4.26: the vapour behaves isothermally, the liquid is incompressible,
-                # and a fraction alpha_V of the liquid evaporates with 2.1 (p/p_crit)^-0.566 for CO2.
-                compressibility = (2.1 * alpha_L * alpha_V * self.p_crit**0.566 / p**1.566
-                                   + alpha_V / p)
-                return np.minimum((rho * compressibility)**(-0.5), soundSpeed_L)
 
             # 1/(rho a^2) of Wood (Romei, Eq. 4.24)
             compressibility = alpha_L / (rho_L * soundSpeed_L**2) + alpha_V / (rho_V * soundSpeed_V**2)
