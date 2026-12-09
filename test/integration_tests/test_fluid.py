@@ -13,7 +13,7 @@ from fluid_properties.coolprop_interface import CoolPropAbstractState_v2
 @pytest.fixture
 def fluid_real_obj(request):
     fluid_name = request.param
-    return FluidReal(fluid_name, "REFPROP", "abstractstate_v2")
+    return FluidReal(fluid_name, "HEOS", "abstractstate_v2")
 
 @pytest.mark.parametrize(
     ("fluid_real_obj", "verification_data_path"),
@@ -28,13 +28,12 @@ def fluid_real_obj(request):
 def test_CM56_SOS_testing_test_1(fluid_real_obj, verification_data_path):
     """ 
     Pytest to verify the computeSoundSpeed_p_rho method of the FluidReal class.
-    For two fluids of interest, five test cases will be run: 
+    For two fluids of interest, four test cases will be run: 
     1) an isentropic expansion from liquid to liquid-vapor mixture,
     2) an isothermal process from liquid-vapor mixture to vapor,
     3) a set of thdy states running parallel to the saturation dome at +001% it's temperature value
     4) a set of thdy states running parallel to the saturation dome at -001% it's temperature value
-    5) a set of thdy states running parallel to the saturation dome at +000% it's temperature value
-    The latter three check if the function behaves well close to the saturation dome and 
+    The latter two check if the function behaves well close to the saturation dome and 
     returns single phase speeds of sound or two-phase speeds of sound as appropriate.
     For more info, see the script test/tests_nozzle_steady_two_phase/integration_tests/scripts/generate_data_test_fluid/generate_data_test_fluid.py
     """
@@ -47,7 +46,6 @@ def test_CM56_SOS_testing_test_1(fluid_real_obj, verification_data_path):
     # "isothermal_process": {"thdy_coords": np.2darray([...]), "sound_speed": np.1darray([...])}
     # "parallel_plus_001": {"thdy_coords": np.2darray([...]), "sound_speed": np.1darray([...])}
     # "parallel_minus_001": {"thdy_coords": np.2darray([...]), "sound_speed": np.1darray([...])}
-    # "parallel_000": {"thdy_coords": np.2darray([...]), "sound_speed": np.1darray([...])}
     # }
     # where the thdy_coords are S, T coordinates.
 
@@ -83,14 +81,7 @@ def test_CM56_SOS_testing_test_1(fluid_real_obj, verification_data_path):
     sound_speed = fluid_real_obj.computeSoundSpeed_p_rho(p, rho)
     assert sound_speed == pytest.approx(expected_sound_speed, rel=1e-3), "CM56_SOS_testing_test_1 - assert case 4 - parallel_minus_001 failed"
 
-    # assert case 5 - parallel_000
-    thdy_coords = data["parallel_000"]["thdy_coords"]
-    p = FP.PropsSI("P", "T", thdy_coords[:, 1], "S", thdy_coords[:, 0], fluid_real_obj.fluid)
-    rho = FP.PropsSI("D", "T", thdy_coords[:, 1], "S", thdy_coords[:, 0], fluid_real_obj.fluid)
-    expected_sound_speed = data["parallel_000"]["sound_speed"]
-    sound_speed = fluid_real_obj.computeSoundSpeed_p_rho(p, rho)
-    assert sound_speed == pytest.approx(expected_sound_speed, rel=1e-3), "CM56_SOS_testing_test_1 - assert case 5 - parallel_000 failed"
-    
+
 
 
 @pytest.mark.parametrize(
@@ -189,11 +180,11 @@ def test_CM92_CoolProp_mixture_thdy_properties(fluid_real_obj, verification_data
     with open(verification_data_path, "rb") as f:
         data = pickle.load(f)
 
-    # data structure
-    # {"D": {"vals": np.2darray([...]), "coords": (S_grid, T_grid)},
-    #  "U": {"vals": np.2darray([...]), "coords": (S_grid, T_grid)},
-    #  "P": {"vals": np.2darray([...]), "coords": (S_grid, T_grid)},
-    #  "Q": {"vals": np.2darray([...]), "coords": (S_grid, T_grid)}}
+    # data structure: the values at the two-phase states of the (S, T) grid only
+    # {"D": {"vals": np.1darray([...]), "coords": (S, T)},
+    #  "U": {"vals": np.1darray([...]), "coords": (S, T)},
+    #  "P": {"vals": np.1darray([...]), "coords": (S, T)},
+    #  "Q": {"vals": np.1darray([...]), "coords": (S, T)}}
 
     AS = CoolPropAbstractState_v2(fluid_real_obj.fluid_library, fluid_real_obj.fluid_name)
 
@@ -212,10 +203,6 @@ def test_CM92_CoolProp_mixture_thdy_properties(fluid_real_obj, verification_data
         # all fluid-dynamic libraries and may have to be extended in the future, but for now 
         # the two-phase flow implementation only works for CoolProp, so this is sufficient.
         # I use the AS object due to it's verbose option, which suppresses the CoolProp warnings.
-
-        # drop all NaN values, for assertion testing.
-        prop_eval = prop_eval[~np.isnan(prop_eval)]    
-        # print(np.sum(np.isnan(prop_eval)))
 
         # compare the computed property with the expected property from the verification data
         expected_prop_eval = data[prop_type]["vals"].ravel()

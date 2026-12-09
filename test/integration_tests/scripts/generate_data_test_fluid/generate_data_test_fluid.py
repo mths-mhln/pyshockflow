@@ -30,6 +30,10 @@ from thermoplot.config import Config
 
 plotting = True
 
+# Property library of all verification data. HEOS (CoolProp) rather than REFPROP, so
+# that the tests can run without a REFPROP installation, e.g. on a GitHub-hosted runner.
+LIBRARY = "HEOS"
+
 
 
 #########################################################
@@ -37,9 +41,9 @@ plotting = True
 #########################################################
 # Test 1: Saturation dome testing
 # ===============================
-# SOS test 1 consists of 5 cases, testing the ability of the 
+# SOS test 1 consists of 4 cases, testing the ability of the 
 # computeSoundSpeed_p_rho function to compute the sound speed for thdy states 
-# close to the saturation dome. The five cases are:
+# close to the saturation dome. The four cases are:
 # 1) isentropic expansion case: a set of thdy states with constant entropy 
 #    expanding from subcooled fluid to the two -phase region at quality ~0.3
 # 2) isothermal process case: a set of thdy states with constant temperature 
@@ -50,8 +54,9 @@ plotting = True
 #    at +001% it's temperature value.
 # 4) parallel minus 001 case: a set of thdy states running parallel to the saturation dome 
 #    at -001% it's temperature value.
-# 5) parallel 000 case: a set of thdy states running parallel to the saturation dome
-#    at exactly it's temperature value.
+# States exactly on the saturation dome are not tested: there, the phase is decided by the
+# round-off of the property library, which can differ between libraries, versions and
+# platforms, so that the sound speed jumps between its single-phase and two-phase value.
 #
 # I believe that these cases perform an exhaustive test of computeSoundSpeed_p_rho's ability to return sensible values
 # close to the saturation dome.
@@ -89,7 +94,7 @@ fluid_data = {
 
 for fluid in fluid_data.keys():
     # instantiate fluid_real object whose method, computeSoundSpeed_p_rho, will be tested
-    fluid_real_obj = FluidReal(fluid, "REFPROP", "abstractstate_v2")
+    fluid_real_obj = FluidReal(fluid, LIBRARY, "abstractstate_v2")
 
     # extract thermodynamic dome (T, S) coordinates for the fluids the method will be 
     # tested on. The thermoplot built-in functionality is used for this purpose. 
@@ -98,26 +103,24 @@ for fluid in fluid_data.keys():
     input_file_path = fluid_data[fluid]["config_file"]
     fig = thermoplot_cached(input_file_path)
     axes = fig.get_axes()
-    AS = CoolPropAbstractState_v2("REFPROP", fluid)
+    AS = CoolPropAbstractState_v2(LIBRARY, fluid)
     config = Config(config_file=input_file_path)
     config.get_thermoplot_settings()
     dome_coords = construct_saturation_dome(config, AS)
     if plotting:
         plt.show()
 
-    # instantiate dictionary containing the verification data for the five test cases. 
+    # instantiate dictionary containing the verification data for the four test cases. 
     data_dict = dict.fromkeys(
         ["isentropic_expansion", 
         "isothermal_process", 
         "parallel_plus_001", 
-        "parallel_minus_001", 
-        "parallel_000"], 
+        "parallel_minus_001"], 
         None)
     data_dict["isentropic_expansion"] = dict.fromkeys(["thdy_coords", "sound_speed"], None)
     data_dict["isothermal_process"] = dict.fromkeys(["thdy_coords", "sound_speed"], None)
     data_dict["parallel_plus_001"] = dict.fromkeys(["thdy_coords", "sound_speed"], None)
     data_dict["parallel_minus_001"] = dict.fromkeys(["thdy_coords", "sound_speed"], None)
-    data_dict["parallel_000"] = dict.fromkeys(["thdy_coords", "sound_speed"], None)
 
 
     # build isentropic expansion case for fluid:
@@ -166,18 +169,13 @@ for fluid in fluid_data.keys():
     data_dict["parallel_minus_001"]["thdy_coords"] = thdy_coords
     data_dict["parallel_minus_001"]["sound_speed"] = sound_speeds
 
-    # build the parallel 000 case for fluid
-    # the parallel 000 case is a set of thdy states running parallel to the saturation dome 
-    # at exactly it's temperature value.
-    dome_coords_5 = copy.deepcopy(dome_coords)
-    dome_coords_5[:, 1] *= 1.0
-    P = AS.PropsSI("P", "T", dome_coords_5[:, 1], "S", dome_coords_5[:, 0])
-    rho = AS.PropsSI("D", "T", dome_coords_5[:, 1], "S", dome_coords_5[:, 0])
-    sound_speeds = np.array([fluid_real_obj.computeSoundSpeed_p_rho(p, rho) for p, rho in zip(P, rho)])
-    thdy_coords = np.column_stack((dome_coords_5[:, 0], dome_coords_5[:, 1]))
-    data_dict["parallel_000"]["thdy_coords"] = thdy_coords
-    data_dict["parallel_000"]["sound_speed"] = sound_speeds
-    
+    # states where the library gives no sound speed (near the critical point) are left out,
+    # since whether it fails there can depend on the library version and platform.
+    for case in data_dict.values():
+        valid = np.isfinite(case["sound_speed"])
+        case["thdy_coords"] = case["thdy_coords"][valid]
+        case["sound_speed"] = case["sound_speed"][valid]
+
     # save dict as pkl file
     with open(fluid_data[fluid]["data_file_path"], "wb") as f:
         pickle.dump(data_dict, f)
@@ -195,8 +193,8 @@ for i, col in enumerate(df.columns):
     data[col] = df.iloc[1:, i].values
 
 # Instantiate necessary objects
-AS = CoolPropAbstractState_v2("REFPROP", "Water")
-fluid_real_obj = FluidReal("Water", "REFPROP", "abstractstate_v2")
+AS = CoolPropAbstractState_v2(LIBRARY, "Water")
+fluid_real_obj = FluidReal("Water", LIBRARY, "abstractstate_v2")
 
 # Test requires some additional calculations to convert quality into void fraction
 alpha_V = data["alpha_V"]
@@ -356,10 +354,11 @@ def _computeSingleSoundSpeed_de_lorenzo_p_rho(p: float, rho: float, AS: CoolProp
 # instantiate abstractstate for fluid object. In the computeSoundSpeed_p_rho method, 
 # the fluid object is instantiated as attribute to the class, but this internal routine
 # cannot be used for the new implementation that will be used right now.
-AS = CoolPropAbstractState_v2("REFPROP", "water")
+AS = CoolPropAbstractState_v2(LIBRARY, "water")
 
-# set up common input
-Q = np.linspace(0, 1, 10000) 
+# set up common input. The saturated end points (Q = 0 and 1) lie exactly on the dome,
+# where the phase depends on the round-off of the property library, and are left out.
+Q = np.linspace(0, 1, 10000)[1:-1]
 p = np.ones_like(Q) * 0.1e6  # 0.1 MPa
 rho = AS.PropsSI("D", "P", p, "Q", Q)
 
@@ -407,7 +406,7 @@ with open("../../data/test_fluid/CM56_SOS_testing_test_3.pkl", "wb") as f:
 # errors can only be CoolProp related and are hence considered unlikely.
 
 # fluid property extraction method
-AS = CoolPropAbstractState_v2("REFPROP", "R1234ze(E)")
+AS = CoolPropAbstractState_v2(LIBRARY, "R1234ze(E)")
 
 # Instantiate thermoplot configuration file, and extract the domain boundaries
 input_file_path = "config/R1234ze(E).ini"
@@ -438,6 +437,15 @@ S_norm_grid, T_norm_grid = np.meshgrid(S_norm, T_norm)   # shape (n_pts, n_pts)
 # specify properties of which to evaluate gradient and instantiate total derivatives
 properties = ["D", "U", "P", "Q"]
 prop_vals = {}
+
+# Only the two-phase states are stored and tested, since the test concerns the mixture
+# properties. Outside the dome, the libraries differ in which states they accept (REFPROP
+# returns no state for compressed liquid at high pressure, HEOS extrapolates) and in the
+# quality they assign to single-phase states, which says nothing about the mixture.
+Q_grid = AS.PropsSI("Q", "T", T_grid.ravel(), "S", S_grid.ravel(), verbose=False).reshape(T_grid.shape)
+# A margin of 1e-4 in quality keeps out the states on the edge of the dome, whose phase
+# depends on the round-off of the property library.
+two_phase = (Q_grid > 1e-4) & (Q_grid < 1 - 1e-4)
 
 for prop_name in properties:
     # instantiate dict
@@ -471,8 +479,9 @@ for prop_name in properties:
         axes[0].set_ylabel('Temperature (T) [K]')
         plt.show()
     
-    # drop all NaN values, for assertion testing. 
-    prop_vals[prop_name]["vals"] = prop_vals[prop_name]["vals"][~np.isnan(prop_vals[prop_name]["vals"])]
+    # keep the two-phase states only, together with their coordinates
+    prop_vals[prop_name]["vals"] = prop_grid[two_phase]
+    prop_vals[prop_name]["coords"] = (S_grid[two_phase], T_grid[two_phase])
 
 # store prop vals
 with open("../../data/test_fluid/CM92_CoolProp_mixture_thdy_properties.pkl", "wb") as f:
