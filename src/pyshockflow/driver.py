@@ -1456,7 +1456,7 @@ class Driver:
                 )
 
             # Check for NaNs / Infs and abort with a diagnostic if found.
-            diverged = checkSimulationStatus(fluidState, meshData, fluidModel, dt)
+            diverged = checkSimulationStatus(fluidState, meshData, fluidModel, dt, config, resultsSubdirPath)
             if diverged:
                 # save diverged step for analysis
                 saveSingleIterResult(
@@ -2584,13 +2584,14 @@ def computeSourceTerms(config, meshData, fluidModel, fluidState):
 #  Diagnostics and output
 # -----------------------------------------------------------------------------
 
-def checkSimulationStatus(fluidState, meshData, fluidModel, dt):
+def checkSimulationStatus(fluidState, meshData, fluidModel, dt, config, resultsSubdirPath):
     """
     Check for NaN or Inf values in the density and pressure fields and abort
     the simulation with a diagnostic message if any are found.
 
     The maximum local CFL number is printed to help identify the region where
-    the solution has diverged, and a plot of the CFL distribution is displayed.
+    the solution has diverged, and a plot of the CFL distribution with the nozzle
+    contour is saved as divergence_cfl.pdf in the results folder and displayed.
 
     Arguments
     ---------
@@ -2599,6 +2600,10 @@ def checkSimulationStatus(fluidState, meshData, fluidModel, dt):
     fluidModel : FluidIdeal or FluidReal
     dt : float or np.ndarray
         The timestep that was just used (needed for the CFL diagnostic).
+    config : Config
+        Configuration object, for the topology of the device.
+    resultsSubdirPath : pathlib.Path
+        Results folder, to which the figure is saved.
 
     Returns
     -------
@@ -2625,14 +2630,37 @@ def checkSimulationStatus(fluidState, meshData, fluidModel, dt):
     print("###############################  EXIT ##################################")
     print()
 
-    # save the diverged step for analysis
-    
+    # Imported here, since post_processing imports this module.
+    from pyshockflow.post_processing import use_plot_style, TNAVY
 
-    plt.figure()
-    plt.plot(meshData["xMeshNodes"][1:-1], cfl)
-    plt.xlabel("x [m]")
-    plt.ylabel("CFL [-]")
-    plt.grid(alpha=0.3)
+    use_plot_style()
+    x = meshData["xMeshNodes"][1:-1]
+    y = meshData["yMeshNodes"][1:-1]
+    xUnit = "mm" if x[-1] - x[0] < 1.0 else "m"
+    xScale = 1e3 if xUnit == "mm" else 1.0
+
+    fig, ax = plt.subplots(figsize=(6.2, 3.0))
+    ax.plot(x * xScale, cfl, color=TNAVY)
+    ax.set_xlabel(rf"Axial position $x$ ({xUnit})")
+    ax.set_ylabel(r"Local CFL number (-)")
+    ax.set_xlim(x[0] * xScale, x[-1] * xScale)
+
+    # Nozzle contour as a grey silhouette on its own axis, as in the profile figures
+    # of post_processing.
+    axGeometry = ax.twinx()
+    axGeometry.fill_between(x * xScale, 0, y * xScale, color="0.85", linewidth=0)
+    axGeometry.plot(x * xScale, y * xScale, color="0.3", linewidth=1.5)
+    axGeometry.set_ylim(0, y.max() * xScale / 0.35)
+    contourName = r"Half-height $y$" if config.deviceTopology() == "planar" else r"Radius $r$"
+    axGeometry.set_ylabel(f"{contourName} ({xUnit})", color="0.4")
+    axGeometry.tick_params(axis="y", which="both", colors="0.4")
+    ax.tick_params(which="both", right=False)
+    ax.set_zorder(axGeometry.get_zorder() + 1)
+    ax.patch.set_visible(False)
+
+    figurePath = Path(resultsSubdirPath) / "divergence_cfl.pdf"
+    fig.savefig(figurePath)
+    print(f"Saved figure: {figurePath}")
     plt.show()
 
     return True
