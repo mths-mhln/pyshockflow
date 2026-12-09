@@ -142,10 +142,6 @@ validationData = VandVSpec(
         "Pressure": (
             # "validation_data/lettieri/L1_friction__pressure.csv",
             # "validation_data/lettieri/L5_friction__pressure.csv",
-            # "validation_data/petruccelli/P1_friction__pressure.csv",
-            # "validation_data/petruccelli/P2_friction__pressure.csv",
-            # "validation_data/petruccelli/P3_friction__pressure.csv",
-            # "validation_data/petruccelli/P4_friction__pressure.csv",
             # "validation_data/moby_dick/MD_20d__pressure.csv",               # legend: "Super Moby Dick"
             # "validation_data/moby_dick/MD_120a__pressure.csv",              # legend: "Super Moby Dick"
             # "validation_data/nakagawa/NA_6b__pressure.csv",                 # legend: "Nakagawa et al."
