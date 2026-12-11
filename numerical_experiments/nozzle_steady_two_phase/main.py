@@ -37,7 +37,7 @@ from pyshockflow import Config
 # configFile = "inputs/config_files/nakagawa/NA_9b.ini"
 
 # configFile = "inputs/config_files/zhu_elbel/ZE_2a.ini"
-# configFile = "inputs/config_files/zhu_elbel/ZE_10a.ini"
+configFile = "inputs/config_files/zhu_elbel/ZE_10a.ini"
 
 # configFile = "inputs/config_files/CM-10.2/test_conf.ini"
 # configFile = "inputs/config_files/CM-11.3/L1_smooth_flipped.ini"
