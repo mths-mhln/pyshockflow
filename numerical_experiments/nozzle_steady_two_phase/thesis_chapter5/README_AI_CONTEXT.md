@@ -28,7 +28,11 @@ not polished prose.
 | `postprocess_chapter5.py` | per case: pressure, Mach and phase-fraction profiles with reference data, residual and convergence histories (tool functions); for all cases: `Figures/thesis_chapter5/summary.csv` and `summary_table.tex` |
 | `ts_isentropes.py` | T-s diagrams: computed expansion paths over their inlet isentropes, saturation dome, spinodals, metastable region (CO2; water and R134a) |
 | `water_hammer.py` | Chapter 4 figure: NA_9b start-up with `linear` against `isentropic_choked`; runs both (~1 min with HEOS) and prints the quoted numbers |
-| `wall_times.csv` | (you create it) `case,wall_time_min`, from the author's timers; merged into the table |
+| `chapter5_figures.py` | the compact figures and tables of the chapter draft: pressure of all cases in two multi-panel figures, convergence figure (`drift.csv`), results, mass flow and case tables, appendix with all configuration files; reads `summary.csv`, so run `postprocess_chapter5.py` first |
+| `wall_times.csv` | `case,wall_time_min`, from the "Elapsed time" line of `terminal_outputs/<set>/<case>.txt`; merged into the table |
+
+The chapter draft itself is in `12_thesis_report/05_numerical_experiments/` of the thesis folder, with
+its own README (open points, numbers behind the text).
 
 Run everything from `nozzle_steady_two_phase/` or anywhere: the scripts resolve paths themselves.
 
@@ -42,24 +46,34 @@ python thesis_chapter5/water_hammer.py --plot-only        # if Results/water_ham
 A run stopped with Ctrl+C assembles `Results.pik` as at `MAX_TIME`; a second Ctrl+C leaves only
 step files, which `postprocess_chapter5.py` does not read (restart and stop it once to assemble).
 
-## Case settings on main (ea0c0a3), from the configs
+## Case settings, from the configs (runs of 10 December 2026)
 
 All: Roe-Arabi flux, first order, global time stepping, HEOS (CoolProp).
 
-| Cases | Fluid | Nodes | CFL | Init. | Entropy fix | Low-Mach fix | Two-phase c | k_s (um) | Right BC | Conv. check |
-|---|---|---|---|---|---|---|---|---|---|---|
-| L1, L5 friction | CO2 | 250 | 0.8, 0.7 | linear | 0.2 | no | hem | 0 | transparent | 1e-5, 20 |
-| L1, L5 smooth | CO2 | 250 | 0.8, 0.5 | linear | 0.2 | no | hem | no friction | transparent | 1e-5, 20 |
-| P1-P4 | CO2 | 600 | 0.8 | linear | 0.2 | no | hem | 2 | outlet | 1e-5, 20 |
-| B1-B3 | CO2 | 1600 | 0.8 | linear | 0.2 | no | hem | 2 | outlet | 1e-5, 20 |
-| NA_6b | CO2 | 400 | 0.4 | isentropic_choked | no | yes | **hem** | 6.2 | outlet | 1e-5, 20 |
-| NA_7d, NA_9b | CO2 | 400 | 0.4 | isentropic_choked | no | yes | wood | 6.2 | outlet | 1e-5, 20 |
-| ZE_2a, ZE_10a | R134a | 200 | 0.4 | isentropic_choked | no | yes | wood | 9.4 | outlet | 1e-5, 20 |
-| MD_20d | water | 200 | 0.4 | linear | no | yes | wood | 9.4 | transparent | 1e-5, 20 |
-| MD_120a | water | 200 | 0.4 | linear | no | yes | wood | 9.4 | transparent | 1e-5, 20 |
+| Cases | Fluid | Area | Nodes | CFL | Init. | Entropy fix | Low-Mach fix | Two-phase c | k_s (um) | Right BC | Conv. check |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| L1, L5 friction | CO2 | planar | 250 | 0.8, 0.7 | linear | 0.2 | no | hem | 0 | transparent | 1e-5, 20 |
+| L1, L5 smooth | CO2 | planar | 250 | 0.8, 0.5 | linear | 0.2 | no | hem | no friction | transparent | 1e-5, 20 |
+| P1-P4 | CO2 | axisym. | 600 | 0.8 | linear | 0.2 | no | hem | 2 | outlet | 1e-5, 20 |
+| B1-B3 | CO2 | planar | 400 | 0.8 | linear | 0.2 | no | hem | 2 | outlet | 1e-5, 20 |
+| NA_6b, NA_7d, NA_9b | CO2 | planar | 400 | 0.4 | isentropic_choked | no | yes | wood | 6.2 | outlet | 1e-5, 20 |
+| ZE_2a, ZE_10a | R134a | axisym. | 200 | 0.4 | isentropic_choked | no | yes | wood | 9.4 | outlet | 1e-5, 20 |
+| MD_20d | water | axisym. | 200 | 0.4 | linear | no | yes | wood | 9.4 | transparent | 1e-5, 20 |
+| MD_120a | water | axisym. | 200 | 0.4 | linear | no | yes | wood | 9.4 | transparent | 1e-5, 20 |
 
-NA_7d also sets `TRIPLE_POINT_CLAMP_BOOL = True`. Ask the author whether NA_6b with `hem` is
-intended (all other Tammone cases use `wood`, which Chapter 4 says was needed to run them).
+NA_7d also sets `TRIPLE_POINT_CLAMP_BOOL = True`. The author accepts B1-B3 on 400 nodes (Cioffi et
+al. used 1600). The Nakagawa nozzles are rectangular: planar, with Tammone's mass flow rates
+reproduced for a depth of 3.00 mm (Tammone's Table 3.4 calls all nozzles axisymmetric, which does not
+hold for NA).
+
+Known issues (December 2026):
+- `inputs/nozzle_geometries/nozzle_zhu_elbel.csv` ends at x = 20.0 mm, but the nozzle ends at
+  9.9 + 20.0 = 29.9 mm (Tammone Table 3.4); the ZE results are on a too short diverging section.
+- `FluidReal.computeQuality_p_rho` returns 0 for every single-phase state, so that the tool's phase
+  colours call vapour "liquid" and its liquid mass fraction is 1 in the vapour; `chapter5_figures.py`
+  sets single-phase states from the side of the critical point instead.
+- The mass flow rate at the nodes differs by 4 to 15 % between inlet, throat and outlet in the
+  flashing cases (discretization error); compare ranges, not the throat value alone.
 
 ## Chapter 5 figure set (what the author wants)
 
