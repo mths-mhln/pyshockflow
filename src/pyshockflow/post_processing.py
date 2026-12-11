@@ -1639,6 +1639,114 @@ def generate_convergence_history_figs(
     return figures
 
 
+def generate_convergence_summary_figs(
+    resultsFolders: list[str],
+    scaled: bool = True,
+    legendTitle: Optional[str] = None,
+    legendLocation: str = "best",
+    saveFigures: bool = True,
+    figuresFolder: str | Path = "Figures",
+    figureFormats: tuple[str, ...] = ("pdf",),
+    figureSize: tuple[float, float] = (6.2, 6.6),
+    fontSize: float = 10,
+) -> list[plt.Figure]:
+    """Plot for every results folder one figure with three panels sharing the iteration axis:
+
+    1. Top: residuals of the mass, momentum and energy equation (logarithmic axis).
+       With scaled=True, each residual is divided by its largest value in the first
+       five iterations, so that the decrease can be read in orders of magnitude.
+    2. Middle: mass flow rate rho*u*A at the inlet, the throat and the outlet (first
+       interior node, interior node of smallest area, last interior node), at the
+       stored steps. In a steady state the three are constant and equal.
+    3. Bottom: largest difference over the interior nodes between each stored step
+       and the last one, for the mass flow rate (divided by its last value at the
+       throat) and for the pressure (divided by its last largest value), on a
+       logarithmic axis. This estimates the iterative error and holds only if the
+       last step is itself converged.
+
+    Parameters
+    ----------
+    resultsFolders:
+        Results folders to plot, one figure each.
+    scaled:
+        If True, divides each residual by its largest value in the first five iterations.
+    legendTitle, legendLocation:
+        Optional header of the legend box of the top panel and matplotlib location
+        string of its legend.
+    saveFigures:
+        If True, saves every figure as <figuresFolder>/<case path>/convergence_summary.<format>,
+        with the case path as in generate_fluid_state_var_profile_figs().
+    figuresFolder, figureFormats, figureSize, fontSize:
+        As in generate_fluid_state_var_profile_figs().
+
+    Returns
+    -------
+    list[matplotlib.figure.Figure]
+        One figure per results folder, in the same order.
+    """
+    use_plot_style(fontSize)
+    figures = []
+    for resultsFolder, history in collect_results_by_folder(resultsFolders).items():
+        # --- residuals ---
+        residuals = history["residualHistory"]
+        if len(residuals["iterIdx"]) == 0:
+            raise ValueError(f"{resultsFolder}: no residuals were saved for this run.")
+
+        # --- stored steps ---
+        iterations = history["iterIdxHistory"]
+        state = history["fluidStateHistory"]
+        area = history["meshData"]["deviceAreaAtMeshNodes"][1:-1, None]
+        massFlow = state["Density"][1:-1] * state["Velocity"][1:-1] * area
+        pressure = state["Pressure"][1:-1]
+        throat = np.argmin(area)
+
+        fig, (axRes, axFlow, axChange) = plt.subplots(3, 1, figsize=figureSize, sharex=True)
+        fig.canvas.manager.set_window_title(f"{resultsFolder}: Convergence summary")
+
+        # Top: residuals
+        for color, equation in zip(LINE_COLORS, ("Mass", "Momentum", "Energy")):
+            values = residuals[equation] / (np.max(residuals[equation][:5]) if scaled else 1.0)
+            axRes.plot(residuals["iterIdx"], values, color=color, linewidth=1.0, label=equation, zorder=3)
+        axRes.set_yscale("log")
+        axRes.set_ylabel("Scaled residual" if scaled else "Residual")
+        legend = axRes.legend(
+            loc=legendLocation, title=legendTitle,
+            title_fontproperties={"weight": "bold"}, alignment="left",
+        )
+        if legendTitle:
+            fig.add_artist(_LegendHeaderRule(legend))
+
+        # Middle: mass flow rate at inlet, throat and outlet
+        for color, (label, node) in zip(LINE_COLORS, (("Inlet", 0), ("Throat", throat), ("Outlet", -1))):
+            axFlow.plot(iterations, massFlow[node], color=color, linewidth=1.0, label=label, zorder=3)
+        unit = "kg/(m s)" if history["config"].deviceTopology() == "planar" else "kg/s"
+        axFlow.set_ylabel(rf"Mass flow rate $\dot{{m}}$ ({unit})")
+        axFlow.legend()
+
+        # Bottom: change of the stored steps with respect to the last one
+        for color, (label, values, scale) in zip(LINE_COLORS, (
+            ("Mass flow rate", massFlow, abs(massFlow[throat, -1])),
+            ("Pressure", pressure, np.max(np.abs(pressure[:, -1]))),
+        )):
+            change = np.max(np.abs(values[:, :-1] - values[:, -1:]), axis=0) / scale
+            axChange.plot(iterations[:-1], change, color=color, linewidth=1.0, label=label, zorder=3)
+        axChange.set_yscale("log")
+        axChange.set_xlabel("Iteration")
+        axChange.set_ylabel("Change to last step")
+        axChange.legend()
+
+        axChange.set_xlim(
+            min(residuals["iterIdx"][0], iterations[0]),
+            max(residuals["iterIdx"][-1], iterations[-1]),
+        )
+
+        if saveFigures:
+            outputFolder = _figure_output_folder(Path(figuresFolder), [_case_path(resultsFolder, history)])
+            _save_figure(fig, outputFolder / "convergence_summary", figureFormats)
+        figures.append(fig)
+
+    return figures
+
 
 
 

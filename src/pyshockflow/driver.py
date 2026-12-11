@@ -926,7 +926,7 @@ class Driver:
             mass flow, such that rho*u*A is the same at every node.
 
             On the isentrope of the inlet total state (s0, h0), the mass flux is
-            G(p) = rho(p, s0) * sqrt(2 (h0 - h(p, s0))). It vanishes at the total pressure
+            G(p) = rho(p, s0) * sqrt(2 (h0 - h(p, s0))). It approaches 0 when nearing the total pressure
             and at low pressure; at its maximum G*, dG/dp = 0 gives u^2 = (dp/drho)_s, the
             sound speed of the equation of state, so the choked mass flow is G* times the
             throat area. Every node gets the pressure at which G(p) = mdot / A: the subsonic
