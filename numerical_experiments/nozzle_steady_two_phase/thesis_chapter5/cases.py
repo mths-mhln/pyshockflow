@@ -49,46 +49,39 @@ def _berana(n):
     )
 
 
-def _nakagawa(case, verification):
+def _nakagawa(case):
+    # verification: the 1D HEM of Tammone (2023, Fig. 3.13 and 3.14), isentropic
     return dict(
         group="tammone",
         config=f"inputs/config_files/nakagawa/{case}.ini",
-        verification=[(f"{VER}/nakagawa/{case}__pressure_{suffix}.csv", label) for suffix, label in verification],
+        verification=[(f"{VER}/nakagawa/{case}__pressure_isentropic.csv", "Tammone, 1D HEM isentropic")],
         validation=[(f"{VAL}/nakagawa/{case}__pressure.csv", "Nakagawa et al. (exp.)")],
     )
 
 
 def _zhu_elbel(case):
+    # verification: the 1D HEM of Tammone (2023, Fig. 3.17), isentropic (supersonic branch) and Richardson
     return dict(
         group="tammone",
         config=f"inputs/config_files/zhu_elbel/{case}.ini",
         verification=[
-            (f"{VER}/zhu_elbel/{case}__pressure_isentropic_subsonic.csv", "Cioffi et al. isentropic, subsonic"),
-            (f"{VER}/zhu_elbel/{case}__pressure_richardson_subsonic.csv", "Cioffi et al. Richardson, subsonic"),
+            (f"{VER}/zhu_elbel/{case}__pressure_isentropic_supersonic.csv", "Tammone, 1D HEM isentropic"),
+            (f"{VER}/zhu_elbel/{case}__pressure_richardson_subsonic.csv", "Tammone, 1D HEM Richardson"),
         ],
         validation=[(f"{VAL}/zhu_elbel/{case}__pressure.csv", "Zhu and Elbel (exp.)")],
     )
 
 
 def _moby_dick(case):
+    # Tammone (2023, Fig. 3.15) gives no HEM for these cases: the comparison is with his 1D DEM0
+    # (Richardson), a delayed equilibrium model, so a model comparison rather than a verification
     return dict(
         group="tammone",
         config=f"inputs/config_files/moby_dick/{case}.ini",
-        verification=[
-            (f"{VER}/moby_dick/{case}__pressure.csv", "Tammone"),
-            (f"{VER}/moby_dick/{case}__pressure_de_lorenzo.csv", "De Lorenzo et al."),
-        ],
+        verification=[(f"{VER}/moby_dick/{case}__pressure.csv", "Tammone, 1D DEM0 Richardson")],
         validation=[(f"{VAL}/moby_dick/{case}__pressure.csv", "Super Moby Dick (exp.)")],
     )
 
-
-_NA_ISENTROPIC_FRICTION = [
-    ("isentropic", "Cioffi et al. isentropic"),
-    ("richardson", "Cioffi et al. Richardson"),
-    ("friedel", "Cioffi et al. Friedel"),
-    ("romei_rough", "Romei and Persico, rough walls"),
-    ("romei_smooth", "Romei and Persico, smooth walls"),
-]
 
 CASES = {
     "L1_smooth": _lettieri("L1", "smooth"),
@@ -102,13 +95,9 @@ CASES = {
     "B1": _berana(1),
     "B2": _berana(2),
     "B3": _berana(3),
-    "NA_6b": _nakagawa("NA_6b", _NA_ISENTROPIC_FRICTION),
-    "NA_7d": _nakagawa("NA_7d", [
-        ("isentropic", "Cioffi et al. isentropic"),
-        ("friedel", "Cioffi et al. Friedel"),
-        ("angielczyk_dem0", "Angielczyk et al. DEM0"),
-    ]),
-    "NA_9b": _nakagawa("NA_9b", _NA_ISENTROPIC_FRICTION),
+    "NA_6b": _nakagawa("NA_6b"),
+    "NA_7d": _nakagawa("NA_7d"),
+    "NA_9b": _nakagawa("NA_9b"),
     "ZE_2a": _zhu_elbel("ZE_2a"),
     "ZE_10a": _zhu_elbel("ZE_10a"),
     "MD_20d": _moby_dick("MD_20d"),

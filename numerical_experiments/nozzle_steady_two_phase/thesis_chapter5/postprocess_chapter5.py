@@ -24,7 +24,8 @@ Definitions (also in README_AI_CONTEXT.md):
     m_dot isentropic      frictionless HEM critical mass flow rate G* A_t on the inlet isentrope,
                           the value isentropic_choked starts from (an upper bound with friction);
     pressure deviation    |p_tool - p_ref| / p0 at the x of every reference point inside the
-                          domain, mean and max, with p0 the inlet total pressure;
+                          domain, mean, median and max, with p0 the inlet total pressure (the
+                          median is not dominated by the few points near a shock);
     exit Mach numbers     at the last interior node, with the HEM speed of sound and with the
                           speed of sound of the run (wood for most Tammone cases); for an outlet
                           boundary, M_run < 1 <= M_HEM flags the misclassification of Eq. (4.9).
@@ -116,9 +117,9 @@ def pressure_deviation(x, p, refPath, p0):
     xr, pr = ref.iloc[:, 0].to_numpy(), ref.iloc[:, 1].to_numpy()
     inside = (xr >= x[0]) & (xr <= x[-1])
     if not inside.any():
-        return np.nan, np.nan, 0
+        return np.nan, np.nan, np.nan, 0
     dev = np.abs(np.interp(xr[inside], x, p) - pr[inside]) / p0
-    return 100 * dev.mean(), 100 * dev.max(), int(inside.sum())
+    return 100 * dev.mean(), 100 * np.median(dev), 100 * dev.max(), int(inside.sum())
 
 
 def case_metrics(case, results):
@@ -176,9 +177,10 @@ def case_metrics(case, results):
         row["mdot_deviation_pct"] = 100 * (mThroat - ref[0]) / ref[0]
     for kind in ("verification", "validation"):
         for i, (path, label) in enumerate(existing(meta[kind])):
-            mean, worst, n = pressure_deviation(x, p, path, p0)
+            mean, median, worst, n = pressure_deviation(x, p, path, p0)
             row[f"{kind}{i}_label"] = label
             row[f"{kind}{i}_dp_mean_pct"] = mean
+            row[f"{kind}{i}_dp_median_pct"] = median
             row[f"{kind}{i}_dp_max_pct"] = worst
             row[f"{kind}{i}_points"] = n
     return row
