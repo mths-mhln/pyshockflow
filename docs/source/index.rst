@@ -17,7 +17,7 @@ The structure of the tool is shown in :numref:`fig-block-diagram`. A simulation 
    :width: 100%
    :alt: Block diagram of PyShockFlow
 
-   Architecture of the tool. The nozzle branch is drawn in navy, the shock-tube branch in grey. Both the pre-processing and the solver call the fluid property extraction.
+   Architecture of the tool. The nozzle branch is drawn in navy, the shock-tube branch in grey. Both the pre-processing and the solver call the fluid property extraction. A restart file replaces the geometry, mesh and initialization steps.
 
 The table below summarizes what can be selected in the configuration file.
 
@@ -32,9 +32,13 @@ The table below summarizes what can be selected in the configuration file.
    * - Topology
      - planar (unit depth) or axisymmetric
    * - Fluid model
-     - ideal gas, or real fluid from REFPROP or CoolProp (HEOS), FluidProp, look-up tables or FeOs
+     - ideal gas, or real fluid from REFPROP or CoolProp (HEOS), FluidProp, look-up tables or FeOs; optional triple-point clamp
    * - Thermodynamic region
-     - liquid, vapour, supercritical and two-phase (HEM) states
+     - liquid, vapour, supercritical and two-phase (HEM) states, and transitions between them
+   * - Two-phase speed of sound
+     - HEM, or frozen (Wood)
+   * - Initialization
+     - linear or isentropic choked from the inlet, or uniform; left and right state for a shock tube
    * - Inlet
      - total :math:`(p_0, T_0)` or :math:`(p_0, y_V)`
    * - Outlet
@@ -46,7 +50,7 @@ The table below summarizes what can be selected in the configuration file.
    * - Mesh
      - uniform, or with a refinement zone
    * - Numerical flux
-     - Godunov, Roe, Roe-Arabi, Roe-Vinokur; Harten-Hyman entropy fix
+     - Godunov, Roe, Roe-Arabi, Roe-Vinokur; entropy fix of Harten; low-Mach fix of Rieper (Roe-Arabi)
    * - Reconstruction
      - first order, or MUSCL with the van Albada, van Leer, minmod or superbee limiter
    * - Time stepping

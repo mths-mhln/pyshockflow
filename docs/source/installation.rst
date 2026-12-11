@@ -8,7 +8,7 @@ Requirements
 - The packages listed in ``pyproject.toml``, among which CoolProp, NumPy, SciPy, Matplotlib and Pandas. They are installed in their latest versions; the exact versions with which PyShockFlow was last tested are recorded in ``uv.lock``.
 - `thermoplot <https://github.com/mths-mhln/thermoplot>`_, for the T-s and p-h diagrams. The latest thermoplot commit is installed, so git must be installed. While developing both, ``uv pip install -e path/to/thermoplot`` (pip: ``pip install -e path/to/thermoplot``) replaces it by a local clone.
 - NIST REFPROP, for real-fluid and two-phase simulations. REFPROP is licensed software and must be installed separately, in a location where CoolProp can find it. On Windows, the default installation folder is found automatically; otherwise the path is set with ``CoolProp.CoolProp.set_config_string(CoolProp.CoolProp.ALTERNATIVE_REFPROP_PATH, path)``. Ideal-gas simulations, and real-fluid simulations with the HEOS backend of CoolProp, do not need REFPROP, but the T-s diagrams of the post-processing do.
-- Optionally FFmpeg, either as a system installation or through the ``imageio-ffmpeg`` package. Videos are written as MP4 files if FFmpeg is available, and as GIF files otherwise.
+- FFmpeg, for the videos of the post-processing, which are written as MP4 files. It comes with the ``imageio-ffmpeg`` package among the dependencies, so no system installation is needed.
 
 Installing the tool
 -------------------
@@ -65,7 +65,7 @@ The installation is checked by running the regression tests from the root folder
    cd test/integration_tests
    pytest test_fluid.py
 
-The regression tests rerun a number of shock-tube and nozzle cases and compare the results with stored ones. The integration tests compare the fluid model, among which the HEM speed of sound, with independent reference data, and require REFPROP.
+The regression tests rerun a number of shock-tube and nozzle cases and compare the results with stored ones. The integration tests compare the fluid model, among which the HEM speed of sound, with independent reference data. They use the HEOS backend of CoolProp, so that they run without REFPROP.
 
 Building this documentation
 ---------------------------

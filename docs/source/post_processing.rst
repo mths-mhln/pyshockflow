@@ -41,6 +41,8 @@ All functions take a list of results folders, so that several simulations can be
      - residuals of the mass, momentum and energy equation against the iteration, optionally scaled by their initial value
    * - ``generate_convergence_history_figs``
      - mass flow rate at the inlet, throat and outlet against the iteration, and the largest change of the mass flow rate and pressure profiles to the last stored step
+   * - ``generate_convergence_summary_figs``
+     - one figure per results folder with the residuals, the mass flow rate at the inlet, throat and outlet, and the largest change to the last stored step in three panels on a shared iteration axis
    * - ``generate_expansion_thermoplot``
      - expansion paths in a T-s diagram, drawn with Thermoplot
    * - ``render_profile_video``

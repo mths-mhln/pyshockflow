@@ -52,15 +52,15 @@ The console first summarizes the fluid, the boundary conditions and the numerica
 
 where the residuals are the base-10 logarithm of the RMS over the nodes of the rate of change of the mass, momentum and energy (dU/dt), which depends on neither the time step nor the number of nodes. Note that these residuals are not the quantity on which the convergence check acts. Warnings are printed as well. Whether printed or not, the residuals of every iteration are written to ``residuals.csv`` in the results folder, and stored in ``Results.pik`` as ``residualHistory``.
 
-The results are written to ``Results/<RESULTS_SUBDIRECTORY_NAME>``. During the run, the state in all nodes is saved every ``WRITE_INTERVAL`` iterations to a file ``step_XXXXXX.pik``, with ``XXXXXX`` the iteration number. At the end of the run, these files are assembled into a single file ``Results.pik``, which contains the configuration, the mesh and the history of all saved steps, and the individual step files are removed. If the results folder already exists and ``OVERWRITE_RESULTS`` is ``False``, a counter is added to the folder name, e.g. ``output_L1_smooth_1``. Both files are pickled Python dictionaries, of which :numref:`fig-output-files` shows the contents.
+The results are written to ``Results/<RESULTS_SUBDIRECTORY_NAME>``. During the run, the state in all nodes is saved every ``WRITE_INTERVAL`` iterations to a file ``step_XXXXXX.pik``, with ``XXXXXX`` the iteration number. Since they do not change during a run, the configuration and the geometry are saved only once, to ``model.pik``, and the mesh to ``mesh.pik``. At the end of the run, these files and ``residuals.csv`` are assembled into a single file ``Results.pik``, which contains the configuration, the geometry, the mesh, the history of all saved steps and the residuals of every iteration, after which the other files are removed. If the results folder already exists and ``OVERWRITE_RESULTS`` is ``False``, a counter is added to the folder name, e.g. ``output_L1_smooth_1``. Except for the residuals, all files are pickled Python dictionaries, of which :numref:`fig-output-files` shows the contents.
 
 .. _fig-output-files:
 
 .. figure:: _static/figures/output_files.png
    :width: 100%
-   :alt: Contents of the step and results files
+   :alt: Files in the results folder and the results file
 
-   Contents of the step and results files. Indented keys belong to the nested dictionary above them.
+   Files in the results folder during a run, and the results file into which they are assembled at its end. Indented keys belong to the nested dictionary above them.
 
 Restarting a simulation
 -----------------------
@@ -73,7 +73,7 @@ A simulation can be continued from a saved step by passing a restart file to the
                    restartFilePath="Results/lettieri/output_L1_smooth/step_002000.pik")
    driver.solve()
 
-The restart path can be a step file, a results folder or a ``Results.pik`` file. In the latter two cases, the tool lists the available iterations and asks which one to restart from. The mesh, the fluid state and the time are taken from the restart file, whereas all other settings are taken from ``config``. This makes it possible to continue a simulation with, for instance, a larger ``MAX_TIME`` or a lower ``CFL_MAX``. With ``config=None``, the configuration stored in the restart file is used. New steps are written to the folder of the restart file. When restarting from ``Results.pik``, the steps up to the selected iteration are unpacked into step files, and ``Results.pik`` is replaced at the end of the new run.
+The restart path can be a step file, with ``model.pik`` and ``mesh.pik`` in its folder, a results folder or a ``Results.pik`` file. In the latter two cases, the tool lists the available iterations and asks which one to restart from, which must be kept in mind when runs are automated. The mesh, the fluid state and the time are taken from the restart file, whereas all other settings are taken from ``config``. This makes it possible to continue a simulation with, for instance, a larger ``MAX_TIME`` or a lower ``CFL_MAX``. With ``config=None``, the configuration stored in the restart file is used. New steps are written to the folder of the restart file. When restarting from ``Results.pik``, the steps up to the selected iteration are unpacked into step files, and ``Results.pik`` is replaced at the end of the new run.
 
 .. _example-cases:
 
@@ -101,7 +101,7 @@ The regression tests in ``test/regression_tests/`` are the smallest complete exa
 
 The two-phase cases of the thesis are in ``numerical_experiments/nozzle_steady_two_phase/``. The folder contains the configuration files of the nozzles of Lettieri et al., Petruccelli et al., Berana et al., Nakagawa et al., Zhu and Elbel, the Moby Dick nozzle and the ORCHID nozzle, the corresponding geometry files, and verification and validation data. ``main.py`` runs one case, ``postprocess.py`` makes the figures, and ``plot_nozzle_geometry.py`` plots the geometry and the mesh before a simulation is started. The other folders in ``numerical_experiments/`` contain older investigations of the original PyShockFlow, such as the shock-tube problems of Toro, and still use the input format of that version; their configuration files must be updated before they run.
 
-For a new two-phase nozzle simulation, the settings of the thesis cases are a good starting point: REFPROP with ``FLUID_PROPERTY_EXTRACTION_METHOD = AbstractState_v2``, the Roe-Arabi scheme with the entropy fix (coefficient 0.2), first-order reconstruction, a CFL number between 0.5 and 0.9, and between 200 and 1600 mesh nodes.
+For a new two-phase nozzle simulation, the settings of the thesis cases are a good starting point: the HEOS backend of CoolProp with ``FLUID_PROPERTY_EXTRACTION_METHOD = AbstractState_v2``, the Roe-Arabi scheme with first-order reconstruction, and between 200 and 1600 mesh nodes. The cases of Lettieri et al., Petruccelli et al. and Berana et al. use the entropy fix (coefficient 0.2), a CFL number between 0.5 and 0.9, and the convergence check. The cases of Nakagawa et al., Zhu and Elbel and the Moby Dick nozzle, which start from a subcooled liquid or a dense supercritical state, use the speed of sound of Wood, the low-Mach fix without entropy fix, a CFL number of 0.4, and ``INITIALIZATION = isentropic_choked`` for nozzles with a large contraction.
 
 Troubleshooting
 ---------------
@@ -125,6 +125,15 @@ Troubleshooting
    * - Maximum time reached without convergence
      - slow transient or oscillating solution
      - increase ``MAX_TIME`` and restart from the last saved step, or use local time stepping
+   * - Divergence where a subcooled liquid or dense supercritical state reaches the saturated-liquid line
+     - discontinuous drop of the HEM speed of sound
+     - ``TWO_PHASE_SOUND_SPEED_MODEL = wood`` (:doc:`model`)
+   * - Pressure far above the inlet total pressure early in the run
+     - water hammer from the mass surplus of the linear initialization in a nozzle with a large contraction
+     - ``INITIALIZATION = isentropic_choked``
+   * - Non-numerical pressure where the expansion briefly passes the triple line
+     - the equation of state has no state below the triple line
+     - ``TRIPLE_POINT_CLAMP_BOOL = True``, if the state is only reached during the transient
    * - Two-phase inlet gives a saturated liquid state
      - inlet specified with :math:`(p_0, T_0)` inside the saturation dome
      - specify the inlet with :math:`(p_0, y_V)`

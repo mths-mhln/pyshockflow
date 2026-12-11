@@ -157,7 +157,7 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
    * - ``ENTROPY_FIX_ACTIVE_BOOL``
      - CR, CP
      - ``True``, ``False``
-     - Harten-Hyman entropy fix
+     - entropy fix of Harten in the Roe-type fluxes (:ref:`numerical-fluxes`)
    * - ``ENTROPY_FIX_COEFFICIENT``
      - CR, CP
      - float > 0
@@ -261,7 +261,7 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
    * - ``FLUID_LIBRARY``
      - CR, CP
      - ``REFPROP``, ``HEOS``, ``CoolProp``; FluidProp: ``StanMix``, ``GasMix``, ``RefProp``, ``PCP-SAFT``, ``qPCP-SAFT``, ``HOGC-PCP-SAFT``; ``Humid Air``, ``Humid Air Mix``, ``LuT``, ``feos::HOGC-PCP-SAFT``
-     - property library of the real fluid. Only ``REFPROP`` has been verified for two-phase flows.
+     - property library of the real fluid. Two-phase flows have been run with ``REFPROP`` and ``HEOS``; the flash of REFPROP was verified against an independent solution (:doc:`model`)
    * - ``FLUID_PROPERTY_EXTRACTION_METHOD``
      - O
      - ``fluid``, ``abstractstate``, ``abstractstate_v2`` (default)
