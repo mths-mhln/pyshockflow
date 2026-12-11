@@ -10,6 +10,7 @@ from pyshockflow.post_processing import (
     render_expansion_thermoplot_video,
     generate_residual_history_figs,
     generate_convergence_history_figs,
+    generate_convergence_summary_figs,
     show_figures,
 )
 
@@ -62,14 +63,14 @@ verificationData = VandVSpec(
             # "verification_data/zhu_elbel/ZE_2a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
             # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
             # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
-            "verification_data/zhu_elbel/ZE_2a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
+            # "verification_data/zhu_elbel/ZE_2a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
             # "verification_data/zhu_elbel/ZE_2a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
 
             # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
             # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
             # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
             # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
-            "verification_data/zhu_elbel/ZE_10a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
+            # "verification_data/zhu_elbel/ZE_10a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
             # "verification_data/zhu_elbel/ZE_10a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
         ),
         "Quality": (
@@ -124,14 +125,14 @@ verificationData = VandVSpec(
             # "ZE_2a Cioffi et al. Beattie, supersonic",
             # "ZE_2a Cioffi et al. isentropic, subsonic",
             # "ZE_2a Cioffi et al. isentropic, supersonic",
-            "ZE_2a Cioffi et al. Richardson, subsonic",
+            # "ZE_2a Cioffi et al. Richardson, subsonic",
             # "ZE_2a Cioffi et al. Groennerud, subsonic",
 
             # "ZE_10a Cioffi et al. Beattie, subsonic",
             # "ZE_10a Cioffi et al. Beattie, supersonic",
             # "ZE_10a Cioffi et al. isentropic, subsonic",
             # "ZE_10a Cioffi et al. isentropic, supersonic",
-            "ZE_10a Cioffi et al. Richardson, subsonic",
+            # "ZE_10a Cioffi et al. Richardson, subsonic",
             # "ZE_10a Cioffi et al. Groennerud, subsonic",
         ),
     },
@@ -187,8 +188,8 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "Results/berana/output_B1_800_09",
         # "Results/berana/output_B1_1600_09",
         "Results/berana/output_B1",
-        # "Results/berana/output_B2",
-        # "Results/berana/output_B3",
+        "Results/berana/output_B2",
+        "Results/berana/output_B3",
 
         # "Results/petruccelli/output_P1_buffer",
         # "Results/petruccelli/output_P2_buffer",
@@ -223,13 +224,13 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "Results/petruccelli/output_P3_0_percent_vel_rough",
         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-        # "Results/nakagawa/output_NA_6b_global_rieper_contact_fix_heos_isentropic_choked_outlet",
+        # "Results/nakagawa/output_NA_6b",
         # "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked_outlet",
         # "Results/nakagawa/output_NA_9b_global_rieper_contact_fix_heos_isentropic_choked_outlet",
 
         # "Results/moby_dick/output_MD_20d_global_rieper_contact_fix_heos",
         # "Results/moby_dick/output_MD_120a_global_rieper_contact_fix_heos",
-        # "Results/moby_dick/output_MD_20d_smooth",
+        # "Results/moby_dick/output_MD_20d",
         # "Results/moby_dick/output_MD_120a",
 
         # "Results/zhu_elbel/output_ZE_2a_global_rieper_contact_fix_heos_isentropic_choked_outlet",
@@ -241,7 +242,7 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
     fluidStateVarNames=["Mach", "Velocity", "Pressure"],  # one figure per variable
 
     iterationIndexes=[
-        
+        -1, -1, -1
     ],
 
     simulationLegendLabels=[
@@ -263,8 +264,8 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "B1 friction mesh sequencing",
         # "B1 friction mesh sequencing",
         "B1 friction",
-        # "B2 friction",
-        # "B3 friction",
+        "B2 friction",
+        "B3 friction",
 
         # "L1 smooth 5 percent",
         # "L5 smooth 5 percent",
@@ -311,6 +312,32 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
 show_figures()
 
 
+beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
+generate_convergence_summary_figs(resultsFolders=beranaFolders)
+
+folder = "Results/zhu_elbel/output_ZE_2a"
+TNAVY = "#00688F"
+generate_fluid_state_var_profile_figs(
+    resultsFolders=[folder, folder],          # same run twice: initial field and converged solution
+    fluidStateVarNames=["Pressure", "Mach", "LiquidMassFraction"],  # one figure per variable
+    iterationIndexes=[0, -1],                 # -1 = last stored iteration
+    simulationLegendLabels=["PyShockFlow, initial field", "PyShockFlow, converged"],
+    simulationColors=["0.55" ,TNAVY],         # any matplotlib colour; "0.55" is grey
+    simulationLineStyles=["--","-"],
+    # verificationData=VandVSpec(
+    #     paths={"Pressure": "verification_data/lettieri/L1_smooth__pressure.csv", "LiquidMassFraction": "verification_data/lettieri/L1_friction__LiquidMassFraction.csv"},
+    #     legend_labels={"Pressure": "Cioffi et al. (1D HEM)", "LiquidMassFraction": "Cioffi et al. (1D HEM)"},
+    # ),
+    # validationData=VandVSpec(
+    #     paths={"Pressure": "validation_data/lettieri/L1_friction__pressure.csv"},
+    #     legend_labels={"Pressure": "Lettieri et al. (experiment)"},
+    # ),
+    showNozzleGeometry=True,   # blue nozzle shape with its own axis on the right
+    legendTitle="Case ZE_2a",     # bold legend header with a line under it
+    fontSize=14,
+    transparentLegend=0.6
+)
+show_figures()
 
 
 # folder = "Results/lettieri/output_L1_smooth"
@@ -593,30 +620,30 @@ show_figures()
 #     stop_iteration=-1)
 
 # profile video and thermoplot video of every case: (results folder, thermoplot config file)
-videoCases = [
-    ("Results/nakagawa/output_NA_6b", "inputs/thermoplot/CO2.ini"),
-    ("Results/nakagawa/output_NA_7d", "inputs/thermoplot/CO2.ini"),
-    ("Results/nakagawa/output_NA_9b", "inputs/thermoplot/CO2.ini"),
-    ("Results/moby_dick/output_MD_20d", "inputs/thermoplot/water.ini"),
-    ("Results/moby_dick/output_MD_120a", "inputs/thermoplot/water.ini"),
-    ("Results/zhu_elbel/output_ZE_2a", "inputs/thermoplot/R134a.ini"),
-    ("Results/zhu_elbel/output_ZE_10a", "inputs/thermoplot/R134a.ini"),
-]
-for resultsFolder, thermoplotConfigFile in videoCases:
-    render_profile_video(
-        results_folder=resultsFolder,
-        fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
-        speed=0.05,
-        start_iteration=0,
-        stop_iteration=-1,
-        show_phases=True)
-    render_expansion_thermoplot_video(
-        results_folder=resultsFolder,
-        thermoplot_config_file_path=thermoplotConfigFile,
-        zoom=True,
-        speed=0.05,
-        start_iteration=0,
-        stop_iteration=-1)
+# videoCases = [
+#     ("Results/nakagawa/output_NA_6b", "inputs/thermoplot/CO2.ini"),
+#     ("Results/nakagawa/output_NA_7d", "inputs/thermoplot/CO2.ini"),
+#     ("Results/nakagawa/output_NA_9b", "inputs/thermoplot/CO2.ini"),
+#     ("Results/moby_dick/output_MD_20d", "inputs/thermoplot/water.ini"),
+#     ("Results/moby_dick/output_MD_120a", "inputs/thermoplot/water.ini"),
+#     ("Results/zhu_elbel/output_ZE_2a", "inputs/thermoplot/R134a.ini"),
+#     ("Results/zhu_elbel/output_ZE_10a", "inputs/thermoplot/R134a.ini"),
+# ]
+# for resultsFolder, thermoplotConfigFile in videoCases:
+#     render_profile_video(
+#         results_folder=resultsFolder,
+#         fluid_state_var_names=["Pressure", "Density", "Mach", "LiquidMassFraction", "Velocity"],
+#         speed=0.05,
+#         start_iteration=0,
+#         stop_iteration=-1,
+#         show_phases=True)
+#     render_expansion_thermoplot_video(
+#         results_folder=resultsFolder,
+#         thermoplot_config_file_path=thermoplotConfigFile,
+#         zoom=True,
+#         speed=0.05,
+#         start_iteration=0,
+#         stop_iteration=-1)
 
 # for case in ["ZE_2a", "ZE_10a"]:
 #     resultsFolder = f"Results/zhu_elbel/output_{case}_global_rieper_contact_fix_heos_isentropic_choked_outlet"
@@ -671,48 +698,6 @@ for resultsFolder, thermoplotConfigFile in videoCases:
 
 
 
-# fluidStateVarProfileFigs = generate_fluid_state_var_profile_plotly(
-#     results_folders= [
-#         # "Results/lettieri/output_L1_smooth",
-#         # "Results/lettieri/output_L1_friction",
-#         # "Results/lettieri/output_L5_smooth",
-#         # "Results/lettieri/output_L5_friction",
-#         # "Results/petruccelli/output_P1",
-#         "Results/petruccelli/output_P2",
-#         # "Results/petruccelli/output_P3",
-#         # "Results/petruccelli/output_P4",
-#         # "Results/berana/output_B1",
-#         # "Results/berana/output_B2",
-#         # "Results/berana/output_B3",
-#     ],
-#     fluid_state_var_names=["Pressure", "Mach", "Velocity", "Density", "Temperature", "Entropy"],
-#     iteration_indexes=[
-#         -1
-#     ],
-#     simulation_legend_labels=[
-#         # "L1 smooth", 
-#         # "L1 friction", 
-#         # "L5 smooth",
-#         # "L5 friction",
-#         # "P1 friction",
-#         # "P2 friction",
-#         "P2 smooth",
-#         # "P3 friction",
-#         # "P4 friction",
-#         # "B1 friction",
-#         # "B2 friction",
-#         # "B3 friction"
-#     ],
-#     verification_data=verificationData,
-#     validation_data=validationData,
-#     show_nozzle_geometry=True,
-#     show_ghost_nodes=True
-# )
-# for fig in fluidStateVarProfileFigs:
-#     fig.show()
-# # show_figures()
-
-
 
 
 
@@ -762,115 +747,115 @@ for resultsFolder, thermoplotConfigFile in videoCases:
 
 
 # plot the expansion path on top of a thermodynamic diagram.
-fig = generate_expansion_thermoplot(
-    resultsFolders= [
-        # "Results/lettieri/output_L1_smooth",
-        # "Results/lettieri/output_L5_smooth",
+# fig = generate_expansion_thermoplot(
+#     resultsFolders= [
+#         # "Results/lettieri/output_L1_smooth",
+#         # "Results/lettieri/output_L5_smooth",
 
-        # "Results/lettieri/output_L1_friction",
-        # "Results/lettieri/output_L5_friction",
-        # "Results/petruccelli/output_P1",
-        # "Results/petruccelli/output_P2",
-        # "Results/petruccelli/output_P3",
-        # "Results/petruccelli/output_P4",
-        # "Results/berana/output_B1",
-        # "Results/berana/output_B2",
-        # "Results/berana/output_B3",
+#         # "Results/lettieri/output_L1_friction",
+#         # "Results/lettieri/output_L5_friction",
+#         # "Results/petruccelli/output_P1",
+#         # "Results/petruccelli/output_P2",
+#         # "Results/petruccelli/output_P3",
+#         # "Results/petruccelli/output_P4",
+#         # "Results/berana/output_B1",
+#         # "Results/berana/output_B2",
+#         # "Results/berana/output_B3",
 
-        # "Results/lettieri/output_L1_smooth_5_percent",
-        # "Results/lettieri/output_L5_smooth_5_percent",
-        # "Results/lettieri/output_L1_friction_5_percent",
-        # "Results/lettieri/output_L5_friction_5_percent",
-        # "Results/petruccelli/output_P1_5_percent",
-        # "Results/petruccelli/output_P2_5_percent",
-        # "Results/petruccelli/output_P3_5_percent",
-        # "Results/petruccelli/output_P4_5_percent",
+#         # "Results/lettieri/output_L1_smooth_5_percent",
+#         # "Results/lettieri/output_L5_smooth_5_percent",
+#         # "Results/lettieri/output_L1_friction_5_percent",
+#         # "Results/lettieri/output_L5_friction_5_percent",
+#         # "Results/petruccelli/output_P1_5_percent",
+#         # "Results/petruccelli/output_P2_5_percent",
+#         # "Results/petruccelli/output_P3_5_percent",
+#         # "Results/petruccelli/output_P4_5_percent",
 
-        # "Results/lettieri/output_L1_smooth_0_percent_vel",
-        # "Results/lettieri/output_L5_smooth_0_percent_vel",
-        # "Results/lettieri/output_L1_friction_0_percent_vel",
-        # "Results/lettieri/output_L5_friction_0_percent_vel",
-        # "Results/petruccelli/output_P1_0_percent_vel",
-        # "Results/petruccelli/output_P2_0_percent_vel",
-        # "Results/petruccelli/output_P3_0_percent_vel",
-        # "Results/petruccelli/output_P4_0_percent_vel",
+#         # "Results/lettieri/output_L1_smooth_0_percent_vel",
+#         # "Results/lettieri/output_L5_smooth_0_percent_vel",
+#         # "Results/lettieri/output_L1_friction_0_percent_vel",
+#         # "Results/lettieri/output_L5_friction_0_percent_vel",
+#         # "Results/petruccelli/output_P1_0_percent_vel",
+#         # "Results/petruccelli/output_P2_0_percent_vel",
+#         # "Results/petruccelli/output_P3_0_percent_vel",
+#         # "Results/petruccelli/output_P4_0_percent_vel",
 
-        # "Results/petruccelli/output_P1_0_percent_vel_rough",
-        # "Results/petruccelli/output_P2_0_percent_vel_rough",
-        # "Results/petruccelli/output_P3_0_percent_vel_rough",
-        # "Results/petruccelli/output_P4_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P1_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P2_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P3_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-        # "Results/nakagawa/output_NA_6b_global_rieper_contact_fix_heos_isentropic_choked",
-        "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked",
-        # "Results/nakagawa/output_NA_9b",
+#         # "Results/nakagawa/output_NA_6b_global_rieper_contact_fix_heos_isentropic_choked",
+#         "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked",
+#         # "Results/nakagawa/output_NA_9b",
 
-        # "Results/moby_dick/output_MD_20d_smooth",
-        # "Results/moby_dick/output_MD_120a",
+#         # "Results/moby_dick/output_MD_20d_smooth",
+#         # "Results/moby_dick/output_MD_120a",
 
-        # "Results/zhu_elbel/output_ZE_2a",
-        # "Results/zhu_elbel/output_ZE_10a",
+#         # "Results/zhu_elbel/output_ZE_2a",
+#         # "Results/zhu_elbel/output_ZE_10a",
 
-        # "Results/CM-10.2"
-    ],
-    iterationIndexes=[
-        # -1, -1,  # Smooth
-        -1
-        # -1, -1, -1, -1, -1, -1, -1, -1,  # 5 percent
-        # -1, -1, -1, -1, -1, -1, -1, -1,  # 0 percent velocity
-        # -1, -1, -1, -1,  # 0 percent velocity + rough
-    ],
-    simulationLegendLabels=[
-        # "L1 smooth",
-        # "L5 smooth",
+#         # "Results/CM-10.2"
+#     ],
+#     iterationIndexes=[
+#         # -1, -1,  # Smooth
+#         -1
+#         # -1, -1, -1, -1, -1, -1, -1, -1,  # 5 percent
+#         # -1, -1, -1, -1, -1, -1, -1, -1,  # 0 percent velocity
+#         # -1, -1, -1, -1,  # 0 percent velocity + rough
+#     ],
+#     simulationLegendLabels=[
+#         # "L1 smooth",
+#         # "L5 smooth",
 
-        # "L1 friction",
-        # "L5 friction",
-        # "P1 friction",
-        # "P2 friction",
-        # "P3 friction",
-        # "P4 friction",
-        # "B1 friction",
-        # "B2 friction",
-        # "B3 friction",
+#         # "L1 friction",
+#         # "L5 friction",
+#         # "P1 friction",
+#         # "P2 friction",
+#         # "P3 friction",
+#         # "P4 friction",
+#         # "B1 friction",
+#         # "B2 friction",
+#         # "B3 friction",
 
-        # "L1 smooth 5 percent",
-        # "L5 smooth 5 percent",
-        # "L1 friction 5 percent",
-        # "L5 friction 5 percent",
-        # "P1 friction 5 percent",
-        # "P2 friction 5 percent",
-        # "P3 friction 5 percent",
-        # "P4 friction 5 percent",
+#         # "L1 smooth 5 percent",
+#         # "L5 smooth 5 percent",
+#         # "L1 friction 5 percent",
+#         # "L5 friction 5 percent",
+#         # "P1 friction 5 percent",
+#         # "P2 friction 5 percent",
+#         # "P3 friction 5 percent",
+#         # "P4 friction 5 percent",
 
-        # "L1 smooth 0 percent vel",
-        # "L5 smooth 0 percent vel",
-        # "L1 friction 0 percent vel",
-        # "L5 friction 0 percent vel",
-        # "P1 friction 0 percent vel",
-        # "P2 friction 0 percent vel",
-        # "P3 friction 0 percent vel",
-        # "P4 friction 0 percent vel",
+#         # "L1 smooth 0 percent vel",
+#         # "L5 smooth 0 percent vel",
+#         # "L1 friction 0 percent vel",
+#         # "L5 friction 0 percent vel",
+#         # "P1 friction 0 percent vel",
+#         # "P2 friction 0 percent vel",
+#         # "P3 friction 0 percent vel",
+#         # "P4 friction 0 percent vel",
 
-        # "P1 friction 0 percent vel rough",
-        # "P2 friction 0 percent vel rough",
-        # "P3 friction 0 percent vel rough",
-        # "P4 friction 0 percent vel rough",
+#         # "P1 friction 0 percent vel rough",
+#         # "P2 friction 0 percent vel rough",
+#         # "P3 friction 0 percent vel rough",
+#         # "P4 friction 0 percent vel rough",
 
-        # "NA_6b",
-        # "NA_7d",
-        # "NA_9b",
+#         # "NA_6b",
+#         # "NA_7d",
+#         # "NA_9b",
 
-        # "MD_20d_smooth",
-        # "MD_120a",
+#         # "MD_20d_smooth",
+#         # "MD_120a",
 
-        # "ZE_2a",
-        # "ZE_10a"
-    ],
-    thermoplotConfigFilePath="inputs/thermoplot/CO2.ini", 
-    showGhostNodes = True, 
-    separatePlots = True
-    )
-show_figures()
+#         # "ZE_2a",
+#         # "ZE_10a"
+#     ],
+#     thermoplotConfigFilePath="inputs/thermoplot/CO2.ini", 
+#     showGhostNodes = True, 
+#     separatePlots = True
+#     )
+# show_figures()
 
 
 # # plot the expansion path on top of a thermodynamic diagram.
