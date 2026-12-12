@@ -18,6 +18,7 @@
 # results folders (step files, residuals, Results.pik)
 **/Results/
 **Results.pik
+**chapter5/
 
 # files
 **.mp4
