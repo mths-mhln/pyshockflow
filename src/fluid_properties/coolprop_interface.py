@@ -293,6 +293,10 @@ class CoolPropAbstractState_v2():
     # and are not evaluated per point. Their values are returned by _constant_value.
     _CONSTANT_PROPS = frozenset({"Tcrit", "Pcrit", "Dcrit", "Tmax", "M", "Ttriple"})
 
+    # HEOS returns Q = -1 for every single-phase state, liquid and vapour alike, whereas REFPROP returns -998 (liquid)
+    # and 998 (vapour). A negative quality is therefore mapped by the phase: 0 for these phases, 1 otherwise.
+    _LIQUID_PHASES = frozenset({CP.iphase_liquid, CP.iphase_supercritical_liquid})
+
     # Translation from CoolProp PropsSI method syntax to syntax 
     # accepted by CoolProp Abstractstate. See
     # https://coolprop.org/_static/doxygen/html/class_cool_prop_1_1_abstract_state.html
@@ -477,7 +481,7 @@ class CoolPropAbstractState_v2():
 
         if prop_AS == "Q":
             if val < 0.0:
-                val = 0.0
+                val = 0.0 if AS.phase() in self._LIQUID_PHASES else 1.0
             elif val > 1.0:
                 val = 1.0
         return float(val)
@@ -510,7 +514,7 @@ class CoolPropAbstractState_v2():
                     val = getattr(AS, prop_AS)()
                 if prop_AS == "Q":
                     if val < 0.0:
-                        val = 0.0
+                        val = 0.0 if AS.phase() in self._LIQUID_PHASES else 1.0
                     elif val > 1.0:
                         val = 1.0
                 vals.append(float(val))
