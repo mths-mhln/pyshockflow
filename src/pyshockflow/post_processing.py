@@ -27,7 +27,11 @@ from thermoplot.config import Config as ConfigThermoplot
 from pyshockflow.driver import Driver
 from pyshockflow.config import Config as ConfigPyshockflow
 from cycler import cycler
+from matplotlib.collections import PathCollection
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from matplotlib.path import Path as MplPath
+from matplotlib.ticker import ScalarFormatter
 from matplotlib.transforms import IdentityTransform
 
 
@@ -598,6 +602,149 @@ def _add_phase_legend_entries(ax) -> None:
         ax.plot([], [], ls="none", marker="o", color=color, label=label)
 
 
+#: Shading of the two-phase region in the profile figures (showPhases=True).
+TWO_PHASE_SHADING = {"color": PHASE_COLORS[1], "alpha": 0.18, "linewidth": 0}
+
+#: Compact legend box of the profile, residual and convergence figures.
+LEGEND_STYLE = {"handlelength": 1.8, "borderpad": 0.35, "labelspacing": 0.25, "handletextpad": 0.5}
+
+#: Locations tried, in this order, by place_legend().
+LEGEND_CANDIDATES = ("upper right", "upper left", "lower left", "lower right",
+                     "center right", "center left", "upper center", "lower center", "center")
+
+#: Variables that are never negative: their axis starts at zero, below the data, so that the
+#: nozzle silhouette lies under the profiles rather than across them.
+_NON_NEGATIVE_VARS = {"Density", "Pressure", "Mach", "Quality", "LiquidMassFraction"}
+
+
+def _legend_obstacles(axesList, renderer):
+    """Display coordinates of what a legend should not cover: points about every pixel along the
+    lines, marker and scatter centres, and the outlines of filled areas and text annotations."""
+    points, fills = [np.empty((0, 2))], []
+    for axis in axesList:
+        for line in axis.get_lines():
+            if not line.get_visible() or len(line.get_xdata()) == 0:
+                continue
+            xy = line.get_transform().transform(np.column_stack([line.get_xdata(), line.get_ydata()]).astype(float))
+            xy = xy[np.isfinite(xy).all(axis=1)]
+            if len(xy) == 0:
+                continue
+            if line.get_marker() not in (None, "None", "none", "", " "):
+                r = 0.5 * line.get_markersize() * renderer.points_to_pixels(1.0)
+                points += [xy + d for d in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r))]
+            if line.get_linestyle() not in ("None", "none", "", " ") and len(xy) > 1:
+                segments = np.diff(xy, axis=0)
+                steps = np.maximum(1, np.ceil(np.hypot(*segments.T)).astype(int))
+                fraction = np.concatenate([np.arange(k) / k for k in steps])
+                points += [np.repeat(xy[:-1], steps, axis=0) + np.repeat(segments, steps, axis=0) * fraction[:, None],
+                           xy[-1:]]
+        for artist in list(axis.collections) + list(axis.patches):
+            if not artist.get_visible():
+                continue
+            if isinstance(artist, PathCollection):
+                offsets = artist.get_offset_transform().transform(np.asarray(artist.get_offsets(), dtype=float))
+                points.append(offsets[np.isfinite(offsets).all(axis=1)])
+                continue
+            for path in artist.get_paths() if hasattr(artist, "get_paths") else [artist.get_path()]:
+                fills.append(artist.get_transform().transform_path(path))
+        for text in axis.texts:
+            if text.get_visible() and text.get_text():
+                fills.append(MplPath(text.get_window_extent(renderer).corners()[[0, 1, 3, 2, 0]], closed=True))
+    return np.concatenate(points), fills
+
+
+def _legend_overlap(box, points, fills) -> float:
+    """Number of obstacle points in box, plus 100 times the fraction of box covered by filled areas."""
+    inside = ((points[:, 0] >= box.x0) & (points[:, 0] <= box.x1) & (points[:, 1] >= box.y0) & (points[:, 1] <= box.y1))
+    gridX, gridY = np.meshgrid(np.linspace(box.x0, box.x1, 16), np.linspace(box.y0, box.y1, 8))
+    grid = np.column_stack([gridX.ravel(), gridY.ravel()])
+    covered = np.zeros(len(grid), dtype=bool)
+    for path in fills:
+        covered |= path.contains_points(grid)
+    return float(inside.sum()) + 100.0 * covered.mean()
+
+
+def place_legend(ax, avoidAxes=(), candidates=LEGEND_CANDIDATES, maxHeadroom: float = 0.5, padding: float = 4.0,
+                 **legendKwargs):
+    """Legend of ax where it covers no line, marker, filled area or annotation of ax and of avoidAxes
+    (such as the twin axis of the nozzle silhouette, which matplotlib's loc="best" ignores).
+
+    The candidate locations are tried in order. If none is free, the top of the y axis is raised in
+    steps of 10 % of its range (a factor on a logarithmic axis), up to maxHeadroom, and the upper
+    locations are tried again. Otherwise the legend goes where it covers least. legendKwargs go to
+    ax.legend(); the axis limits must be final before this is called."""
+    figure = ax.figure
+    figure.draw_without_rendering()
+    renderer = figure.canvas.get_renderer()
+    bottom, top = ax.get_ylim()
+    logarithmic = ax.get_yscale() == "log"
+    raised = lambda headroom: top * (top / bottom) ** headroom if logarithmic else top + headroom * (top - bottom)  # noqa: E731
+    best = None
+    for headroom in np.arange(0.0, maxHeadroom + 1e-9, 0.1):
+        ax.set_ylim(bottom, raised(headroom))
+        points, fills = _legend_obstacles([ax, *avoidAxes], renderer)
+        for location in candidates:
+            if headroom > 0 and not location.startswith("upper"):
+                continue
+            box = ax.legend(loc=location, **legendKwargs).get_window_extent(renderer).padded(padding)
+            score = _legend_overlap(box, points, fills)
+            if best is None or score < best[0]:
+                best = (score, headroom, location)
+            if score == 0:
+                break
+        if best[0] == 0:
+            break
+    ax.set_ylim(bottom, raised(best[1]))
+    return ax.legend(loc=best[2], **legendKwargs)
+
+
+def _add_legend(ax, legendLocation: str = "best", legendTitle: Optional[str] = None, avoidAxes=(),
+                transparentLegend: bool | float = False, maxHeadroom: float = 0.5, **legendKwargs):
+    """Legend in the format of this module: compact, with an optional bold title separated from the
+    entries by a rule, and, for legendLocation="best", placed clear of the data (place_legend)."""
+    legendKwargs = {**LEGEND_STYLE, **legendKwargs}
+    if legendTitle:
+        legendKwargs.update(title=legendTitle, title_fontproperties={"weight": "bold"}, alignment="left")
+    if legendLocation == "best":
+        legend = place_legend(ax, avoidAxes=avoidAxes, maxHeadroom=maxHeadroom, **legendKwargs)
+    else:
+        legend = ax.legend(loc=legendLocation, **legendKwargs)
+    if transparentLegend is not False:
+        # Make only the background see-through: the alpha of the whole frame
+        # would fade its border as well.
+        backgroundAlpha = 0.0 if transparentLegend is True else float(transparentLegend)
+        frame = legend.get_frame()
+        frame.set_alpha(None)
+        frame.set_facecolor((1.0, 1.0, 1.0, backgroundAlpha))
+    if legendTitle:
+        # Added to the figure rather than the axes, so that the legend placement does not try to avoid it.
+        ax.figure.add_artist(_LegendHeaderRule(legend))
+    return legend
+
+
+def _iteration_axis(ax, lastIteration) -> None:
+    """Iteration axis from 0 to the last iteration, with a common power of ten (x10^4) for large counts."""
+    ax.set_xlim(0, lastIteration)
+    formatter = ScalarFormatter(useMathText=True)
+    formatter.set_powerlimits((-3, 3))
+    ax.xaxis.set_major_formatter(formatter)
+    ax.set_xlabel("Iteration (-)")
+
+
+def _two_phase_mask(resultsAtIterIdx: dict, showGhostNodes: bool = False) -> np.ndarray:
+    """Nodes inside the saturation dome, from the phase mask of the fluid model if it has one,
+    otherwise from the vapour quality (strictly between 0 and 1)."""
+    node_slice = slice(None) if showGhostNodes else slice(1, -1)
+    fluidState = resultsAtIterIdx["fluidState"]
+    with pyshockflow.post_processing.HiddenPrints():
+        fluidModel = Driver(config=resultsAtIterIdx["config"]).fluidModel
+    pressure, density = fluidState["Pressure"][node_slice], fluidState["Density"][node_slice]
+    if hasattr(fluidModel, "computeTwoPhaseMask_p_rho"):
+        return np.asarray(fluidModel.computeTwoPhaseMask_p_rho(pressure, density), dtype=bool)
+    quality = np.asarray(fluidModel.computeQuality_p_rho(pressure, density))
+    return (quality > 0) & (quality < 1)
+
+
 def _sorted_v_and_v_record(record: dict) -> tuple[np.ndarray, np.ndarray]:
     """Return the (x, value) arrays of a V&V record, sorted along x, so that
     digitized data can be drawn as a line."""
@@ -760,7 +907,9 @@ def generate_fluid_state_var_profile_figs(
     legendTitle:
         Optional header of the legend box, drawn in bold, e.g. "Case L1".
     legendLocation:
-        Matplotlib location string of the legend.
+        Matplotlib location string of the legend. With "best" (default), the legend is
+        placed where it covers no curve, marker or the nozzle silhouette, and the top of
+        the axis is raised if no such place exists (see place_legend()).
     transparentLegend:
         If True, the legend box gets a see-through background, so that curves
         behind it stay visible; its border stays black. Pass a number between
@@ -779,8 +928,12 @@ def generate_fluid_state_var_profile_figs(
         its text at half size, so either set figureSize to the width it is shown
         at, e.g. (3.05, 2.4) for side-by-side subfigures, or raise fontSize.
     showPhases:
-        If True, the nodes are coloured by their phase, from the vapour quality:
-        liquid blue, two-phase mixture orchid, vapour (or supercritical) red.
+        If True, the two-phase region (the nodes inside the saturation dome) of every
+        simulation is shaded over the full height of the axis, with a legend entry.
+
+    Pressure, density, Mach number, vapour quality and liquid mass fraction are drawn
+    on an axis that starts at zero, so that the nozzle silhouette lies below them; the
+    Mach number is drawn with a dotted sonic line at M = 1.
 
     Returns
     -------
@@ -883,6 +1036,7 @@ def generate_fluid_state_var_profile_figs(
 
             last_resultsFolder = None
             last_resultsAtIterIdx = None
+            twoPhaseRegions = []
             plot_labels = (
                 simulationLegendLabels
                 if not separatePlots
@@ -911,8 +1065,7 @@ def generate_fluid_state_var_profile_figs(
                     zorder=3,
                 )
                 if showPhases:
-                    quality = _compute_fluid_state_var_profile("Quality", resultsAtIterIdx, showGhostNodes=showGhostNodes)
-                    ax.scatter(xNodes, profile * valueScale, s=6, zorder=3, color=_phase_colors(quality))
+                    twoPhaseRegions.append((xNodes, _two_phase_mask(resultsAtIterIdx, showGhostNodes=showGhostNodes)))
 
                 last_resultsFolder = resultsFolder
                 last_resultsAtIterIdx = resultsAtIterIdx
@@ -928,7 +1081,7 @@ def generate_fluid_state_var_profile_figs(
                 xRef, valueRef = _sorted_v_and_v_record(record)
                 ax.plot(
                     xRef * xScale, valueRef * valueScale,
-                    color="black", linewidth=1.1, linestyle=("--", "-.", ":")[i % 3],
+                    color="black", linewidth=1.0, linestyle=("--", "-.", ":")[i % 3],
                     label=label, zorder=4,
                 )
             for i, (record, label) in enumerate(validation_items):
@@ -936,16 +1089,17 @@ def generate_fluid_state_var_profile_figs(
                 ax.plot(
                     xRef * xScale, valueRef * valueScale,
                     color="black", linestyle="none", marker=("s", "o", "^", "D")[i % 4],
-                    markersize=4, label=label, zorder=5,
+                    markersize=3.5, label=label, zorder=5,
                 )
-            if showPhases:
-                _add_phase_legend_entries(ax)
+            if fluidStateVarName == "Mach":
+                ax.axhline(1.0, color="0.5", linewidth=0.6, linestyle=":", zorder=1)
 
             ax.set_xlabel(rf"Axial position $x$ ({xUnit})")
             ax.set_ylabel(axisLabel)
 
             # Nozzle contour as a shaded silhouette in the lower part of the figure,
             # on its own axis to the right.
+            avoidAxes = []
             if showNozzleGeometry:
                 geometry = last_resultsAtIterIdx["deviceGeometryData"]
                 contourX = np.asarray(geometry["deviceX"]) * xScale
@@ -954,7 +1108,7 @@ def generate_fluid_state_var_profile_figs(
                 # The geometry is context, so it is drawn in grey, apart from the
                 # coloured profiles. Its axis is grey too, to show which curve it belongs to.
                 axGeometry.fill_between(contourX, 0, contourY, color="0.85", linewidth=0)
-                axGeometry.plot(contourX, contourY, color="0.3", linewidth=1.5)
+                axGeometry.plot(contourX, contourY, color="0.3", linewidth=1.2)
                 axGeometry.set_ylim(0, contourY.max() / 0.35)
                 topology = last_resultsAtIterIdx["config"].deviceTopology()
                 contourName = r"Half-height $y$" if topology == "planar" else r"Radius $r$"
@@ -965,26 +1119,25 @@ def generate_fluid_state_var_profile_figs(
                 ax.tick_params(which="both", right=False)
                 ax.set_zorder(axGeometry.get_zorder() + 1)
                 ax.patch.set_visible(False)
+                avoidAxes.append(axGeometry)
 
-            legend = ax.legend(
-                loc=legendLocation, title=legendTitle,
-                title_fontproperties={"weight": "bold"}, alignment="left",
-            )
-            if transparentLegend is not False:
-                # Make only the background see-through: the alpha of the whole frame
-                # would fade its border as well.
-                backgroundAlpha = 0.0 if transparentLegend is True else float(transparentLegend)
-                frame = legend.get_frame()
-                frame.set_alpha(None)
-                frame.set_facecolor((1.0, 1.0, 1.0, backgroundAlpha))
-            if legendTitle:
-                # Added to the figure rather than the axes, so that the automatic legend
-                # placement does not try to avoid it.
-                fig.add_artist(_LegendHeaderRule(legend))
-
-            # Let the axis span exactly the computational domain.
+            # Let the axis span exactly the computational domain; the limits must be final
+            # before the legend is placed.
             domainX = last_resultsAtIterIdx["meshData"]["xMeshNodes"][node_slice] * xScale
             ax.set_xlim(domainX.min(), domainX.max())
+            if fluidStateVarName in _NON_NEGATIVE_VARS:
+                ax.set_ylim(bottom=0)
+
+            handles, labels = ax.get_legend_handles_labels()
+            if any(twoPhase.any() for _, twoPhase in twoPhaseRegions):
+                handles.append(Patch(**TWO_PHASE_SHADING))
+                labels.append("two-phase region")
+            _add_legend(ax, legendLocation, legendTitle, avoidAxes=avoidAxes,
+                        transparentLegend=transparentLegend, handles=handles, labels=labels)
+            # The shading is drawn after the legend is placed, so that the legend may lie on it.
+            for xNodes, twoPhase in twoPhaseRegions:
+                ax.fill_between(xNodes, 0, 1, where=twoPhase, transform=ax.get_xaxis_transform(),
+                                zorder=1, **TWO_PHASE_SHADING)
 
             if saveFigures:
                 outputPath = _figure_output_path(Path(figuresFolder), selected_items, fluidStateVarName)
@@ -1488,6 +1641,9 @@ def compute_v_and_v_metrics(
 # ==========================================
 #  Residuals
 # ==========================================
+_RESIDUAL_SYMBOLS = {"Mass": r"\rho", "Momentum": r"\rho u", "Energy": r"\rho E"}
+
+
 def generate_residual_history_figs(
     resultsFolders: list[str],
     scaled: bool = True,
@@ -1498,6 +1654,10 @@ def generate_residual_history_figs(
     figureFormats: tuple[str, ...] = ("pdf",),
     figureSize: tuple[float, float] = (6.2, 3.1),
     fontSize: float = 10,
+    compare: bool = False,
+    equations: Sequence[str] = ("Mass", "Momentum", "Energy"),
+    simulationLegendLabels: Optional[list[str]] = None,
+    simulationColors: Optional[list[str]] = None,
 ) -> list[plt.Figure]:
     """Plot for every results folder the residuals of the mass, momentum and energy
     equation against the iteration, on one logarithmic axis.
@@ -1514,45 +1674,83 @@ def generate_residual_history_figs(
     Parameters
     ----------
     resultsFolders:
-        Results folders to plot, one figure each.
+        Results folders to plot, one figure each (or one figure for all, see compare).
     scaled:
         If True, divides each residual by its largest value in the first five iterations.
     legendTitle, legendLocation:
         Optional header of the legend box and matplotlib location string of the legend.
+        With "best" (default), the legend is placed clear of the curves (place_legend()).
     saveFigures:
         If True, saves every figure as <figuresFolder>/<case path>/residuals.<format>,
         with the case path as in generate_fluid_state_var_profile_figs().
     figuresFolder, figureFormats, figureSize, fontSize:
         As in generate_fluid_state_var_profile_figs().
+    compare:
+        If True, draws the residuals of all results folders on one axis, one colour per
+        folder (and one line style per equation), to compare the convergence of a set of
+        cases, e.g. with equations=("Mass",). The figure is saved in the comparison folder
+        of generate_fluid_state_var_profile_figs().
+    equations:
+        Equations whose residual is drawn: any of "Mass", "Momentum" and "Energy".
+    simulationLegendLabels, simulationColors:
+        Legend label and colour of every results folder (same order), with compare=True.
+        Default to the folder paths and LINE_COLORS.
 
     Returns
     -------
     list[matplotlib.figure.Figure]
-        One figure per results folder, in the same order.
+        One figure per results folder, in the same order, or a single figure with compare=True.
     """
+    unknown = set(equations) - set(_RESIDUAL_SYMBOLS)
+    if unknown:
+        raise ValueError(f"Unknown equations {sorted(unknown)}; choose from {list(_RESIDUAL_SYMBOLS)}.")
     use_plot_style(fontSize)
-    figures = []
-    for resultsFolder, history in collect_results_by_folder(resultsFolders).items():
-        residuals = history["residualHistory"]
-        if len(residuals["iterIdx"]) == 0:
+    histories = collect_results_by_folder(resultsFolders)
+    for resultsFolder, history in histories.items():
+        if len(history["residualHistory"]["iterIdx"]) == 0:
             raise ValueError(f"{resultsFolder}: no residuals were saved for this run.")
+    labels = simulationLegendLabels if simulationLegendLabels is not None else list(histories)
+    for name, values in (("simulationLegendLabels", simulationLegendLabels), ("simulationColors", simulationColors)):
+        if values is not None and len(values) != len(histories):
+            raise ValueError(f"{name} must contain one entry for each results folder.")
 
+    items = list(histories.items())
+    groups = [list(enumerate(items))] if compare else [[(i, item)] for i, item in enumerate(items)]
+    figures = []
+    for group in groups:
         fig, ax = plt.subplots(figsize=figureSize)
-        fig.canvas.manager.set_window_title(f"{resultsFolder}: Residuals")
-        for color, equation in zip(LINE_COLORS, ("Mass", "Momentum", "Energy")):
-            values = residuals[equation] / (np.max(residuals[equation][:5]) if scaled else 1.0)
-            ax.plot(residuals["iterIdx"], values, color=color, linewidth=1.0, label=equation, zorder=3)
+        try:
+            fig.canvas.manager.set_window_title(
+                f"{group[0][1][0]}: Residuals" if len(group) == 1 else "Residuals")
+        except AttributeError:
+            pass
+        lastIteration = 0
+        for i, (resultsFolder, history) in group:
+            residuals = history["residualHistory"]
+            for k, equation in enumerate(equations):
+                values = residuals[equation] / (np.max(residuals[equation][:5]) if scaled else 1.0)
+                if compare:
+                    color = simulationColors[i] if simulationColors else LINE_COLORS[i % len(LINE_COLORS)]
+                    lineStyle, lineWidth = ("-", "--", ":")[k % 3], 0.8
+                    label = labels[i] if len(equations) == 1 else f"{labels[i]}, {equation.lower()}"
+                else:
+                    color, lineStyle, lineWidth, label = LINE_COLORS[k % len(LINE_COLORS)], "-", 1.0, equation
+                ax.plot(residuals["iterIdx"], values, color=color, linestyle=lineStyle, linewidth=lineWidth,
+                        label=label, zorder=3 + i)
+            lastIteration = max(lastIteration, residuals["iterIdx"][-1])
 
         ax.set_yscale("log")
-        ax.set_xlim(residuals["iterIdx"][0], residuals["iterIdx"][-1])
-        ax.set_xlabel("Iteration")
-        ax.set_ylabel("Scaled residual" if scaled else "Residual")
-        legend = ax.legend(loc=legendLocation, title=legendTitle, title_fontproperties={"weight": "bold"}, alignment="left")
-        if legendTitle:
-            fig.add_artist(_LegendHeaderRule(legend))
+        _iteration_axis(ax, lastIteration)
+        if len(equations) == 1:
+            symbol = _RESIDUAL_SYMBOLS[equations[0]]
+            ax.set_ylabel(rf"$R_{{{symbol}}} / R_{{{symbol},\mathrm{{max}}}}$ (-)" if scaled else rf"Residual $R_{{{symbol}}}$")
+        else:
+            ax.set_ylabel("Scaled residual (-)" if scaled else "Residual")
+        _add_legend(ax, legendLocation, legendTitle, maxHeadroom=0.0)
 
         if saveFigures:
-            outputFolder = _figure_output_folder(Path(figuresFolder), [_case_path(resultsFolder, history)])
+            outputFolder = _figure_output_folder(
+                Path(figuresFolder), [_case_path(resultsFolder, history) for _, (resultsFolder, history) in group])
             _save_figure(fig, outputFolder / "residuals", figureFormats)
         figures.append(fig)
 
@@ -1615,9 +1813,6 @@ def generate_convergence_history_figs(
             axFlow.plot(iterations, massFlow[node], color=color, linewidth=1.0, label=label, zorder=3)
         unit = "kg/(m s)" if history["config"].deviceTopology() == "planar" else "kg/s"
         axFlow.set_ylabel(rf"Mass flow rate $\dot{{m}}$ ({unit})")
-        legend = axFlow.legend(title=legendTitle, title_fontproperties={"weight": "bold"}, alignment="left")
-        if legendTitle:
-            fig.add_artist(_LegendHeaderRule(legend))
 
         for color, (label, values, scale) in zip(LINE_COLORS, (
             ("Mass flow rate", massFlow, abs(massFlow[throat, -1])),
@@ -1626,10 +1821,10 @@ def generate_convergence_history_figs(
             change = np.max(np.abs(values[:, :-1] - values[:, -1:]), axis=0) / scale
             axChange.plot(iterations[:-1], change, color=color, linewidth=1.0, label=label, zorder=3)
         axChange.set_yscale("log")
-        axChange.set_xlim(iterations[0], iterations[-1])
-        axChange.set_xlabel("Iteration")
-        axChange.set_ylabel("Change to last step")
-        axChange.legend()
+        _iteration_axis(axChange, iterations[-1])
+        axChange.set_ylabel("Change to last step (-)")
+        _add_legend(axFlow, "best", legendTitle)
+        _add_legend(axChange, "best", maxHeadroom=0.0)
 
         if saveFigures:
             outputFolder = _figure_output_folder(Path(figuresFolder), [_case_path(resultsFolder, history)])
@@ -1708,20 +1903,13 @@ def generate_convergence_summary_figs(
             values = residuals[equation] / (np.max(residuals[equation][:5]) if scaled else 1.0)
             axRes.plot(residuals["iterIdx"], values, color=color, linewidth=1.0, label=equation, zorder=3)
         axRes.set_yscale("log")
-        axRes.set_ylabel("Scaled residual" if scaled else "Residual")
-        legend = axRes.legend(
-            loc=legendLocation, title=legendTitle,
-            title_fontproperties={"weight": "bold"}, alignment="left",
-        )
-        if legendTitle:
-            fig.add_artist(_LegendHeaderRule(legend))
+        axRes.set_ylabel("Scaled residual (-)" if scaled else "Residual")
 
         # Middle: mass flow rate at inlet, throat and outlet
         for color, (label, node) in zip(LINE_COLORS, (("Inlet", 0), ("Throat", throat), ("Outlet", -1))):
             axFlow.plot(iterations, massFlow[node], color=color, linewidth=1.0, label=label, zorder=3)
         unit = "kg/(m s)" if history["config"].deviceTopology() == "planar" else "kg/s"
         axFlow.set_ylabel(rf"Mass flow rate $\dot{{m}}$ ({unit})")
-        axFlow.legend()
 
         # Bottom: change of the stored steps with respect to the last one
         for color, (label, values, scale) in zip(LINE_COLORS, (
@@ -1731,14 +1919,12 @@ def generate_convergence_summary_figs(
             change = np.max(np.abs(values[:, :-1] - values[:, -1:]), axis=0) / scale
             axChange.plot(iterations[:-1], change, color=color, linewidth=1.0, label=label, zorder=3)
         axChange.set_yscale("log")
-        axChange.set_xlabel("Iteration")
-        axChange.set_ylabel("Change to last step")
-        axChange.legend()
-
-        axChange.set_xlim(
-            min(residuals["iterIdx"][0], iterations[0]),
-            max(residuals["iterIdx"][-1], iterations[-1]),
-        )
+        axChange.set_ylabel("Change to last step (-)")
+        _iteration_axis(axChange, max(residuals["iterIdx"][-1], iterations[-1]))
+        # The legends are placed once all limits are final.
+        _add_legend(axRes, legendLocation, legendTitle, maxHeadroom=0.0)
+        _add_legend(axFlow, "best")
+        _add_legend(axChange, "best", maxHeadroom=0.0)
 
         if saveFigures:
             outputFolder = _figure_output_folder(Path(figuresFolder), [_case_path(resultsFolder, history)])
