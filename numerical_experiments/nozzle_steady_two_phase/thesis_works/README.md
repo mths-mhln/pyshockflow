@@ -25,7 +25,7 @@ python thesis_works/chapter_5/make_chapter5.py --steps ts tables       # only so
 | `figures_ts.py` | T-s diagrams of the expansions on a Thermoplot background, without isolines, with quality isolines, or with all isolines |
 | `figures_profiles.py` | pressure, phase fraction and Mach panels per case, and the sonic point and onset figure |
 | `figures_convergence.py` | mass residual per set of cases, and the change over the last 10 % of the iterations |
-| `tables.py` | the two results tables (`tab_results_cioffi.tex`, `tab_results_tammone.tex`) |
+| `tables.py` | the case table (`tab_cases.tex`), the two results tables (`tab_results_cioffi.tex`, `tab_results_tammone.tex`), the mass flow rates against the sources (`tab_mass_flow.tex`) and the configuration files as listings for the appendix (`appendix_config_files.tex`); reports cases whose configuration file changed since their run |
 | `figures_latex.py` | the grouped figures as LaTeX figure environments (subfloats, labels, caption), one file per figure in `output/latex/` (`fig_ts_isentropes.tex`, `fig_pressure_cioffi.tex`, ...), to `\input` in the chapter; `figures_preview.tex` compiles them on their own. `--figure-prefix` sets the path of the figures as LaTeX sees them, `--ts-variant` the T-s diagram shown |
 | `per_case.py` | standard figures of every case with the functions of `post_processing.py`, and `appendix_profiles.tex` |
 | `style.py` | sizes, fonts and colours; legends are placed with `post_processing.place_legend` |

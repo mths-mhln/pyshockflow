@@ -11,7 +11,8 @@ Steps (default: all but per_case):
     ts            T-s diagrams of the expansions (figures_ts.py)
     profiles      pressure, phase fraction and Mach panels, sonic point and onset figure (figures_profiles.py)
     convergence   residuals per set of cases, change over the last 10 % of the iterations (figures_convergence.py)
-    tables        results tables, for the cases of Cioffi et al. and of Tammone (tables.py)
+    tables        case table, results tables for the cases of Cioffi et al. and of Tammone, mass flow
+                  table, and the configuration files as listings for the appendix (tables.py)
     latex         the grouped figures as LaTeX figure environments with subfloats and captions, one file
                   per figure, and a preview document (figures_latex.py)
     per_case      standard figures of every case with the tool's functions, and appendix_profiles.tex (per_case.py)

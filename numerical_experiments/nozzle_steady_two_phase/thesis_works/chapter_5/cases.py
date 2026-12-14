@@ -147,6 +147,16 @@ for _case in CASES.values():
     FAMILIES.setdefault(_case.family, []).append(_case.key)
 SOURCE = {"Lettieri": "cioffi", "Petruccelli": "cioffi", "Berana": "cioffi",
           "Nakagawa": "tammone", "Zhu and Elbel": "tammone", "Moby Dick": "tammone"}
+# Heading of each set in the case table: its validation (exp.) and verification data, with the
+# citation keys of the thesis (as in the captions of figures_latex.py).
+FAMILY_SOURCES = {
+    "Lettieri": r"Lettieri et al.\ \cite{lettieri2018} (exp.); Cioffi et al.\ \cite{cioffi2025} (1D HEM)",
+    "Petruccelli": r"Cioffi et al.\ \cite{cioffi2025} (1D HEM)",
+    "Berana": r"Berana et al.\ \cite{berana2009} (exp.); Cioffi et al.\ \cite{cioffi2025} (1D HEM)",
+    "Nakagawa": r"Nakagawa et al.\ \cite{Nakagawa01112009} (exp.); Tammone \cite{tammone_two-phase_2023} (1D HEM)",
+    "Zhu and Elbel": r"Zhu and Elbel \cite{ZHU2019258} (exp.); Tammone \cite{tammone_two-phase_2023} (1D HEM)",
+    "Moby Dick": r"Super Moby Dick \cite{de_lorenzo_benchmark_2017} (exp.); Tammone \cite{tammone_two-phase_2023} (1D DEM)",
+}
 
 
 # Mass flow rates reported by the sources, in their own units, copied into summary.csv for the text.
