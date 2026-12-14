@@ -1,21 +1,22 @@
 """Water-hammer figure of Chapter 4: start-up of case NA_9b with the linear and the isentropic_choked
 initialization.
 
-    python thesis_chapter5/water_hammer.py               # run both cases (about 1 min each with HEOS), then plot
-    python thesis_chapter5/water_hammer.py --plot-only   # plot from existing results
+    python water_hammer.py               # run both cases (about 1 min each with HEOS), then plot
+    python water_hammer.py --plot-only   # plot from existing results
 
 The configuration of NA_9b is copied with only INITIALIZATION, WRITE_INTERVAL = 25,
-PRINT_INFO_RESIDUALS_BOOL = False and the results folder changed, so the settings of the figure are
-those of the Chapter 5 run (HEOS, 400 nodes, global time stepping, CFL 0.4, low-Mach fix, Wood,
-no entropy fix). Each run is stopped with Ctrl+C (SIGINT) once it has done N_ITERATIONS iterations,
+PRINT_INFO_RESIDUALS_BOOL = False and the results folder changed, so that all other settings are
+those of the Chapter 5 run of NA_9b (inputs/config_files/nakagawa/NA_9b.ini). Each run is stopped with Ctrl+C (SIGINT) once it has done N_ITERATIONS iterations,
 so that Results.pik is assembled as at MAX_TIME.
 
-Output: Figures/thesis_chapter5/NA_9b_water_hammer.pdf, and the numbers quoted in Chapter 4 printed to the
+Output: thesis_works/chapter_4/output/water_hammer_NA_9b.pdf (the configurations of both runs in
+output/water_hammer_configs/, the results in Results/water_hammer/), and the numbers quoted in Chapter 4 printed to the
 console (largest initial mass flow rate against the choked one, the surge peak, the Joukowsky
 estimate rho*c*u, and the largest pressure of the isentropic_choked run relative to p0).
 """
 
 import argparse
+import configparser
 import pickle
 import signal
 import subprocess
@@ -25,19 +26,30 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cases import BASE, read_config  # noqa: E402
+BASE = Path(__file__).resolve().parents[2]  # nozzle_steady_two_phase/, where main.py runs the cases
+OUTPUT = Path(__file__).resolve().parent / "output"
+
+
+def read_config(key: str) -> configparser.ConfigParser:
+    """Configuration file of a Nakagawa case (keys case sensitive)."""
+    parser = configparser.ConfigParser()
+    parser.optionxform = str
+    path = BASE / "inputs" / "config_files" / "nakagawa" / f"{key}.ini"
+    if not parser.read(path):
+        raise FileNotFoundError(path)
+    return parser
+
 
 N_ITERATIONS = 1500
 ITERATIONS_SHOWN = [0, 50, 250, 500]
 INITIALIZATIONS = ["linear", "isentropic_choked"]
-CONFIG_DIR = Path(__file__).resolve().parent / "water_hammer_configs"
+CONFIG_DIR = OUTPUT / "water_hammer_configs"
 RESULTS = {init: BASE / "Results" / "water_hammer" / f"NA_9b_{init}" for init in INITIALIZATIONS}
-FIGURE = BASE / "Figures" / "thesis_chapter5" / "NA_9b_water_hammer.pdf"
+FIGURE = OUTPUT / "water_hammer_NA_9b.pdf"
 
 
 def write_configs():
-    CONFIG_DIR.mkdir(exist_ok=True)
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     paths = {}
     for init in INITIALIZATIONS:
         cfg = read_config("NA_9b")
@@ -108,7 +120,12 @@ def plot(R):
     import matplotlib.pyplot as plt
     from pyshockflow.post_processing import use_plot_style, TNAVY, TUDELFT_BLUE, LINE_COLORS
     use_plot_style()
-    p0 = float(read_config("NA_9b").get("BOUNDARY CONDITIONS", "INLET_CONDITIONS_VALUES").split(",")[0])
+    config = read_config("NA_9b")
+    p0 = float(config.get("BOUNDARY CONDITIONS", "INLET_CONDITIONS_VALUES").split(",")[0])
+    # a planar nozzle is computed per unit depth, with the half-height as contour
+    planar = config.get("GEOMETRY", "DEVICE_TOPOLOGY").strip() == "planar"
+    contourLabel = r"Half-height $y$ (mm)" if planar else r"Radius $r$ (mm)"
+    flowUnit = "kg/(m s)" if planar else "kg/s"
     fig, axs = plt.subplots(3, 1, figsize=(6.2, 6.6), sharex=True)
     sl = slice(1, -1)
 
@@ -119,7 +136,7 @@ def plot(R):
         a2.fill_between(cx, 0, cy, color="0.85", linewidth=0)
         a2.plot(cx, cy, color="0.3", linewidth=1.0)
         a2.set_ylim(0, cy.max() / 0.35)
-        a2.set_ylabel(r"Radius $r$ (mm)", color="0.4")
+        a2.set_ylabel(contourLabel, color="0.4")
         a2.tick_params(axis="y", which="both", colors="0.4")
         ax.tick_params(which="both", right=False)
         ax.set_zorder(a2.get_zorder() + 1)
@@ -131,7 +148,7 @@ def plot(R):
         x, area = r["meshData"]["xMeshNodes"] * 1e3, r["meshData"]["deviceAreaAtMeshNodes"]
         fs = r["fluidStateHistory"]
         ax.semilogy(x[sl], (fs["Density"][:, 0] * fs["Velocity"][:, 0] * area)[sl], color=color, label=init)
-    ax.set_ylabel(r"Initial $\dot m = \rho u A$ (kg/s)")
+    ax.set_ylabel(rf"Initial $\dot m = \rho u A$ ({flowUnit})")
     ax.legend(loc="upper right", title="INITIALIZATION", title_fontproperties={"weight": "bold"}, alignment="left")
     contour(ax, R["linear"])
     ax.text(0.01, 0.92, "(a)", transform=ax.transAxes, fontweight="bold", va="top")
