@@ -294,8 +294,9 @@ class CoolPropAbstractState_v2():
     _CONSTANT_PROPS = frozenset({"Tcrit", "Pcrit", "Dcrit", "Tmax", "M", "Ttriple"})
 
     # HEOS returns Q = -1 for every single-phase state, liquid and vapour alike, whereas REFPROP returns -998 (liquid)
-    # and 998 (vapour). A negative quality is therefore mapped by the phase: 0 for these phases, 1 otherwise.
-    _LIQUID_PHASES = frozenset({CP.iphase_liquid, CP.iphase_supercritical_liquid})
+    # and 998 (vapour). A negative quality is therefore mapped by the density (_single_phase_quality): 0 for states
+    # denser than the critical density, 1 otherwise. Below the critical point this separates liquid from vapour;
+    # above it, liquid-like from gas-like states, which CoolProp both calls supercritical.
 
     # Translation from CoolProp PropsSI method syntax to syntax 
     # accepted by CoolProp Abstractstate. See
@@ -481,10 +482,14 @@ class CoolPropAbstractState_v2():
 
         if prop_AS == "Q":
             if val < 0.0:
-                val = 0.0 if AS.phase() in self._LIQUID_PHASES else 1.0
+                val = self._single_phase_quality(AS)
             elif val > 1.0:
                 val = 1.0
         return float(val)
+
+    def _single_phase_quality(self, AS: AbstractState) -> float:
+        """Quality of a single-phase state: 0 if it is denser than the critical density, 1 otherwise."""
+        return 0.0 if AS.rhomass() > self.critical_point_vals[1] else 1.0
 
     def _extract_multiple(self, AS: AbstractState, x_str_AS: str, x: float, y_str_AS: str, y: float, prop_AS_tuple: tuple[str], input_spec: CP.PQ_INPUTS, verbose: bool = False):
         """
@@ -514,7 +519,7 @@ class CoolPropAbstractState_v2():
                     val = getattr(AS, prop_AS)()
                 if prop_AS == "Q":
                     if val < 0.0:
-                        val = 0.0 if AS.phase() in self._LIQUID_PHASES else 1.0
+                        val = self._single_phase_quality(AS)
                     elif val > 1.0:
                         val = 1.0
                 vals.append(float(val))
