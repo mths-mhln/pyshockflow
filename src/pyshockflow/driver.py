@@ -1414,14 +1414,11 @@ class Driver:
         # -----------------------------------------
         while time < timeMax and not stopRequested:
             iterationIndex += 1
-            # compute more fluid states that are re-used throughout a single iteration
-            # the two-phase mask is computed once per iteration and reused by the sound
-            # speed, the viscosity and the Roe-Arabi scheme (always False for an ideal fluid).
-            fluidState["twoPhaseMask"] = fluidModel.computeTwoPhaseMask_p_rho(
-                fluidState["Pressure"], fluidState["Density"]
-            )
-            fluidState["soundSpeed"] = fluidModel.computeSoundSpeed_p_rho(
-                fluidState["Pressure"], fluidState["Density"], fluidState["twoPhaseMask"]
+            # compute more fluid states that are re-used throughout a single iteration: the sound
+            # speed (time step and Roe-Arabi scheme) and, with wall friction, the viscosity (source
+            # terms), from one flash per state.
+            fluidState["soundSpeed"], fluidState["viscosity"] = fluidModel.computeSoundSpeedViscosity_p_rho(
+                fluidState["Pressure"], fluidState["Density"], config.wallFrictionModellingBool()
             )
 
             # Compute the CFL-limited timestep and clip it so we land exactly on timeMax.
@@ -2565,10 +2562,9 @@ def computeSourceTerms(config, meshData, fluidModel, fluidState):
         # extract fluid dynamic viscosity for ideal fluid
         if config.fluidModelType() == "ideal":
             mu = fluidModel.mu
-        # compute dynamic viscosity for real fluid using the current state
+        # computed at the start of the iteration, with the sound speed, from the same state
         elif config.fluidModelType() == "real":
-            mu_2phase = fluidModel.computeDynamicViscosity_p_rho(p, rho, fluidState.get("twoPhaseMask"))
-            mu = mu_2phase 
+            mu = fluidState["viscosity"]
         # wetted perimeter and hydraulic diameter D_h = 4 A / P_w: 2y for a circle of radius y,
         # 2 W h / (W + h) for a rectangle of height h = 2y and width W
         y = meshData["yMeshNodes"]

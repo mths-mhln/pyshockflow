@@ -40,13 +40,16 @@ class FluidIdeal():
 
     def computeTwoPhaseMask_p_rho(self, p, rho):
         """An ideal fluid is never two-phase, so the mask is False everywhere. Present
-        so that the driver can call it for both fluid models without an if statement."""
+        so that the post-processing can call it for both fluid models."""
         return np.zeros(np.shape(p), dtype=bool)
 
-    def computeSoundSpeed_p_rho(self, p, rho, twoPhaseMask=None):
-        """twoPhaseMask is not used, it is present to keep the same function
-        signature as the real fluid."""
+    def computeSoundSpeed_p_rho(self, p, rho):
         return np.sqrt(self.gmma*p/rho)
+
+    def computeSoundSpeedViscosity_p_rho(self, p, rho, viscosity=False):
+        """Same call as for the real fluid. The viscosity of an ideal fluid is the constant self.mu,
+        which computeSourceTerms reads directly, hence None."""
+        return self.computeSoundSpeed_p_rho(p, rho), None
 
     def computeMach_u_p_rho(self, u, p, rho):
         soundSpeed = self.computeSoundSpeed_p_rho(p, rho)
@@ -272,8 +275,11 @@ class FluidReal():
         # if phase == 6, fluid is in two-phase region.
         return phase == 6
 
-    def computeSoundSpeed_p_rho(self, p: np.ndarray, rho: np.ndarray, twoPhaseMask: np.ndarray = None) -> np.ndarray:
-        """Sound speed of single-phase states from the EoS, and of two-phase states according
+    def computeSoundSpeedViscosity_p_rho(self, p: np.ndarray, rho: np.ndarray, viscosity: bool = False) -> tuple:
+        """Sound speed and, if viscosity is True, dynamic viscosity of the states (p, rho), else None.
+        Each P,D and P,Q state is flashed once, and every property is read from that one update.
+
+        Sound speed of single-phase states from the EoS, and of two-phase states according
         to self.two_phase_sound_speed_model:
         - "hem": homogeneous equilibrium model, Eq. 29 of Cioffi et al.
         - "wood": homogeneous frozen model of Wood (1941), in which the bulk modulus of the
@@ -281,26 +287,29 @@ class FluidReal():
           volume fractions (Romei, PhD thesis, Eq. 4.24). It equals the HEM without the
           heat exchange between the phases, and is continuous at the saturated liquid line.
 
-        twoPhaseMask is optional: pass the mask of computeTwoPhaseMask_p_rho if it is
-        already known for these states, to avoid computing the phase twice."""
-        if twoPhaseMask is None:
-            twoPhaseMask = self.computeTwoPhaseMask_p_rho(p, rho)
-        mask_two_phase = twoPhaseMask
-
-        # instantiate SOS array
+        Viscosity of single-phase states from the EoS, and of two-phase states from those of the saturated
+        phases, weighted with the vapour volume fraction."""
+        # readers can find interpretation of the phase number in the CoolProp documentation:
+        # https://coolprop.org/_static/doxygen/html/namespace_cool_prop.html#aa1ce7c368d1058004293708038241850a648039a97f7392876038eaf56cf91e95
+        # under section "phases". if phase == 6, fluid is in two-phase region.
+        phase, T, y_V = FP.PropsSI(("Phase", "T", "Q"), "P", p, "D", rho, self.fluid)
+        two = phase == 6
+        one = ~two
+        V = ("V",) if viscosity else ()
         a = np.zeros_like(p)
+        mu = np.zeros_like(p) if viscosity else None
 
-        def _computeSoundSpeed_p_rho_single_phase(p: float, rho: float) -> float:
-            a = FP.PropsSI("A", "P", p, "D", rho, self.fluid)      
-            return a
-        
-        def _computeSoundSpeed_p_rho_two_phase(p: float, rho: float) -> float:
-            T, y_V = FP.PropsSI(("T", "Q"), "P", p, "D", rho, self.fluid)
-            y_L = 1 - y_V
-            soundSpeed_L, rho_L, c_p_L = FP.PropsSI(("A", "D", "Cpmass"), "P", p, "Q", 0, self.fluid)
-            soundSpeed_V, rho_V, c_p_V = FP.PropsSI(("A", "D", "Cpmass"), "P", p, "Q", 1, self.fluid)
+        if one.any():
+            a[one], *mu_one = FP.PropsSI(("A",) + V, "P", p[one], "D", rho[one], self.fluid)
+            if viscosity:
+                mu[one] = mu_one[0]
+
+        if two.any():
+            p, rho, T, y_V = p[two], rho[two], T[two], y_V[two]
+            soundSpeed_L, rho_L, c_p_L, *mu_L = FP.PropsSI(("A", "D", "Cpmass") + V, "P", p, "Q", 0, self.fluid)
+            soundSpeed_V, rho_V, c_p_V, *mu_V = FP.PropsSI(("A", "D", "Cpmass") + V, "P", p, "Q", 1, self.fluid)
             alpha_V = y_V * (rho/rho_V)
-            alpha_L = y_L * (rho/rho_L)
+            alpha_L = (1 - y_V) * (rho/rho_L)
 
             # 1/(rho a^2) of Wood (Romei, Eq. 4.24)
             compressibility = alpha_L / (rho_L * soundSpeed_L**2) + alpha_V / (rho_V * soundSpeed_V**2)
@@ -315,13 +324,15 @@ class FluidReal():
                 compressibility = compressibility + T * ((alpha_L * rho_L / c_p_L) * ds_dp_cQ_L**2 +
                                                          (alpha_V * rho_V / c_p_V) * ds_dp_cQ_V**2)
 
-            return (rho * compressibility)**(-0.5)
+            a[two] = (rho * compressibility)**(-0.5)
+            if viscosity:
+                mu[two] = alpha_V * mu_V[0] + (1-alpha_V) * (1+2.5*alpha_V) * mu_L[0]
 
-        if mask_two_phase.any():
-            a[mask_two_phase] = _computeSoundSpeed_p_rho_two_phase(p[mask_two_phase], rho[mask_two_phase])
-        if (~mask_two_phase).any():
-            a[~mask_two_phase] = _computeSoundSpeed_p_rho_single_phase(p[~mask_two_phase], rho[~mask_two_phase])
-        return a
+        return a, mu
+
+    def computeSoundSpeed_p_rho(self, p: np.ndarray, rho: np.ndarray) -> np.ndarray:
+        """See computeSoundSpeedViscosity_p_rho."""
+        return self.computeSoundSpeedViscosity_p_rho(p, rho)[0]
 
     def computeMach_u_p_rho(self, u, p, rho):
         soundSpeed = self.computeSoundSpeed_p_rho(p, rho)
@@ -363,34 +374,9 @@ class FluidReal():
         gamma_pT = 1 / (1 - p/cp*dv_dT_P)
         return gamma_pT
 
-    def computeDynamicViscosity_p_rho(self, p: np.ndarray, rho: np.ndarray, twoPhaseMask: np.ndarray = None) -> np.ndarray:
-        """twoPhaseMask is optional: pass the mask of computeTwoPhaseMask_p_rho if it is
-        already known for these states, to avoid computing the phase twice."""
-        if twoPhaseMask is None:
-            twoPhaseMask = self.computeTwoPhaseMask_p_rho(p, rho)
-        mask_two_phase = twoPhaseMask
-
-        # instantiate viscosity array
-        mu = np.zeros_like(p)
-
-        def _computeDynamicViscosity_p_rho_single_phase(p: float, rho: float) -> float:
-            mu = FP.PropsSI("V", "P", p, "D", rho, self.fluid)
-            return mu
-
-        def _computeDynamicViscosity_p_rho_two_phase(p: float, rho: float) -> float:
-            y_V = FP.PropsSI("Q", "P", p, "D", rho, self.fluid)
-            rho_V, mu_V = FP.PropsSI(("D", "V"), "P", p, "Q", 1, self.fluid)
-            alpha_V = y_V * rho / rho_V
-            mu_L = FP.PropsSI("V", "P", p, "Q", 0, self.fluid)
-            mu_2phase = alpha_V * mu_V + (1-alpha_V) * (1+2.5*alpha_V) * mu_L
-            return mu_2phase
-
-        if mask_two_phase.any():
-            mu[mask_two_phase] = _computeDynamicViscosity_p_rho_two_phase(p[mask_two_phase], rho[mask_two_phase])
-        if (~mask_two_phase).any():
-            mu[~mask_two_phase] = _computeDynamicViscosity_p_rho_single_phase(p[~mask_two_phase], rho[~mask_two_phase])
-
-        return mu
+    def computeDynamicViscosity_p_rho(self, p: np.ndarray, rho: np.ndarray) -> np.ndarray:
+        """See computeSoundSpeedViscosity_p_rho."""
+        return self.computeSoundSpeedViscosity_p_rho(p, rho, viscosity=True)[1]
 
     def computeMach_pt_p_gammapv(self, pt, p, gamma_pv):
         mach = np.sqrt(2/(gamma_pv-1) * ((pt/p)**((gamma_pv-1)/gamma_pv) - 1))

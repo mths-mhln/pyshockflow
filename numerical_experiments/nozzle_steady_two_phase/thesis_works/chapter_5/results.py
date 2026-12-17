@@ -94,7 +94,7 @@ class Solution:
         return np.asarray(_fluid(self.key, "hem").computeEntropy_p_rho(self.p, self.rho), dtype=float)
 
     def sound_speed(self, model: str) -> np.ndarray:
-        return np.asarray(_fluid(self.key, model).computeSoundSpeed_p_rho(self.p, self.rho, self.two_phase), dtype=float)
+        return np.asarray(_fluid(self.key, model).computeSoundSpeed_p_rho(self.p, self.rho), dtype=float)
 
     @cached_property
     def mach_hem(self) -> np.ndarray:

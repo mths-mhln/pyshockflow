@@ -183,8 +183,7 @@ def computeFluxRoeArabiMUSCL(rhoL, rhoR, uL, uR, pL, pR, fluid, entropyFixActive
     n_faces = rhoL.size
     p_lr = np.concatenate((pL, pR))
     rho_lr = np.concatenate((rhoL, rhoR))
-    twoPhaseMask_lr = fluid.computeTwoPhaseMask_p_rho(p_lr, rho_lr)
-    a_lr = fluid.computeSoundSpeed_p_rho(p_lr, rho_lr, twoPhaseMask_lr)
+    a_lr = fluid.computeSoundSpeed_p_rho(p_lr, rho_lr)
     aL = a_lr[:n_faces]
     aR = a_lr[n_faces:]
 
