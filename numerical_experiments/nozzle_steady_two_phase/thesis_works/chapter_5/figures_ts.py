@@ -54,7 +54,7 @@ UNDERLAY = {"B1–B3"}
 
 # Thermoplot config and the window of every diagram (S in J/(kg K), T in K), and the figure size.
 TS_DIAGRAMS = {
-    "CO2": dict(config="inputs/thermoplot/CO2.ini", S_range=[1050, 2000], T_range=[212, 356],
+    "CO2": dict(config="inputs/thermoplot/CO2.ini", S_range=[1050, 2000], T_range=[217, 356],
                 size=(FULL_WIDTH, 3.6), font=FONT_FULL, legend=True),
     "water": dict(config="inputs/thermoplot/water.ini", S_range=[1900, 4900], T_range=[390, 660],
                   size=(HALF_WIDTH, 2.6), font=FONT_HALF, legend=False),
