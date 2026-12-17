@@ -235,11 +235,11 @@ def collect_results_by_folder(
                     f"Available iteration indexes ({len(available)} total):\n"
                     f"{np.array2string(np.asarray(available), threshold=15, edgeitems=7)}\n"
                 )
+            # copyfile, not copy2: on Windows, copy2 (CopyFile2) locks the source against
+            # writing, so that a running simulation fails to append to residuals.csv.
             with tempfile.TemporaryDirectory() as temporaryDirectory:
-                temporaryStepPath = Path(temporaryDirectory) / stepPath.name
-                shutil.copy2(stepPath, temporaryStepPath)
-                for file in [resultsFolder / "model.pik", resultsFolder / "mesh.pik", resultsFolder / "residuals.csv"]:
-                    shutil.copy2(file, temporaryDirectory)
+                for file in [stepPath, resultsFolder / "model.pik", resultsFolder / "mesh.pik", resultsFolder / "residuals.csv"]:
+                    shutil.copyfile(file, Path(temporaryDirectory) / file.name)
                 simulationResultsHisotry = Driver.assembleResultHistory(
                     Path(temporaryDirectory), verbose=False
                 )
