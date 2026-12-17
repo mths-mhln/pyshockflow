@@ -332,19 +332,20 @@ class Driver:
         # extract x ordinate
         deviceGeometryData["deviceX"] = deviceGeometryDataArray[:, 0]
 
-        # coordinate is either the device radius, or the local circular cross-sectional
-        # area of the device. generateMesh interpolates the given one.
+        # coordinate is either the half-height (planar) or radius (axisymmetric) y of the
+        # device, or its cross-sectional area. generateMesh interpolates the given one. A
+        # planar device has the width NOZZLE_WIDTH (1 m by default), so that A = 2 y W.
         deviceGeometryData["geometryColumn"] = deviceGeometryCSVDataFrame.columns[1]
         if deviceGeometryCSVDataFrame.columns[1] == "y":
             deviceGeometryData["deviceY"] = deviceGeometryDataArray[:, 1]
             if config.deviceTopology() == "planar":
-                deviceGeometryData["deviceArea"] = 2 * deviceGeometryData["deviceY"]
+                deviceGeometryData["deviceArea"] = 2 * deviceGeometryData["deviceY"] * config.nozzleWidth()
             elif config.deviceTopology() == "axissymmetric":
                 deviceGeometryData["deviceArea"] = np.pi * deviceGeometryData["deviceY"] ** 2
         elif deviceGeometryCSVDataFrame.columns[1] == "A":
             deviceGeometryData["deviceArea"] = deviceGeometryDataArray[:, 1]
             if config.deviceTopology() == "planar":
-                deviceGeometryData["deviceY"] = deviceGeometryData["deviceArea"] / 2
+                deviceGeometryData["deviceY"] = deviceGeometryData["deviceArea"] / (2 * config.nozzleWidth())
             elif config.deviceTopology() == "axissymmetric":
                 deviceGeometryData["deviceY"] = np.sqrt(deviceGeometryData["deviceArea"] / np.pi)
         # According to the shock tube input data format requirements, the second data row
@@ -2518,9 +2519,11 @@ def computeSourceTerms(config, meshData, fluidModel, fluidState):
         S_2 = -rho * u^2 * (1/A) * dA/dx - 1/8 * f * rho * (u**2) * (P_w/A)
     
     where P_w is the wetted perimeter and f is the Darcy friction factor.
-    The wetted perimeter assumes a circular cross-section, so P_w = pi * D, 
-    even for square nozzles, since the design tool is of quasi 1D nature.
-    D is the local diameter.
+    The wetted perimeter is P_w = 2 pi y for an axisymmetric device (radius y), and
+    P_w = 2 (2 y + W) for a planar device of half-height y and width W (NOZZLE_WIDTH),
+    which includes the side walls. Re and the relative roughness use the hydraulic
+    diameter D_h = 4 A / P_w: 2y for an axisymmetric device, and 2 W h / (W + h) with
+    h = 2y for a planar one.
 
     Arguments
     ---------
@@ -2566,15 +2569,21 @@ def computeSourceTerms(config, meshData, fluidModel, fluidState):
         elif config.fluidModelType() == "real":
             mu_2phase = fluidModel.computeDynamicViscosity_p_rho(p, rho, fluidState.get("twoPhaseMask"))
             mu = mu_2phase 
-        Re_2phase = rho * np.abs(u) * (2*meshData["yMeshNodes"]) / mu
-        # extract surface roughness and compute contribution to friction factor
-        eta = np.ones_like(meshData["yMeshNodes"]) * config.deviceSurfaceRoughness()
-        roughness_term = ((eta / (meshData["yMeshNodes"] * 2))/3.7)**1.11
-        f = (-1.81 * np.log10(6.9/Re_2phase + roughness_term))**-2  # Darcy-Weisbach friction factor
+        # wetted perimeter and hydraulic diameter D_h = 4 A / P_w: 2y for a circle of radius y,
+        # 2 W h / (W + h) for a rectangle of height h = 2y and width W
+        y = meshData["yMeshNodes"]
         if config.deviceTopology() == "planar":
-            P_w = 2 * (2 * meshData["yMeshNodes"]) + 2
+            W = config.nozzleWidth()
+            P_w = 2 * (2 * y + W)
+            D_h = 2 * W * (2 * y) / (W + 2 * y)
         elif config.deviceTopology() == "axissymmetric":
-            P_w = 2 * np.pi * meshData["yMeshNodes"]
+            P_w = 2 * np.pi * y
+            D_h = 2 * y
+        Re_2phase = rho * np.abs(u) * D_h / mu
+        # extract surface roughness and compute contribution to friction factor
+        eta = np.ones_like(y) * config.deviceSurfaceRoughness()
+        roughness_term = ((eta / D_h)/3.7)**1.11
+        f = (-1.81 * np.log10(6.9/Re_2phase + roughness_term))**-2  # Darcy-Weisbach friction factor
         source[:, 1] -= 0.125 * f * rho * u**2 * P_w / area
     # print("source at first 10 nodes after friction contribution", source[:10, :])
     return source

@@ -328,6 +328,12 @@ class Config:
         else:
             check_prohibited_keys(convergenceKeys, "CONVERGENCE_CHECK_BOOL is False or absent")
 
+        # The width only applies to a planar device; an axisymmetric one is set by its radius.
+        if self.deviceTopology() == "axissymmetric":
+            check_prohibited_keys({"GEOMETRY": ["NOZZLE_WIDTH"]}, "DEVICE_TOPOLOGY is axissymmetric")
+        else:
+            self.nozzleWidth()  # raises if the width is not larger than zero
+
         # check expansion device specific conditionally required inputs
         # =============================================================
         # for both nozzle and shocktube simulations, there are some conditionally required
@@ -511,6 +517,13 @@ class Config:
 
     def deviceGeometryFilePath(self) -> str:
         return self._get_str("GEOMETRY", "DEVICE_GEOMETRY_FILE_PATH")
+
+    def nozzleWidth(self) -> float:
+        """Width [m] of a planar device, normal to the plane of its contour; 1 m if absent."""
+        width = self._get_float("GEOMETRY", "NOZZLE_WIDTH", default=1.0)
+        if width <= 0:
+            raise ConfigError(f"{self.config_file} [GEOMETRY]: 'NOZZLE_WIDTH' must be larger than zero, got {width}")
+        return width
 
 
 

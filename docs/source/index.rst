@@ -30,7 +30,7 @@ The table below summarizes what can be selected in the configuration file.
    * - Device
      - nozzle (steady state, optional early stopping) or shock tube (transient)
    * - Topology
-     - planar (unit depth) or axisymmetric
+     - planar (width 1 m by default) or axisymmetric
    * - Fluid model
      - ideal gas, or real fluid from REFPROP or CoolProp (HEOS), FluidProp, look-up tables or FeOs; optional triple-point clamp
    * - Thermodynamic region

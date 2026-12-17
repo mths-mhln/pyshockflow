@@ -53,7 +53,7 @@ The domain is divided into control volumes around the mesh nodes, bounded by int
 
    Quasi-1D finite-volume discretization of a planar nozzle, with the mesh refined around the throat and the halo nodes at both ends. Bottom: the control volume of node :math:`i`.
 
-The planar topology assumes a unit depth of 1 m, so that :math:`A = 2y` and :math:`P_w = 2(2y) + 2`; the axisymmetric topology gives :math:`A = \pi y^2` and :math:`P_w = 2\pi y`. The conservative variables are advanced with the explicit Euler method,
+The planar topology has a rectangular cross-section of half-height :math:`y` and width :math:`W` (``NOZZLE_WIDTH``, 1 m by default), so that :math:`A = 2yW` and :math:`P_w = 2(2y + W)`, which includes the side walls; the axisymmetric topology gives :math:`A = \pi y^2` and :math:`P_w = 2\pi y`. The conservative variables are advanced with the explicit Euler method,
 
 .. math::
 
@@ -172,7 +172,7 @@ The wall shear stress follows from the Darcy friction factor :math:`f`, evaluate
    \frac{1}{\sqrt{f}} = -1.81\,\log_{10}\left[\frac{6.9}{\mathrm{Re}} + \left(\frac{\varepsilon/D}{3.7}\right)^{1.11}\right], \qquad
    \mathrm{Re} = \frac{\rho |u| D}{\mu},
 
-with :math:`D = 2y` and :math:`\varepsilon` the wall roughness. In the two-phase region, :math:`\mu` is the Beattie-Whalley viscosity [Beattie1982]_, so that the friction relies on a single-phase correlation with a mixture viscosity. Both were derived for flows in channels of constant cross-section, and have not been validated for short, strongly accelerating two-phase nozzle flows. Wall friction is optional, so that the frictionless solution, against which other authors report their results, remains available.
+with the hydraulic diameter :math:`D = 4A/P_w`, i.e. :math:`2y` for a circular and :math:`2Wh/(W + h)` with :math:`h = 2y` for a rectangular cross-section, and :math:`\varepsilon` the wall roughness. In the two-phase region, :math:`\mu` is the Beattie-Whalley viscosity [Beattie1982]_, so that the friction relies on a single-phase correlation with a mixture viscosity. Both were derived for flows in channels of constant cross-section, and have not been validated for short, strongly accelerating two-phase nozzle flows. Wall friction is optional, so that the frictionless solution, against which other authors report their results, remains available.
 
 Convergence
 -----------
@@ -191,7 +191,7 @@ Limitations
 -----------
 
 - Equilibrium only: metastable liquid, delayed flashing and finite-rate phase change are not resolved, so the critical mass flux of short nozzles with subcooled or low-quality inlets is under-predicted.
-- Quasi-1D: boundary layers, oblique shocks and lateral phase separation are absent. Planar nozzles are treated with unit depth, which underestimates the friction on the side walls of narrow test sections.
+- Quasi-1D: boundary layers, oblique shocks and lateral phase separation are absent. The friction of a rectangular cross-section is that of a circular duct of the same hydraulic diameter, which ignores the corners.
 - Closures: the walls are adiabatic, and the two-phase friction relies on a single-phase correlation with a mixture viscosity.
 - Initialization and outlet: the mass surplus of the linear initialization causes a water hammer in nozzles with a large contraction; the isentropic choked initialization avoids this. With a transparent outlet, the flow regime reached can depend on the initial field: a run started from too high a pressure can converge to a subsonic solution. Once the exit is supersonic, the outlet becomes transparent, so that a back pressure high enough to drive a shock into the nozzle is ignored if the exit becomes supersonic during the transient; the converged solution can then depend on the initialization.
 - Numerics: the discontinuous HEM speed of sound made the Roe-Arabi scheme diverge for liquid to vapour transitions, also with the averaging of Clerc. The speed of sound of Wood avoids this, but changes the numerical dissipation and the outlet treatment. The low-Mach fix limits the CFL number to about 0.5, and MUSCL reconstruction is not yet robust for all two-phase cases. The optional convergence check becomes less strict on finer meshes.

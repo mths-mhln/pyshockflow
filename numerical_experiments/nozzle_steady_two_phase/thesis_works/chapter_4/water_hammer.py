@@ -122,10 +122,9 @@ def plot(R):
     use_plot_style()
     config = read_config("NA_9b")
     p0 = float(config.get("BOUNDARY CONDITIONS", "INLET_CONDITIONS_VALUES").split(",")[0])
-    # a planar nozzle is computed per unit depth, with the half-height as contour
+    # the contour of a planar nozzle is its half-height; its width is NOZZLE_WIDTH (1 m by default)
     planar = config.get("GEOMETRY", "DEVICE_TOPOLOGY").strip() == "planar"
     contourLabel = r"Half-height $y$ (mm)" if planar else r"Radius $r$ (mm)"
-    flowUnit = "kg/(m s)" if planar else "kg/s"
     fig, axs = plt.subplots(3, 1, figsize=(6.2, 6.6), sharex=True)
     sl = slice(1, -1)
 
@@ -148,7 +147,7 @@ def plot(R):
         x, area = r["meshData"]["xMeshNodes"] * 1e3, r["meshData"]["deviceAreaAtMeshNodes"]
         fs = r["fluidStateHistory"]
         ax.semilogy(x[sl], (fs["Density"][:, 0] * fs["Velocity"][:, 0] * area)[sl], color=color, label=init)
-    ax.set_ylabel(rf"Initial $\dot m = \rho u A$ ({flowUnit})")
+    ax.set_ylabel(r"Initial $\dot m = \rho u A$ (kg/s)")
     ax.legend(loc="upper right", title="INITIALIZATION", title_fontproperties={"weight": "bold"}, alignment="left")
     contour(ax, R["linear"])
     ax.text(0.01, 0.92, "(a)", transform=ax.transAxes, fontweight="bold", va="top")

@@ -28,11 +28,15 @@ Every input belongs to one of four classes: required (R), optional with the list
    * - ``DEVICE_TOPOLOGY``
      - R
      - ``planar``, ``axissymmetric``
-     - cross-section: planar with a unit depth of 1 m, or circular. Note the spelling of ``axissymmetric``.
+     - cross-section: rectangular, of half-height :math:`y` and width ``NOZZLE_WIDTH``, or circular, of radius :math:`y`. Note the spelling of ``axissymmetric``.
    * - ``DEVICE_GEOMETRY_FILE_PATH``
      - R
      - path
      - geometry file, see :ref:`geometry-file`
+   * - ``NOZZLE_WIDTH``
+     - O, CP
+     - float > 0 [m] (default 1)
+     - width of a planar device, normal to the plane of its contour and constant along it. It enters the area, the wetted perimeter and the hydraulic diameter of the friction factor, so that the mass flow rate is that of a nozzle of this width
 
 [MESH]
 ------
@@ -317,6 +321,9 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
    * - Condition
      - Requires
      - Prohibits
+   * - ``DEVICE_TOPOLOGY = axissymmetric``
+     -
+     - ``NOZZLE_WIDTH``
    * - ``MESH_REFINEMENT_BOOL``
      - ``True``: refinement limits and number of nodes
      - ``False``: refinement limits and number of nodes
@@ -365,7 +372,7 @@ The input checks enforce the rules below. They are applied in the ``Config`` con
 Geometry file
 -------------
 
-The geometry file is a comma-separated file with a header line and two columns. The first column holds the axial coordinate :math:`x` [m]. The second column, named ``y`` or ``A``, holds either the half-height (planar) or radius (axisymmetric) [m], or the cross-sectional area [m²]; the header tells the tool which of the two is given. The given column is interpolated linearly to the mesh nodes; for an axisymmetric device given by ``y``, the area follows from the interpolated radius, so that a straight wall needs only its end points. The rows are sorted by :math:`x` on reading, and the domain spans the first to the last value of :math:`x`. When mesh refinement is used, :math:`x` must start at zero, since the refinement limits are measured from the origin. The geometry file of the nozzle of Lettieri et al., for example, starts as follows:
+The geometry file is a comma-separated file with a header line and two columns. The first column holds the axial coordinate :math:`x` [m]. The second column, named ``y`` or ``A``, holds either the half-height (planar) or radius (axisymmetric) [m], or the cross-sectional area [m²]; the header tells the tool which of the two is given. For a planar device, the area is that of the full width ``NOZZLE_WIDTH``, :math:`A = 2yW`. The given column is interpolated linearly to the mesh nodes; for an axisymmetric device given by ``y``, the area follows from the interpolated radius, so that a straight wall needs only its end points. The rows are sorted by :math:`x` on reading, and the domain spans the first to the last value of :math:`x`. When mesh refinement is used, :math:`x` must start at zero, since the refinement limits are measured from the origin. The geometry file of the nozzle of Lettieri et al., for example, starts as follows:
 
 .. code-block:: text
 

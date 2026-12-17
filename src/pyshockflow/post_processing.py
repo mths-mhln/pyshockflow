@@ -1811,8 +1811,7 @@ def generate_convergence_history_figs(
         fig.canvas.manager.set_window_title(f"{resultsFolder}: Convergence")
         for color, (label, node) in zip(LINE_COLORS, (("Inlet", 0), ("Throat", throat), ("Outlet", -1))):
             axFlow.plot(iterations, massFlow[node], color=color, linewidth=1.0, label=label, zorder=3)
-        unit = "kg/(m s)" if history["config"].deviceTopology() == "planar" else "kg/s"
-        axFlow.set_ylabel(rf"Mass flow rate $\dot{{m}}$ ({unit})")
+        axFlow.set_ylabel(r"Mass flow rate $\dot{m}$ (kg/s)")
 
         for color, (label, values, scale) in zip(LINE_COLORS, (
             ("Mass flow rate", massFlow, abs(massFlow[throat, -1])),
@@ -1908,8 +1907,7 @@ def generate_convergence_summary_figs(
         # Middle: mass flow rate at inlet, throat and outlet
         for color, (label, node) in zip(LINE_COLORS, (("Inlet", 0), ("Throat", throat), ("Outlet", -1))):
             axFlow.plot(iterations, massFlow[node], color=color, linewidth=1.0, label=label, zorder=3)
-        unit = "kg/(m s)" if history["config"].deviceTopology() == "planar" else "kg/s"
-        axFlow.set_ylabel(rf"Mass flow rate $\dot{{m}}$ ({unit})")
+        axFlow.set_ylabel(r"Mass flow rate $\dot{m}$ (kg/s)")
 
         # Bottom: change of the stored steps with respect to the last one
         for color, (label, values, scale) in zip(LINE_COLORS, (
