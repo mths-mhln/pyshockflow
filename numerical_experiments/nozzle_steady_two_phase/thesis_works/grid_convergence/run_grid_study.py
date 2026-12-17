@@ -92,6 +92,9 @@ class Tee:
         for stream in self.streams:
             stream.flush()
 
+    def __getattr__(self, name):  # isatty, encoding, ... of the console
+        return getattr(self.streams[0], name)
+
 
 def stamp() -> str:
     return dt.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -254,7 +257,7 @@ def status_table(runs: list[Run], now: float) -> str:
                          f"{'~' + hours(3600 * run.estimate):>8s}")
             continue
         info = diagnose(run, now)
-        wall = (run.end or now) - run.start
+        wall = max(0.0, (run.end or now) - run.start)
         toGo = info["finish"] - info["transits"] if np.isfinite(info["finish"]) else np.inf
         lines.append(
             f"{run.id:16s} {run.state:10s} {info['iteration']:>10d} "
@@ -376,7 +379,8 @@ def write_meta(args) -> None:
     import CoolProp
     DATA.mkdir(parents=True, exist_ok=True)
     meta = dict(started=stamp(), commit=git("rev-parse", "HEAD"),
-                uncommitted_changes=git("status", "--porcelain", "--untracked-files=no").splitlines(),
+                uncommitted_changes=git("status", "--porcelain", "--untracked-files=no", "--",
+                                        "../../src", "inputs", "thesis_works").splitlines(),
                 tolerance=TOLERANCE, patience=PATIENCE, loose_factor=LOOSE_FACTOR, levels=study.LEVELS,
                 cases=args.cases or list(CASES), workers=args.workers, machine=platform.platform(),
                 cpu_count=os.cpu_count(), python=sys.version.split()[0], coolprop=CoolProp.__version__)
@@ -505,20 +509,21 @@ def main() -> int:
                 active.remove(run)
                 sample(run, now)
                 run.outcome, _ = log_info(run.key, run.nodes, run.process.returncode)
-                info = diagnose(run, now)
-                say(f"END   {run.id}: {run.outcome} after {info['transits']:.1f} transits, {info['iteration']} "
-                    f"iterations, {hours(run.end - run.start)}; D = {info['change']:.2e}")
                 if run.outcome in ("diverged", "crashed"):
-                    say(f"      end of the log ({LOGS / (run.id + '.txt')}):\n        "
+                    info = diagnose(run, now)
+                    say(f"END   {run.id}: {run.outcome} after about {info['transits']:.1f} transits, "
+                        f"{hours(run.end - run.start)}; end of the log ({LOGS / (run.id + '.txt')}):\n        "
                         + "\n        ".join(list(run.tail)[-15:]))
                     continue
-                try:
-                    extract(run.key, run.nodes, run.outcome, run.end - run.start)
-                    say(f"      data of {run.id} written")
+                try:  # the residuals.csv the samples come from is gone: report the extracted numbers
+                    row = extract(run.key, run.nodes, run.outcome, run.end - run.start)
+                    run.samples.append((time.time(), int(row["iterations"]), row["transits"], row["change_per_transit_final"]))
+                    say(f"END   {run.id}: {run.outcome} after {row['transits']:.1f} transits, {row['iterations']} "
+                        f"iterations, {hours(run.end - run.start)}; D = {row['change_per_transit_final']:.2e}; data written")
                 except Exception as error:  # the run is stored; --extract-only repeats this
                     run.outcome += ", extract failed"
-                    say(f"      extraction of {run.id} failed: {error!r}; the run is stored, "
-                        f"repeat with --extract-only --cases {run.key}")
+                    say(f"END   {run.id}: {run.outcome}, {hours(run.end - run.start)}; extraction failed: {error!r}; "
+                        f"the run is stored, repeat with --extract-only --cases {run.key}")
             table = status_table(runs, now)
             STATUS.write_text(table + "\n", encoding="utf-8")
             if now - lastReport >= 60 * REPORT_MINUTES:
