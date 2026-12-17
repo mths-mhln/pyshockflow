@@ -18,6 +18,7 @@ dependencies = [
     "rich",
     "scipy",
     "thermoplot @ git+https://github.com/mths-mhln/thermoplot",
+    "flameprof>=0.4",
 ]
 
 [tool.uv.workspace]
