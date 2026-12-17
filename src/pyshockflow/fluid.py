@@ -163,11 +163,19 @@ class FluidReal():
             self.fluid = FP.AbstractState(fluid_library, fluid_name)
         if fluid_property_extraction_method.lower() == 'abstractstate_v2':
             self.fluid = FP.AbstractState_v2(fluid_library, fluid_name)
+        self.fluid_property_extraction_method = fluid_property_extraction_method.lower()
 
         self.two_phase_sound_speed_model = two_phase_sound_speed_model.lower()
         if self.two_phase_sound_speed_model not in ("hem", "wood"):
             raise ValueError(f"two_phase_sound_speed_model must be 'hem' or 'wood', got '{two_phase_sound_speed_model}'.")
         self.triple_point_clamp = triple_point_clamp
+
+    def _PropsSI(self, props: tuple, x_str, x, y_str, y) -> tuple:
+        """Several properties at the same states: with AbstractState_v2 from one update per state, with
+        the other interfaces, which take a single property, from one call per property."""
+        if self.fluid_property_extraction_method == "abstractstate_v2":
+            return FP.PropsSI(props, x_str, x, y_str, y, self.fluid)
+        return tuple(FP.PropsSI(prop, x_str, x, y_str, y, self.fluid) for prop in props)
 
     # -------------------------------------------------------------
     # Cached methods
@@ -292,7 +300,7 @@ class FluidReal():
         # readers can find interpretation of the phase number in the CoolProp documentation:
         # https://coolprop.org/_static/doxygen/html/namespace_cool_prop.html#aa1ce7c368d1058004293708038241850a648039a97f7392876038eaf56cf91e95
         # under section "phases". if phase == 6, fluid is in two-phase region.
-        phase, T, y_V = FP.PropsSI(("Phase", "T", "Q"), "P", p, "D", rho, self.fluid)
+        phase, T, y_V = self._PropsSI(("Phase", "T", "Q"), "P", p, "D", rho)
         two = phase == 6
         one = ~two
         V = ("V",) if viscosity else ()
@@ -300,14 +308,14 @@ class FluidReal():
         mu = np.zeros_like(p) if viscosity else None
 
         if one.any():
-            a[one], *mu_one = FP.PropsSI(("A",) + V, "P", p[one], "D", rho[one], self.fluid)
+            a[one], *mu_one = self._PropsSI(("A",) + V, "P", p[one], "D", rho[one])
             if viscosity:
                 mu[one] = mu_one[0]
 
         if two.any():
             p, rho, T, y_V = p[two], rho[two], T[two], y_V[two]
-            soundSpeed_L, rho_L, c_p_L, *mu_L = FP.PropsSI(("A", "D", "Cpmass") + V, "P", p, "Q", 0, self.fluid)
-            soundSpeed_V, rho_V, c_p_V, *mu_V = FP.PropsSI(("A", "D", "Cpmass") + V, "P", p, "Q", 1, self.fluid)
+            soundSpeed_L, rho_L, c_p_L, *mu_L = self._PropsSI(("A", "D", "Cpmass") + V, "P", p, "Q", 0)
+            soundSpeed_V, rho_V, c_p_V, *mu_V = self._PropsSI(("A", "D", "Cpmass") + V, "P", p, "Q", 1)
             alpha_V = y_V * (rho/rho_V)
             alpha_L = (1 - y_V) * (rho/rho_L)
 
@@ -420,14 +428,14 @@ class FluidReal():
         """
         kineticEnergy = 0.5 * velocity**2
         # State at p = pt: the solution for u = 0, and the density for the first estimate.
-        _, _, density, energy = FP.PropsSI(("H", "S", "D", "U"), "P", totPressure, "Q", staticQuality, self.fluid)
+        _, _, density, energy = self._PropsSI(("H", "S", "D", "U"), "P", totPressure, "Q", staticQuality)
         if kineticEnergy == 0:
             return density, totPressure, energy
 
         pressurePrev, residualPrev = totPressure, -kineticEnergy
         pressure = totPressure - density * kineticEnergy
         for _ in range(20):
-            enthalpy, entropy, density, energy = FP.PropsSI(("H", "S", "D", "U"), "P", pressure, "Q", staticQuality, self.fluid)
+            enthalpy, entropy, density, energy = self._PropsSI(("H", "S", "D", "U"), "P", pressure, "Q", staticQuality)
             residual = self.computeEnthalpy_p_s(totPressure, entropy) - enthalpy - kineticEnergy
             # the absolute floor lies above the round-off of h, which 1e-6 u^2/2 falls below at
             # small velocities; the secant would then divide by zero
