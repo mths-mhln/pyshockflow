@@ -9,6 +9,7 @@ it, which git ignores. The scripts never start a simulation, except `water_hamme
 |---|---|---|
 | 4 | `chapter_4/water_hammer.py` | start-up of NA_9b with the `linear` and `isentropic_choked` initialization (`water_hammer_NA_9b.pdf`), and the numbers quoted in the text; runs both cases first (about 1 min each), or only plots with `--plot-only` |
 | 5 | `chapter_5/make_chapter5.py` | every figure and table of Chapter 5 in one call, see below |
+| 5, appendix | `grid_convergence/run_grid_study.py`, `grid_convergence/make_grid_latex.py` | grid convergence study of the 18 cases: runs them (the one script here that does), then GCI tables, figures and numbers; see below |
 
 ## Chapter 5
 
@@ -34,3 +35,22 @@ python thesis_works/chapter_5/make_chapter5.py --steps ts tables       # only so
 `Results.pik` are skipped and listed (stop a run once with Ctrl+C to assemble it). Wall-clock times are
 read from `terminal_outputs/<set>/<case>.txt`, as written by
 `python main.py inputs/config_files/<set>/<case>.ini > terminal_outputs/<set>/<case>.txt`.
+
+## Grid convergence study
+
+Every case of Chapter 5 on three uniform meshes (Lettieri, Zhu and Elbel, Moby Dick 200/400/600 nodes;
+Petruccelli and Berana 300/600/1200; Nakagawa 200/400/800), each until the change per acoustic transit
+stays below 1e-5 for one transit. Settings and budget in `grid_convergence/study.py`.
+
+```
+python thesis_works/grid_convergence/run_grid_study.py --dry-run     # plan and budget, no runs
+python thesis_works/grid_convergence/run_grid_study.py               # all 54 runs (warns if data exists)
+python thesis_works/grid_convergence/run_grid_study.py --missing     # resume: only runs without data
+python thesis_works/grid_convergence/make_grid_latex.py              # tables, figures, numbers.md
+```
+
+`run_grid_study.py` documents the background launch, the progress files (`output/progress.log`,
+`output/status.txt`), the warnings for runs that make no progress and how to stop one run (`STOP`
+file in its results folder) or all (`output/STOP_ALL`). Its data (`output/data/`) is the only input of
+`make_grid_latex.py`, whose docstring gives the method (GCI after Celik et al. 2008, safety factors
+after Oberkampf and Roy 2010) and its outputs.

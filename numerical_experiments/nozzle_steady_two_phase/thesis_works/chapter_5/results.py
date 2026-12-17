@@ -288,15 +288,17 @@ def stop_reason(key: str) -> str:
 
 
 # ------------------------------------------------------------------------------------- summary
-def summary_row(key: str) -> dict:
-    sol = load(key)
+def summary_row(key: str, sol: Solution | None = None, wall: float | None = None, stop: str | None = None) -> dict:
+    """Every number of a case. By default those of its chapter-5 run; a Solution of another run of the
+    case (the grid study) is passed as sol, with its wall time in minutes and its stop reason."""
+    sol = sol or load(key)
     case = CASES[key]
     gStar, pStar = isentropic_critical_mass_flux(key)
     mIsentropic = gStar * sol.area[sol.throat]
     mIn, mThroat, mOut = sol.mdot[0], sol.mdot[sol.throat], sol.mdot[-1]
     residual = sol.residuals["Mass"]
     iterations = int(sol.iterations[-1])
-    wall = wall_time_minutes(key)
+    wall = wall_time_minutes(key) if wall is None else wall
     sonicHem, sonicWood = sol.sonic("hem"), sol.sonic("wood")
     row = dict(
         case=key, name=case.name, family=case.family, phase_change=phase_change(key),
@@ -306,7 +308,7 @@ def summary_row(key: str) -> dict:
         residual_drop_mass=float(np.log10(residual[:5].max() / residual[-1])),
         residual_drop_mass_min=float(np.log10(residual[:5].max() / residual.min())),
         residual_drop_last10=float(np.log10(residual[int(0.9 * len(residual))] / residual[-1])),
-        stop_reason=stop_reason(key),
+        stop_reason=stop or stop_reason(key),
         mdot_inlet=mIn, mdot_throat=mThroat, mdot_outlet=mOut,
         mdot_spread_pct=100 * (max(mIn, mThroat, mOut) - min(mIn, mThroat, mOut)) / abs(mThroat),
         mdot_isentropic=mIsentropic, mdot_ratio=mThroat / mIsentropic,
