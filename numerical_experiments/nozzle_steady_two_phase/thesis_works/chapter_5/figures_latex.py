@@ -14,7 +14,8 @@ needs \input{...} where the figure belongs:
 The files go to output/latex/. The figures are included as <prefix>/<name>.pdf, with the prefix of
 make_chapter5.py --figure-prefix (the path of the figures folder as LaTeX sees it). The panels are taken
 from figures_profiles.py and figures_convergence.py; a panel whose PDF is missing (a case without
-results) is left out, and the panel letters in the caption follow. Needs \usepackage{graphicx} and
+results) is left out, and the panel letters in the caption follow. Needs \usepackage{graphicx},
+\usepackage{xcolor} (the colour swatch of the two-phase region in the captions) and
 \usepackage[caption=false]{subfig} in the thesis.
 """
 
@@ -26,11 +27,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+from matplotlib.colors import to_rgb
 
 import style
 from cases import CASES, FAMILIES
 from figures_convergence import FLOOR, slug
-from figures_profiles import BAND_LABEL_THRESHOLD, MACH_CASES, MACH_REFERENCES, PANELS_CIOFFI, PANELS_TAMMONE
+from figures_profiles import (MACH_CASES, MACH_REFERENCES, PANELS_CIOFFI, PANELS_TAMMONE, SHOW_THROAT,
+                              SONIC_SPEED_OF_SOUND)
+from pyshockflow.post_processing import TWO_PHASE_SHADING
 
 LATEX: Path | None = None   # set by make_chapter5.py
 PREFIX = "05_numerical_experiments/figures"  # set by make_chapter5.py (--figure-prefix)
@@ -131,9 +135,32 @@ def ts_isentropes() -> tuple[str, str, list[Panel], str]:
     return "fig: ts_isentropes", "htbp", panels, caption
 
 
+def _swatch() -> str:
+    """Rectangle in the colour of the two-phase shading as it appears on white paper."""
+    alpha = TWO_PHASE_SHADING["alpha"]
+    colour = "".join(f"{round(255 * (1 - alpha * (1 - c))):02X}" for c in to_rgb(TWO_PHASE_SHADING["color"]))
+    return rf"\protect\textcolor[HTML]{{{colour}}}{{\protect\rule{{1.2em}}{{0.7em}}}}"
+
+
+def _marks_sentence(panels: str = "") -> str:
+    """The shading of the two-phase region and the sonic crossings (figures_profiles.mark_phases_and_sonic),
+    in the panels given by their letters, or in all panels."""
+    model = "HEM" if SONIC_SPEED_OF_SOUND == "hem" else "Wood"
+    return (f" {f'In {panels}, the' if panels else 'The'} two-phase region is shaded ({_swatch()}), and dotted grey "
+            f"lines mark where the Mach number with the {model} speed of sound crosses 1, from subsonic to supersonic "
+            "or back.")
+
+
+def _throat_sentence(note: str = "") -> str:
+    """The line at the geometric throat (figures_profiles.SHOW_THROAT), with an optional note in brackets."""
+    if not SHOW_THROAT:
+        return ""
+    return (" A thin solid grey line marks the geometric throat, the smallest cross-section of the nozzle"
+            + (f" ({note})" if note else "") + ".")
+
+
 def _band_sentence() -> str:
-    return (r" The band around a profile is the range of the pressure over the last 10\,\% of the iterations;"
-            rf" it has a legend entry where it is wider than {100 * BAND_LABEL_THRESHOLD:g}\,\% of $p_0$.")
+    return r" The band around a profile is the range of the pressure over the last 10\,\% of the iterations."
 
 
 def pressure_cioffi() -> tuple[str, str, list[Panel], str]:
@@ -149,7 +176,8 @@ def pressure_cioffi() -> tuple[str, str, list[Panel], str]:
         r"inlet total pressure, against the 1D HEM of Cioffi et al.\ \cite{cioffi2025} (verification, black lines) and "
         r"the measurements of Lettieri et al.\ \cite{lettieri2018} and Berana et al.\ \cite{berana2009} (validation, "
         r"black markers)" + (f"; {phase} liquid mass fraction of L1 and L5 with friction" if phase else "")
-        + r". The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
+        + "." + _marks_sentence() + " In the panels with two runs, both are marked." + _throat_sentence()
+        + r" The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
     return "fig: pressure_cioffi", "p", panels, caption
 
 
@@ -159,6 +187,9 @@ def pressure_tammone() -> tuple[str, str, list[Panel], str]:
     panels.append(Panel("phase_tammone", "Vapour quality of all flashing cases", "fig: phase_tammone", role="phase"))
     panels = _available(panels)
     phase = _letters(panels, "phase")
+    notes = ["for the Moby Dick nozzle, the end of its straight section"] if any(
+        p.name.startswith("pressure_MD") for p in panels) else []
+    notes += [rf"in {phase}, $\xi = 0$"] if phase else []
     caption = (
         rf"Flashing cases: {_letters(panels, 'pressure')} static pressure along the nozzle, normalized with the inlet "
         r"total pressure, against the 1D models of Tammone \cite{tammone_two-phase_2023} (verification, black lines: "
@@ -168,7 +199,8 @@ def pressure_tammone() -> tuple[str, str, list[Panel], str]:
         + (f"; {phase} vapour quality against the normalized position $\\xi$, which is $-1$ at the inlet node, 0 at "
            r"the throat and 1 at the outlet node (for the Moby Dick nozzle, whose throat is a long straight section, "
            r"the throat is its last node)" if phase else "")
-        + r". The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
+        + "." + _marks_sentence(_letters(panels, "pressure") if phase else "") + _throat_sentence("; ".join(notes))
+        + r" The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
     return "fig: pressure_tammone", "p", panels, caption
 
 
@@ -206,8 +238,9 @@ def mach() -> tuple[str, str, list[Panel], str]:
         for key, (_, label) in MACH_REFERENCES.items() if _letters(panels, key))
     caption = (
         r"Mach number along the nozzle with the HEM speed of sound (solid) and with the speed of sound of Wood "
-        rf"(dashed), both evaluated on the same solution, for {listing}{references}. The two-phase region is shaded. "
-        r"The nozzle contour is drawn in grey, with its own axis.")
+        rf"(dashed), both evaluated on the same solution, for {listing}{references}." + _marks_sentence()
+        + _throat_sentence()
+        + r" The nozzle contour is drawn in grey, with its own axis.")
     return "fig: mach", "htbp", panels, caption
 
 
@@ -224,7 +257,7 @@ def sonic_onset() -> tuple[str, str, list[Panel], str]:
 
 PREVIEW_PREAMBLE = r"""\documentclass[11pt,a4paper]{report}
 \usepackage[margin=2.5cm]{geometry}
-\usepackage{amsmath,graphicx}
+\usepackage{amsmath,graphicx,xcolor}
 \usepackage[caption=false]{subfig}
 \usepackage{hyperref}
 \begin{document}

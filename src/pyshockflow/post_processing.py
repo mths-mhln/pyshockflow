@@ -605,6 +605,27 @@ def _add_phase_legend_entries(ax) -> None:
 #: Shading of the two-phase region in the profile figures (showPhases=True).
 TWO_PHASE_SHADING = {"color": PHASE_COLORS[1], "alpha": 0.18, "linewidth": 0}
 
+#: Dotted grey line of the sonic line M = 1 and of the sonic crossings (showSonicCrossings=True).
+SONIC_LINE = {"color": "0.5", "linewidth": 0.6, "linestyle": ":"}
+
+
+def sonic_crossings(x, mach) -> np.ndarray:
+    """Positions at which the Mach number crosses 1, from subsonic to supersonic or back,
+    interpolated linearly between the nodes."""
+    x, d = np.asarray(x, dtype=float), np.asarray(mach, dtype=float) - 1.0
+    i = np.flatnonzero(d[:-1] * d[1:] < 0)
+    return x[i] - d[i] * (x[i + 1] - x[i]) / (d[i + 1] - d[i])
+
+
+#: Thin solid grey line at the geometric throat (showThroat=True).
+THROAT_LINE = {"color": "0.5", "linewidth": 0.6, "linestyle": "-"}
+
+
+def geometric_throat(deviceGeometryData: dict) -> float:
+    """Position of the smallest cross-section of the device contour, from the geometry file rather than
+    the mesh (the first such point if several share it)."""
+    return float(np.asarray(deviceGeometryData["deviceX"])[np.argmin(deviceGeometryData["deviceArea"])])
+
 #: Compact legend box of the profile, residual and convergence figures.
 LEGEND_STYLE = {"handlelength": 1.8, "borderpad": 0.35, "labelspacing": 0.25, "handletextpad": 0.5}
 
@@ -840,6 +861,8 @@ def generate_fluid_state_var_profile_figs(
     figureSize: tuple[float, float] = (6.2, 3.1),
     fontSize: float = 10,
     showPhases: bool = False,
+    showSonicCrossings: bool = False,
+    showThroat: bool = False,
 ) -> list[plt.Figure]:
     """Plot spatial profiles of one or more fluid state variables across one
     or more simulation results, optionally overlaid with verification and/or
@@ -930,6 +953,13 @@ def generate_fluid_state_var_profile_figs(
     showPhases:
         If True, the two-phase region (the nodes inside the saturation dome) of every
         simulation is shaded over the full height of the axis, with a legend entry.
+    showSonicCrossings:
+        If True, a dotted grey vertical line, without a legend entry, marks every position
+        at which the Mach number of a simulation crosses 1, from subsonic to supersonic or
+        back, with the speed of sound of its run (TWO_PHASE_SOUND_SPEED_MODEL).
+    showThroat:
+        If True, a thin solid grey vertical line, without a legend entry, marks the geometric
+        throat: the smallest cross-section of the nozzle contour (see geometric_throat()).
 
     Pressure, density, Mach number, vapour quality and liquid mass fraction are drawn
     on an axis that starts at zero, so that the nozzle silhouette lies below them; the
@@ -1037,6 +1067,7 @@ def generate_fluid_state_var_profile_figs(
             last_resultsFolder = None
             last_resultsAtIterIdx = None
             twoPhaseRegions = []
+            sonicPositions = []
             plot_labels = (
                 simulationLegendLabels
                 if not separatePlots
@@ -1066,6 +1097,10 @@ def generate_fluid_state_var_profile_figs(
                 )
                 if showPhases:
                     twoPhaseRegions.append((xNodes, _two_phase_mask(resultsAtIterIdx, showGhostNodes=showGhostNodes)))
+                if showSonicCrossings:
+                    mach = profile if fluidStateVarName == "Mach" else _compute_fluid_state_var_profile(
+                        "Mach", resultsAtIterIdx, showGhostNodes=showGhostNodes)
+                    sonicPositions.extend(sonic_crossings(xNodes, mach))
 
                 last_resultsFolder = resultsFolder
                 last_resultsAtIterIdx = resultsAtIterIdx
@@ -1092,7 +1127,7 @@ def generate_fluid_state_var_profile_figs(
                     markersize=3.5, label=label, zorder=5,
                 )
             if fluidStateVarName == "Mach":
-                ax.axhline(1.0, color="0.5", linewidth=0.6, linestyle=":", zorder=1)
+                ax.axhline(1.0, zorder=1, **SONIC_LINE)
 
             ax.set_xlabel(rf"Axial position $x$ ({xUnit})")
             ax.set_ylabel(axisLabel)
@@ -1134,10 +1169,16 @@ def generate_fluid_state_var_profile_figs(
                 labels.append("two-phase region")
             _add_legend(ax, legendLocation, legendTitle, avoidAxes=avoidAxes,
                         transparentLegend=transparentLegend, handles=handles, labels=labels)
-            # The shading is drawn after the legend is placed, so that the legend may lie on it.
+            # The shading, the sonic crossings and the throat are drawn after the legend is
+            # placed, so that the legend may lie on them.
             for xNodes, twoPhase in twoPhaseRegions:
                 ax.fill_between(xNodes, 0, 1, where=twoPhase, transform=ax.get_xaxis_transform(),
                                 zorder=1, **TWO_PHASE_SHADING)
+            for xSonic in sonicPositions:
+                ax.axvline(xSonic, zorder=1, **SONIC_LINE)
+            if showThroat:
+                ax.axvline(geometric_throat(last_resultsAtIterIdx["deviceGeometryData"]) * xScale,
+                           zorder=1, **THROAT_LINE)
 
             if saveFigures:
                 outputPath = _figure_output_path(Path(figuresFolder), selected_items, fluidStateVarName)

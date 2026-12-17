@@ -6,15 +6,19 @@ gives the case names in the subcaptions (not in the panels).
                               the band around a profile is its range over the last 10 % of the iterations;
     phase_lettieri.pdf        liquid mass fraction of L1 and L5 with friction, against Cioffi et al.;
     phase_tammone.pdf         vapour quality of the flashing cases against the normalized position xi;
-    mach_<case>.pdf           Mach number with the HEM and the Wood speed of sound, nodes coloured by phase;
+    mach_<case>.pdf           Mach number with the HEM and the Wood speed of sound;
     sonic_onset.pdf           phase-change onset, sonic points and shocks of all cases, relative to the throat.
+
+The profiles along x (pressure, liquid mass fraction, Mach number) shade the two-phase region of every run,
+draw a dotted grey line at every crossing of M = 1 and, with SHOW_THROAT, a thin solid grey line at the
+geometric throat, all without a legend entry (the captions explain them, see figures_latex.py). With
+SHOW_THROAT, the quality against xi marks the throat (xi = 0) in the same way.
 """
 
 from __future__ import annotations
 
 import numpy as np
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 import style
 from cases import CASES, FAMILIES
@@ -22,10 +26,12 @@ from results import available, load, reference_profile
 from style import (FAMILY_COLORS, FONT_FULL, FULL_WIDTH, LEGEND_STYLE, LINE_COLORS, TNAVY, TUDELFT_BLUE,
                    VALIDATION_MARKERS, VERIFICATION_STYLES, axial_label, new_figure, nozzle_silhouette,
                    place_legend)
-from pyshockflow.post_processing import PHASE_COLORS
+from pyshockflow.post_processing import (SONIC_LINE, THROAT_LINE, TWO_PHASE_SHADING, geometric_throat,
+                                         sonic_crossings)
 
-SHOW_BAND = True  # range of the pressure over the last 10 % of the iterations, around each profile
-BAND_LABEL_THRESHOLD = 0.01  # the band gets a legend entry if it is wider than this fraction of p0 somewhere
+SHOW_BAND = True  # range of the pressure over the last 10 % of the iterations, around each profile (no legend entry)
+SHOW_THROAT = True  # line at the geometric throat, the smallest cross-section of the contour (no legend entry)
+SONIC_SPEED_OF_SOUND = "hem"  # speed of sound of the sonic crossings: "hem" (that of the flow model) or "wood"
 
 # Panels of the pressure figures: file name -> (cases drawn in it, their legend labels). The
 # verification data of every case is drawn; equal reference labels appear once in the legend.
@@ -44,6 +50,26 @@ MACH_CASES = ("L1_friction", "P1", "NA_9b", "ZE_2a")
 MACH_REFERENCES = {"P1": ("verification_data/petruccelli/P1_friction__mach.csv", "Cioffi et al.")}
 
 
+# ------------------------------------------------------------------------------------- two-phase region, sonic crossings
+def mark_phases_and_sonic(ax, sols) -> None:
+    """Shades the two-phase region and draws a dotted line at every crossing of M = 1 of every run in
+    the panel (a region shared by two runs is shaded once), and with SHOW_THROAT a solid line at the
+    geometric throat (the runs of a panel share their nozzle). Called after the legend is placed, so
+    that the legend may lie on them."""
+    if SHOW_THROAT:
+        ax.axvline(1e3 * geometric_throat(sols[0].results["deviceGeometryData"]), zorder=1, **THROAT_LINE)
+    shaded = []
+    for sol in sols:
+        x = 1e3 * sol.x
+        if not any(np.array_equal(x, xs) and np.array_equal(sol.two_phase, m) for xs, m in shaded):
+            ax.fill_between(x, 0, 1, where=sol.two_phase, transform=ax.get_xaxis_transform(), zorder=1,
+                            **TWO_PHASE_SHADING)
+            shaded.append((x, sol.two_phase))
+        mach = sol.mach_hem if SONIC_SPEED_OF_SOUND == "hem" else sol.mach_wood
+        for xSonic in sonic_crossings(x, mach):
+            ax.axvline(xSonic, zorder=1, **SONIC_LINE)
+
+
 # ------------------------------------------------------------------------------------- pressure
 def pressure_panel(name: str, keys: list[str], labels: list[str]) -> None:
     keys = [k for k in keys if load(k) is not None]
@@ -55,12 +81,7 @@ def pressure_panel(name: str, keys: list[str], labels: list[str]) -> None:
         color = LINE_COLORS[i]
         if SHOW_BAND:
             low, high = sol.pressure_band()
-            # labelled only where it is wider than the line, i.e. where the run had not settled
-            bandLabel = "range, last 10 % of iterations" if np.max(high - low) > BAND_LABEL_THRESHOLD * sol.p0 else None
-            if bandLabel in ax.get_legend_handles_labels()[1]:
-                bandLabel = None  # one legend entry per panel
-            ax.fill_between(1e3 * sol.x, low / sol.p0, high / sol.p0, color=color, alpha=0.3, lw=0, zorder=2,
-                            label=bandLabel)
+            ax.fill_between(1e3 * sol.x, low / sol.p0, high / sol.p0, color=color, alpha=0.3, lw=0, zorder=2)
         ax.plot(1e3 * sol.x, sol.p / sol.p0, color=color, label=label, zorder=3)
 
     # reference data of every case, black: one line style (or marker) per label, which appears once
@@ -92,6 +113,7 @@ def pressure_panel(name: str, keys: list[str], labels: list[str]) -> None:
     axial_label(ax)
     twin = nozzle_silhouette(ax, sol)
     place_legend(ax, avoidAxes=[twin], **LEGEND_STYLE)
+    mark_phases_and_sonic(ax, [load(k) for k in keys])
     style.save(fig, f"pressure_{name}")
 
 
@@ -115,6 +137,7 @@ def phase_lettieri() -> None:
     axial_label(ax)
     twin = nozzle_silhouette(ax, sol)
     place_legend(ax, avoidAxes=[twin], **LEGEND_STYLE)
+    mark_phases_and_sonic(ax, [load(k) for k in keys])
     style.save(fig, "phase_lettieri")
 
 
@@ -132,7 +155,8 @@ def phase_tammone() -> None:
                 continue
             xi = np.array([sol.xi(i) for i in range(len(sol.x))])
             ax.plot(xi, sol.quality, color=FAMILY_COLORS[family], ls=style_, lw=1.2, label=CASES[key].name, zorder=3)
-    ax.axvline(0, color="0.5", lw=0.6, ls=":", zorder=1)
+    if SHOW_THROAT:
+        ax.axvline(0, zorder=1, **THROAT_LINE)
     ax.set_xlim(-1, 1)
     ax.set_ylim(bottom=0)
     ax.set_xlabel(r"Normalized position $\xi$ (-)")
@@ -150,7 +174,7 @@ def mach_panel(key: str) -> None:
         return
     fig, ax = new_figure()
     x = 1e3 * sol.x
-    ax.axhline(1.0, color="0.5", lw=0.6, ls=":", zorder=1)
+    ax.axhline(1.0, zorder=1, **SONIC_LINE)
     ax.plot(x, sol.mach_hem, color=TNAVY, label="PyShockFlow, HEM $c$", zorder=3)
     ax.plot(x, sol.mach_wood, color=TUDELFT_BLUE, ls="--", label="PyShockFlow, Wood $c$", zorder=3)
     if key in MACH_REFERENCES:
@@ -162,12 +186,8 @@ def mach_panel(key: str) -> None:
     ax.set_ylabel(r"Mach number $M$ (-)")
     axial_label(ax)
     twin = nozzle_silhouette(ax, sol)
-    # the shading is drawn after the legend is placed, so that the legend may lie on it
-    shading = dict(color=PHASE_COLORS[1], alpha=0.18, lw=0)
-    handles, labels = ax.get_legend_handles_labels()
-    place_legend(ax, avoidAxes=[twin], handles=handles + [Patch(**shading)], labels=labels + ["two-phase region"],
-                 **LEGEND_STYLE)
-    ax.fill_between(x, 0, 1, where=sol.two_phase, transform=ax.get_xaxis_transform(), zorder=1, **shading)
+    place_legend(ax, avoidAxes=[twin], **LEGEND_STYLE)
+    mark_phases_and_sonic(ax, [sol])
     style.save(fig, f"mach_{key}")
 
 
