@@ -34,20 +34,20 @@ verificationData = VandVSpec(
             # "verification_data/berana/B2_friction__pressure.csv",
             # "verification_data/berana/B3_friction__pressure.csv",
 
-            # "verification_data/moby_dick/MD_20d__pressure.csv",            # legend: "Cioffi et al."
+            "verification_data/moby_dick/MD_20d__pressure.csv",            # legend: "Cioffi et al."
             # "verification_data/moby_dick/MD_20d__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
             
-            # "verification_data/moby_dick/MD_120a__pressure.csv",           # legend: "Cioffi et al.
+            "verification_data/moby_dick/MD_120a__pressure.csv",           # legend: "Cioffi et al.
             # "verification_data/moby_dick/MD_120a__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
 
             # "verification_data/nakagawa/NA_6b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
             # "verification_data/nakagawa/NA_6b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
-            # "verification_data/nakagawa/NA_6b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
+            "verification_data/nakagawa/NA_6b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
             # "verification_data/nakagawa/NA_6b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
             # "verification_data/nakagawa/NA_6b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
 
             # "verification_data/nakagawa/NA_7d__pressure_isentropic.csv",              # legend: "Cioffi et al. isentropic"
-            # "verification_data/nakagawa/NA_7d__pressure_friedel.csv",                 # legend: "Cioffi et al. Friedel"
+            "verification_data/nakagawa/NA_7d__pressure_friedel.csv",                 # legend: "Cioffi et al. Friedel"
             # "verification_data/nakagawa/NA_7d__pressure_angielczyk_isentropic.csv",   # legend: "Angielczyk et al. isentropic"
             # "verification_data/nakagawa/NA_7d__pressure_angielczyk_friedel.csv",      # legend: "Angielczyk et al. Friedel"
             # "verification_data/nakagawa/NA_7d__pressure_angielczyk_dem.csv",          # legend: "Angielczyk et al. DEM"
@@ -55,11 +55,11 @@ verificationData = VandVSpec(
 
             # "verification_data/nakagawa/NA_9b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
             # "verification_data/nakagawa/NA_9b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
-            # "verification_data/nakagawa/NA_9b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
+            "verification_data/nakagawa/NA_9b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
             # "verification_data/nakagawa/NA_9b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
             # "verification_data/nakagawa/NA_9b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
 
-            # "verification_data/zhu_elbel/ZE_2a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
+            "verification_data/zhu_elbel/ZE_2a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
             # "verification_data/zhu_elbel/ZE_2a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
             # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
             # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
@@ -99,17 +99,18 @@ verificationData = VandVSpec(
             # "B2_verification",
             # "B3_verification",
 
-            # "Moby Dick Tammone et al.",
+            "MD_20d Tammone et al.",
+            "MD_120a Tammone et al.",
             # "Moby Dick De Lorenzo et al."
 
             # "NA_6b Cioffi et al. isentropic",
             # "NA_6b Cioffi et al. Richardson",
-            # "NA_6b Cioffi et al. Friedel",
+            "NA_6b Cioffi et al. Friedel",
             # "NA_6b Romei and Persico rough walls",
             # "NA_6b Romei and Persico smooth walls",
 
             # "NA_7d Cioffi et al. isentropic",
-            # "NA_7d Cioffi et al. Friedel",
+            "NA_7d Cioffi et al. Friedel",
             # "NA_7d Angielczyk et al. isentropic",
             # "NA_7d Angielczyk et al. Friedel",
             # "NA_7d Angielczyk et al. DEM",
@@ -117,11 +118,11 @@ verificationData = VandVSpec(
 
             # "NA_9b Cioffi et al. isentropic",
             # "NA_9b Cioffi et al. Richardson",
-            # "NA_9b Cioffi et al. Friedel",
+            "NA_9b Cioffi et al. Friedel",
             # "NA_9b Romei and Persico rough walls",
             # "NA_9b Romei and Persico smooth walls",
 
-            # "ZE_2a Cioffi et al. Beattie, subsonic",
+            "ZE_2a Cioffi et al. Beattie, subsonic",
             # "ZE_2a Cioffi et al. Beattie, supersonic",
             # "ZE_2a Cioffi et al. isentropic, subsonic",
             # "ZE_2a Cioffi et al. isentropic, supersonic",
@@ -143,13 +144,13 @@ validationData = VandVSpec(
         "Pressure": (
             # "validation_data/lettieri/L1_friction__pressure.csv",
             # "validation_data/lettieri/L5_friction__pressure.csv",
-            # "validation_data/moby_dick/MD_20d__pressure.csv",               # legend: "Super Moby Dick"
-            # "validation_data/moby_dick/MD_120a__pressure.csv",              # legend: "Super Moby Dick"
-            # "validation_data/nakagawa/NA_6b__pressure.csv",                 # legend: "Nakagawa et al."
-            # "validation_data/nakagawa/NA_7d__pressure.csv",                 # legend: "Nakagawa et al."
-            # "validation_data/nakagawa/NA_9b__pressure.csv",                 # legend: "Nakagawa et al."
+            "validation_data/moby_dick/MD_20d__pressure.csv",               # legend: "Super Moby Dick"
+            "validation_data/moby_dick/MD_120a__pressure.csv",              # legend: "Super Moby Dick"
+            "validation_data/nakagawa/NA_6b__pressure.csv",                 # legend: "Nakagawa et al."
+            "validation_data/nakagawa/NA_7d__pressure.csv",                 # legend: "Nakagawa et al."
+            "validation_data/nakagawa/NA_9b__pressure.csv",                 # legend: "Nakagawa et al."
             "validation_data/zhu_elbel/ZE_2a__pressure.csv",                # legend: "Zhu and Elbel"
-            "validation_data/zhu_elbel/ZE_10a__pressure.csv",               # legend: "Zhu and Elbel"
+            # "validation_data/zhu_elbel/ZE_10a__pressure.csv",               # legend: "Zhu and Elbel"
         ),
         "Quality": (
             # "validation_data/lettieri/L1_friction__liquid_mass_fraction.csv",
@@ -159,12 +160,13 @@ validationData = VandVSpec(
     legend_labels={
         "Pressure": (
             # "L1_friction",
-            # "Super Moby Dick",
-            # "NA_6b Nakagawa et al.",
-            # "NA_7d Nakagawa et al.",
-            # "NA_9b Nakagawa et al.",
+            "MD_20d Super Moby Dick",
+            "MD_120a Super Moby Dick",
+            "NA_6b Nakagawa et al.",
+            "NA_7d Nakagawa et al.",
+            "NA_9b Nakagawa et al.",
             "ZE_2a Zhu and Elbel",
-            "ZE_10a Zhu and Elbel",
+            # "ZE_10a Zhu and Elbel",
         ),
     },
 )
@@ -224,26 +226,27 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "Results/petruccelli/output_P3_0_percent_vel_rough",
         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-        # "Results/nakagawa/output_NA_6b",
+        "Results/moby_dick/output_MD_20d",
+        "Results/moby_dick/output_MD_120a",
+        "Results/nakagawa/output_NA_6b",
+        "Results/nakagawa/output_NA_7d",
+        "Results/nakagawa/output_NA_9b",
+        "Results/zhu_elbel/output_ZE_2a",
         # "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked_outlet",
         # "Results/nakagawa/output_NA_9b_global_rieper_contact_fix_heos_isentropic_choked_outlet",
 
         # "Results/moby_dick/output_MD_20d_global_rieper_contact_fix_heos",
         # "Results/moby_dick/output_MD_120a_global_rieper_contact_fix_heos",
-        # "Results/moby_dick/output_MD_20d",
-        # "Results/moby_dick/output_MD_120a",
 
-        "Results/zhu_elbel/output_ZE_2a",
-        "Results/zhu_elbel/output_ZE_10a",
+        # "Results/zhu_elbel/output_ZE_2a",
+        # "Results/zhu_elbel/output_ZE_10a",
 
         # "Results/CM-10.2"
     ],
 
     fluidStateVarNames=["Mach", "Velocity", "Pressure"],  # one figure per variable
 
-    iterationIndexes=[
-        -1, -1
-    ],
+    iterationIndexes=[-1] * 6,
 
     simulationLegendLabels=[
         # "L1 smooth",
@@ -290,19 +293,19 @@ fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
         # "P3 friction 0 percent vel rough",
         # "P4 friction 0 percent vel rough",
 
-        # "NA_6b",
-        # "NA_7d",
-        # "NA_9b",
-
-        # "MD_20d",
-        # "MD_20d_smooth",
-        # "MD_120a",
-
+        "MD_20d",
+        "MD_120a",
+        "NA_6b",
+        "NA_7d",
+        "NA_9b",
         "ZE_2a",
-        "ZE_10a"
+        # "MD_20d_smooth",
+
+        # "ZE_2a",
+        # "ZE_10a"
     ],
 
-    # verificationData=verificationData,
+    verificationData=verificationData,
     validationData=validationData,
     showNozzleGeometry=True,
     showGhostNodes=True, 
@@ -314,6 +317,8 @@ show_figures()
 
 beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
 generate_convergence_summary_figs(resultsFolders=beranaFolders)
+
+generate_convergence_history_figs(resultsFolders=["Results/zhu_elbel/output_ZE_2a"])
 
 folder = "Results/zhu_elbel/output_ZE_2a"
 TNAVY = "#00688F"
@@ -596,7 +601,7 @@ show_figures()
 # pressureAnimation.show()
 # show_figures()
 
-# render_profile_video("Results/berana/output_B1", ["Pressure"], speed=0.25)
+render_profile_video("Results/zhu_elbel/output_ZE_2a", ["Pressure"], speed=0.25)
 # render_profile_video("Results/berana/output_B3", ["Pressure"], speed=0.25)
 # render_profile_video("Results/berana/output_B1_sequencing", ["Pressure"], speed=0.25)
 
