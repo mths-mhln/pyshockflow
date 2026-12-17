@@ -201,11 +201,11 @@ For a nozzle, ``INITIALIZATION`` selects the initial state. ``linear`` and ``ise
    * - ``CONVERGENCE_TOLERANCE``
      - CR, CP
      - float > 0
-     - tolerance on the maximum relative change between two iterations, e.g. ``1e-5``
+     - tolerance on the change per acoustic transit (see :doc:`model`), e.g. ``1e-5``
    * - ``CONVERGENCE_PATIENCE``
      - CR, CP
-     - integer > 0
-     - number of consecutive iterations for which the tolerance must be met, e.g. ``20``
+     - float > 0
+     - number of acoustic transits for which the tolerance must be met, e.g. ``1``
 
 [BOUNDARY CONDITIONS]
 ---------------------

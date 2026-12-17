@@ -38,6 +38,10 @@ from pyshockflow.math_utils import (
     computeAdvectionFluxFromConservatives
 )
 
+# Columns of residuals.csv, one row per iteration: the residual norm of each conservation
+# equation, the acoustic transits run so far and the change per transit (see Driver.solve).
+RESIDUAL_COLUMNS = ("iterIdx", "Mass", "Momentum", "Energy", "Transits", "ChangePerTransit")
+
 
 class Driver:
     def __init__(self, config=None, restartFilePath=None):
@@ -1391,12 +1395,15 @@ class Driver:
                 config, deviceGeometryData, meshData, fluidState, resultsSubdirPath, 0, 0.0
             )
 
-        # Copy of the previous step's state and the number of consecutive converged
-        # iterations, for the optional convergence check of a nozzle.
+        # Copy of the previous step's state, the acoustic transits run so far and the transits
+        # for which the change per transit has stayed below the tolerance, for the convergence
+        # measure of residuals.csv and the optional convergence check of a nozzle.
         convergenceCheck    = expansionDeviceType == "nozzle" and config.convergenceCheckBool()
         convergenceVars     = ("Density", "Velocity", "Pressure", "staticInternalEnergy")
         fluidStateOld       = {var: fluidState[var].copy() for var in convergenceVars}
-        convergedIterations = 0
+        transitsSoFar       = pd.read_csv(resultsSubdirPath / "residuals.csv")["Transits"].dropna()
+        transits            = float(transitsSoFar.iloc[-1]) if len(transitsSoFar) else 0.0
+        convergedTransits   = 0.0
         convergedSimulation = False
 
         # Ctrl+C stops the run after the current iteration; the final state is then saved
@@ -1427,6 +1434,9 @@ class Driver:
             dt      = np.minimum(dt, timeMax - time)
             timeStep = np.min(dt)
             newTime = time + timeStep
+            # Iterations per acoustic transit of the nozzle, sum(dx / (c dt)) over the interior
+            # nodes: the iterations a pressure wave needs to cross it, which grow with the nodes.
+            iterationsPerTransit = np.sum(meshData["meshNodeSpacing"][1:-1] / (fluidState["soundSpeed"][1:-1] * dt))
             # Compute residuals (finite-volume right-hand side).
             residuals = computeResiduals(
                 config, meshData, fluidState, 
@@ -1440,11 +1450,25 @@ class Driver:
                 conservativeState, fluidState, residuals, fluidModel
             )
 
-            # Save the residual norm of each conservation equation, then print progress: the
-            # RMS over the interior nodes of the rate of change dU/dt (the increment / dt).
+            # Change per acoustic transit: the largest relative change of an iteration over the
+            # interior nodes and the fluid state variables, times the iterations per transit, is
+            # how much the solution would still change during one transit at its current rate.
+            # Unlike the change per iteration, it does not depend on the number of nodes.
+            changePerTransit = iterationsPerTransit * max(
+                np.max(np.abs(fluidState[var][1:-1] - fluidStateOld[var][1:-1]))
+                / (np.max(np.abs(fluidStateOld[var][1:-1])) + 1e-300)
+                for var in convergenceVars
+            )
+            fluidStateOld = {var: fluidState[var].copy() for var in convergenceVars}
+            transits     += 1.0 / iterationsPerTransit
+
+            # Save the residual norm of each conservation equation, the transits run and the change
+            # per transit, then print progress: the RMS over the interior nodes of the rate of
+            # change dU/dt (the increment / dt).
             residualNorms = np.sqrt(np.mean((residuals / np.reshape(dt, (-1, 1))) ** 2, axis=0))
             with open(resultsSubdirPath / "residuals.csv", "a") as file:
-                file.write(f"{iterationIndex},{residualNorms[0]:.10e},{residualNorms[1]:.10e},{residualNorms[2]:.10e}\n")
+                file.write(f"{iterationIndex},{residualNorms[0]:.10e},{residualNorms[1]:.10e},{residualNorms[2]:.10e},"
+                           f"{transits:.6e},{changePerTransit:.6e}\n")
             if printResiduals:
                 _printInfoResiduals(iterationIndex, newTime, timeMax, residualNorms)
             else:
@@ -1467,36 +1491,33 @@ class Driver:
             # Re-impose boundary conditions on the halo nodes.
             fluidState = self.setBoundaryConditions(config, fluidModel, fluidState)
 
-            # Optional convergence check of a nozzle: once the maximum relative change of
-            # every fluid state variable stays below convergenceTolerance for
-            # convergencePatience consecutive iterations, jump straight to timeMax to
-            # finalise the run. The change per iteration falls with the time step, so that
-            # the check is less strict on finer meshes and can pass before the steady
-            # state is reached.
+            # Optional convergence check of a nozzle: once the change per transit stays below
+            # convergenceTolerance for convergencePatience transits, jump straight to timeMax to
+            # finalise the run. Watching whole transits means that a wave still crossing the
+            # nozzle is seen, and the check asks the same of every mesh.
             if convergenceCheck:
-                converged = all(
-                    np.max(np.abs(fluidState[var] - fluidStateOld[var]))
-                    / (np.max(np.abs(fluidStateOld[var])) + 1e-300) < config.convergenceTolerance()
-                    for var in convergenceVars
-                )
-                convergedIterations = convergedIterations + 1 if converged else 0
-                if convergedIterations >= config.convergencePatience():
+                convergedTransits = (convergedTransits + 1.0 / iterationsPerTransit
+                                     if changePerTransit < config.convergenceTolerance() else 0.0)
+                if convergedTransits >= config.convergencePatience():
                     newTime = timeMax
                     convergedSimulation = True
-                fluidStateOld = {var: fluidState[var].copy() for var in convergenceVars}
 
-            # Periodic file output.
+            # Periodic file output. A file named STOP in the results folder stops the run as
+            # Ctrl+C does, for a run in the background.
             if iterationIndex % writeInterval == 0:
                 saveSingleIterResult(
                     config, deviceGeometryData, meshData, fluidState, resultsSubdirPath, iterationIndex, time
                 )
+                if (resultsSubdirPath / "STOP").exists():
+                    print(f"\nStop requested (STOP file in {resultsSubdirPath}): the run ends after this iteration.")
+                    stopRequested.append(True)
 
             # Advance physical time.
             time          = newTime
 
         signal.signal(signal.SIGINT, defaultHandler)
         if stopRequested:
-            print(f"The simulation was stopped by hand at iteration {iterationIndex}, t = {time:.6e} s.")
+            print(f"The simulation was stopped by hand (Ctrl+C or STOP file) at iteration {iterationIndex}, t = {time:.6e} s.")
         # A nozzle simulation with the convergence check that reached the time limit
         # without converging gets a warning.
         elif convergenceCheck and not convergedSimulation:
@@ -1654,9 +1675,9 @@ class Driver:
         # file, a restart continues the file of the restart up to the restart iteration.
         residualsPath = resultsSubdirPath / "residuals.csv"
         if self.time == 0.0:
-            residualsPath.write_text("iterIdx,Mass,Momentum,Energy\n")
+            residualsPath.write_text(",".join(RESIDUAL_COLUMNS) + "\n")
         else:
-            residuals = pd.read_csv(Path(restartFilePath).parent / "residuals.csv")
+            residuals = pd.read_csv(Path(restartFilePath).parent / "residuals.csv").reindex(columns=RESIDUAL_COLUMNS)
             residuals[residuals["iterIdx"] <= iterationIndex].to_csv(residualsPath, index=False)
 
 
@@ -1683,7 +1704,9 @@ class Driver:
         6) residualHistory: the iteration index ("iterIdx") and the residual norm of the mass,
            momentum and energy equation ("Mass", "Momentum", "Energy") of every iteration,
            read from residuals.csv. The norm is the RMS over the interior nodes of the rate
-           of change dU/dt, the quantity the console prints the logarithm of.
+           of change dU/dt, the quantity the console prints the logarithm of. Also the
+           acoustic transits run so far ("Transits") and the change per transit
+           ("ChangePerTransit"), the measure of the convergence check.
 
         The resulting file is named Results.pik
 

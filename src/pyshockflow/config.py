@@ -659,10 +659,12 @@ class Config:
         return self._get_bool("NUMERICS", "CONVERGENCE_CHECK_BOOL", default=False)
 
     def convergenceTolerance(self) -> float:
+        """Largest change per acoustic transit (relative, of every fluid state variable) at convergence."""
         return self._get_float("NUMERICS", "CONVERGENCE_TOLERANCE", positive=True)
 
-    def convergencePatience(self) -> int:
-        return self._get_int("NUMERICS", "CONVERGENCE_PATIENCE", positive=True)
+    def convergencePatience(self) -> float:
+        """Acoustic transits for which the change per transit must stay below the tolerance."""
+        return self._get_float("NUMERICS", "CONVERGENCE_PATIENCE", positive=True)
 
 
 

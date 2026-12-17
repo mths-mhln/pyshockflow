@@ -177,15 +177,15 @@ with the hydraulic diameter :math:`D = 4A/P_w`, i.e. :math:`2y` for a circular a
 Convergence
 -----------
 
-With ``CONVERGENCE_CHECK_BOOL = True``, a nozzle simulation counts an iteration as converged if
+A steady state is reached by time marching: the transient consists of pressure waves that cross the nozzle and are damped, so that its natural time scale is the acoustic transit time :math:`t_{\mathrm{ac}} = \int_0^L \mathrm{d}x / c`. Every iteration, the tool computes the change per transit
 
 .. math::
 
-   \max_i \frac{|q_i^{n+1} - q_i^{n}|}{\max_i |q_i^{n}|} < \epsilon_{\mathrm{tol}} \qquad \text{for } q \in \{\rho, u, p, e\},
+   D = n_{\mathrm{ac}} \max_{q \in \{\rho, u, p, e\}} \max_i \frac{|q_i^{n+1} - q_i^{n}|}{\max_i |q_i^{n}|} , \qquad n_{\mathrm{ac}} = \sum_i \frac{\Delta x_i}{c_i \, \Delta t} ,
 
-and stops once this holds for :math:`N_p` consecutive iterations (``CONVERGENCE_TOLERANCE`` and ``CONVERGENCE_PATIENCE``). The maximum norm does not let a large local change be averaged out over the domain, and the patience prevents a stop during a momentary stagnation of the transient.
+with :math:`n_{\mathrm{ac}}` the number of iterations per transit: the change the solution would still make during one transit at its current rate. Unlike the change per iteration, which is proportional to the time step, :math:`D` does not depend on the mesh. ``residuals.csv`` stores :math:`D` and the transits run for every iteration. With ``CONVERGENCE_CHECK_BOOL = True``, a nozzle simulation stops once :math:`D < \epsilon_{\mathrm{tol}}` has held for :math:`N_p` transits (``CONVERGENCE_TOLERANCE`` and ``CONVERGENCE_PATIENCE``). The maximum norm does not let a large local change be averaged out over the domain, and watching whole transits means that a wave still crossing the nozzle is seen. The thesis uses :math:`\epsilon_{\mathrm{tol}} = 10^{-5}` and :math:`N_p = 1`.
 
-This check does not guarantee that the steady state is reached. The change per iteration is proportional to the time step, so that the same tolerance is less strict on a finer mesh: a slow drift of the solution can pass the check, and the simulation then stops before the steady state is reached. The residuals in ``residuals.csv`` and the mass flow at the inlet, the throat and the outlet, which coincide at steady state, should therefore be inspected before a solution is considered converged (:doc:`post_processing`). The thesis cases that use the check have :math:`\epsilon_{\mathrm{tol}} = 10^{-5}` and :math:`N_p = 20`. An alternative check, which does not depend on the mesh, is described in :doc:`appendix_automatic_termination`.
+A stop leaves an iteration error: if the change shrinks by a factor :math:`\lambda` per transit, the change still to come is :math:`D \lambda / (1 - \lambda)`, a few times :math:`D` for the decay observed in the thesis cases. The residuals and the mass flow at the inlet, the throat and the outlet, which coincide at steady state, remain worth inspecting (:doc:`post_processing`).
 
 Limitations
 -----------

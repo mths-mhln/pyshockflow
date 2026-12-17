@@ -5,7 +5,7 @@ Appendix: experimental branch
 
    The functionality described here is highly experimental and not final. It is not part of the main branch.
 
-The branch ``automatic_termination`` contains two changes that are not on the main branch: a convergence check that does not depend on the mesh, and an entropy fix that is only applied to the acoustic waves.
+The branch ``automatic_termination`` contains an entropy fix that is only applied to the acoustic waves, and the mesh sequencing. Its convergence check per acoustic transit is now on the main branch (see :doc:`model`).
 
 .. code-block:: bash
 
@@ -14,7 +14,7 @@ The branch ``automatic_termination`` contains two changes that are not on the ma
 Automatic termination
 ---------------------
 
-The main branch stops a nozzle simulation once the largest relative change of the flow variables between two iterations remains below a tolerance for a fixed number of iterations (see :doc:`model`). The branch replaces this check by one that does not depend on the mesh, combined with mesh sequencing. None of the results in the thesis were obtained with it.
+Earlier, the main branch stopped a nozzle simulation once the largest relative change of the flow variables between two iterations remained below a tolerance for a fixed number of iterations. The branch replaced this check by one that does not depend on the mesh, combined with mesh sequencing. The check has since moved to the main branch; the mesh sequencing has not.
 
 Background
 ^^^^^^^^^^
