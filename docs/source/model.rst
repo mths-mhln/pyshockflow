@@ -10,10 +10,10 @@ The tool solves the quasi-1D Euler equations for the conservative variables per 
 
 .. math::
 
-   \frac{\partial \mathbf{U}}{\partial t} + \frac{\partial \mathbf{F}}{\partial x} = \mathbf{S}, \qquad
+   &\frac{\partial \mathbf{U}}{\partial t} + \frac{\partial \mathbf{F}}{\partial x} = \mathbf{S}, \qquad
    \mathbf{U} = \begin{bmatrix} \rho \\ \rho u \\ \rho e_0 \end{bmatrix}, \qquad
-   \mathbf{F} = \begin{bmatrix} \rho u \\ \rho u^2 + p \\ \rho u h_0 \end{bmatrix}, \qquad
-   \mathbf{S} = -\frac{1}{A}\frac{\mathrm{d}A}{\mathrm{d}x}\begin{bmatrix} \rho u \\ \rho u^2 \\ \rho u h_0 \end{bmatrix}
+   \mathbf{F} = \begin{bmatrix} \rho u \\ \rho u^2 + p \\ \rho u h_0 \end{bmatrix}, \\[6pt]
+   &\mathbf{S} = -\frac{1}{A}\frac{\mathrm{d}A}{\mathrm{d}x}\begin{bmatrix} \rho u \\ \rho u^2 \\ \rho u h_0 \end{bmatrix}
    - \begin{bmatrix} 0 \\ \tau_w P_w / A \\ 0 \end{bmatrix}
 
 The flux is therefore that of the 1D Euler equations, and the Riemann solvers developed for them apply without modification. The walls are adiabatic. In the two-phase region, the equations are closed by the homogeneous equilibrium model (HEM): both phases have the same velocity, pressure, temperature and chemical potential, so that the mixture behaves as a single fluid with a particular equation of state. Vapour appears exactly at the saturation line, and metastable states are not represented.
@@ -200,17 +200,17 @@ Limitations
 References
 ----------
 
-.. [Giljarhus2012] K. E. T. Giljarhus, S. T. Munkejord and G. Skaugen, "Solution of the Span-Wagner equation of state using a density-energy state function for fluid-dynamic simulation of carbon dioxide", *Industrial & Engineering Chemistry Research* 51(2), 1006-1014, 2012.
-.. [Saurel2008] R. Saurel, F. Petitpas and R. Abgrall, "Modelling phase transition in metastable liquids: application to cavitating and flashing flows", *Journal of Fluid Mechanics* 607, 313-350, 2008.
-.. [Arabi2017] S. Arabi, J.-Y. Trépanier and R. Camarero, "A simple extension of Roe's scheme for real gases", *Journal of Computational Physics* 329, 16-28, 2017.
-.. [Vinokur1990] M. Vinokur and J.-L. Montagné, "Generalized flux-vector splitting and Roe average for an equilibrium real gas", *Journal of Computational Physics* 89(2), 276-300, 1990.
+.. [Giljarhus2012] K\. E. T. Giljarhus, S. T. Munkejord and G. Skaugen, "Solution of the Span-Wagner equation of state using a density-energy state function for fluid-dynamic simulation of carbon dioxide", *Industrial & Engineering Chemistry Research* 51(2), 1006-1014, 2012.
+.. [Saurel2008] R\. Saurel, F. Petitpas and R. Abgrall, "Modelling phase transition in metastable liquids: application to cavitating and flashing flows", *Journal of Fluid Mechanics* 607, 313-350, 2008.
+.. [Arabi2017] S\. Arabi, J.-Y. Trépanier and R. Camarero, "A simple extension of Roe's scheme for real gases", *Journal of Computational Physics* 329, 16-28, 2017.
+.. [Vinokur1990] M\. Vinokur and J.-L. Montagné, "Generalized flux-vector splitting and Roe average for an equilibrium real gas", *Journal of Computational Physics* 89(2), 276-300, 1990.
 
-.. [Cioffi2025] A. Cioffi, A. Bergamin, R. Agromayor and F. Haglind, "A hyperbolic one-dimensional model for two-phase flows in converging-diverging nozzles", *Journal of Turbomachinery* 148(3), 031017, 2025.
-.. [Harten1983] A. Harten, "High resolution schemes for hyperbolic conservation laws", *Journal of Computational Physics* 49(3), 357-393, 1983.
-.. [Haaland1983] S. E. Haaland, "Simple and explicit formulas for the friction factor in turbulent pipe flow", *Journal of Fluids Engineering* 105(1), 89-90, 1983.
-.. [Beattie1982] D. R. H. Beattie and P. B. Whalley, "A simple two-phase frictional pressure drop calculation method", *International Journal of Multiphase Flow* 8(1), 83-87, 1982.
-.. [Toro2009] E. F. Toro, *Riemann Solvers and Numerical Methods for Fluid Dynamics*, 3rd ed., Springer, 2009.
+.. [Cioffi2025] A\. Cioffi, A. Bergamin, R. Agromayor and F. Haglind, "A hyperbolic one-dimensional model for two-phase flows in converging-diverging nozzles", *Journal of Turbomachinery* 148(3), 031017, 2025.
+.. [Harten1983] A\. Harten, "High resolution schemes for hyperbolic conservation laws", *Journal of Computational Physics* 49(3), 357-393, 1983.
+.. [Haaland1983] S\. E. Haaland, "Simple and explicit formulas for the friction factor in turbulent pipe flow", *Journal of Fluids Engineering* 105(1), 89-90, 1983.
+.. [Beattie1982] D\. R. H. Beattie and P. B. Whalley, "A simple two-phase frictional pressure drop calculation method", *International Journal of Multiphase Flow* 8(1), 83-87, 1982.
+.. [Toro2009] E\. F. Toro, *Riemann Solvers and Numerical Methods for Fluid Dynamics*, 3rd ed., Springer, 2009.
 
-.. [Clerc2000] S. Clerc, "Numerical simulation of the homogeneous equilibrium model for two-phase flows", *Journal of Computational Physics* 161(1), 354-375, 2000.
-.. [Romei2021] A. Romei, *Turbomachinery operating in the non-ideal compressible fluid-dynamic regime: a step towards next-generation power systems*, PhD thesis, Politecnico di Milano, 2021. https://www.politesi.polimi.it/handle/10589/175160
-.. [Rieper2011] F. Rieper, "A low-Mach number fix for Roe's approximate Riemann solver", *Journal of Computational Physics* 230(13), 5263-5287, 2011.
+.. [Clerc2000] S\. Clerc, "Numerical simulation of the homogeneous equilibrium model for two-phase flows", *Journal of Computational Physics* 161(1), 354-375, 2000.
+.. [Romei2021] A\. Romei, *Turbomachinery operating in the non-ideal compressible fluid-dynamic regime: a step towards next-generation power systems*, PhD thesis, Politecnico di Milano, 2021. https://www.politesi.polimi.it/handle/10589/175160
+.. [Rieper2011] F\. Rieper, "A low-Mach number fix for Roe's approximate Riemann solver", *Journal of Computational Physics* 230(13), 5263-5287, 2011.

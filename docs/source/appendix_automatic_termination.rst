@@ -49,5 +49,5 @@ Open points
 References
 ----------
 
-.. [LeVeque2002] R. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems*, Cambridge University Press, 2002.
-.. [Pelanti2001] M. Pelanti, L. Quartapelle and L. Vigevano, "A review of entropy fixes as applied to Roe's linearization", Dipartimento di Ingegneria Aerospaziale, Politecnico di Milano, ca. 2001.
+.. [LeVeque2002] R\. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems*, Cambridge University Press, 2002.
+.. [Pelanti2001] M\. Pelanti, L. Quartapelle and L. Vigevano, "A review of entropy fixes as applied to Roe's linearization", Dipartimento di Ingegneria Aerospaziale, Politecnico di Milano, ca. 2001.
