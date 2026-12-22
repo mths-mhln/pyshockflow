@@ -70,7 +70,7 @@ def _lettieri(n: int, variant: str) -> Case:
             Reference(f"{VER}/lettieri/L{n}_{other}__pressure.csv", f"Cioffi et al., {other}", "verification"),
             Reference(f"{VAL}/lettieri/L{n}_friction__pressure.csv", "Lettieri et al. (exp.)", "validation", True),
         ),
-        phase=(Reference(f"{VER}/lettieri/L{n}_friction__LiquidMassFraction.csv", "Cioffi et al.", "verification", True),)
+        phase=(Reference(f"{VER}/lettieri/L{n}_friction__LiquidMassFraction.csv", "Cioffi et al., friction", "verification", True),)
         if variant == "friction" else (),
     )
 

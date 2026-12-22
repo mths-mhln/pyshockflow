@@ -30,10 +30,10 @@ import pandas as pd
 from matplotlib.colors import to_rgb
 
 import style
-from cases import CASES, FAMILIES
+from cases import CASES, FAMILIES, config_value
 from figures_convergence import FLOOR, slug
-from figures_profiles import (MACH_CASES, MACH_REFERENCES, PANELS_CIOFFI, PANELS_TAMMONE, SHOW_THROAT,
-                              SONIC_SPEED_OF_SOUND)
+from figures_profiles import (MACH_CASES, MACH_REFERENCES, PANELS_CIOFFI, PANELS_TAMMONE, MACH_STRIP,
+                              PHASE_STRIP, SHOW_THROAT, VOLUME_FRACTION)
 from pyshockflow.post_processing import TWO_PHASE_SHADING
 
 LATEX: Path | None = None   # set by make_chapter5.py
@@ -142,13 +142,30 @@ def _swatch() -> str:
     return rf"\protect\textcolor[HTML]{{{colour}}}{{\protect\rule{{1.2em}}{{0.7em}}}}"
 
 
-def _marks_sentence(panels: str = "") -> str:
-    """The shading of the two-phase region and the sonic crossings (figures_profiles.mark_phases_and_sonic),
-    in the panels given by their letters, or in all panels."""
-    model = "HEM" if SONIC_SPEED_OF_SOUND == "hem" else "Wood"
-    return (f" {f'In {panels}, the' if panels else 'The'} two-phase region is shaded ({_swatch()}), and dotted grey "
-            f"lines mark where the Mach number with the {model} speed of sound crosses 1, from subsonic to supersonic "
-            "or back.")
+MODEL_NAMES = {"hem": "HEM", "wood": "Wood"}
+
+
+def _model(key: str) -> str:
+    """Two-phase speed of sound of a run (TWO_PHASE_SOUND_SPEED_MODEL, HEM by default)."""
+    return config_value(key, "FLUID", "TWO_PHASE_SOUND_SPEED_MODEL", "hem").lower()
+
+
+def _marks_sentence(keys: list[str], panels: str = "") -> str:
+    """The shading of the two-phase region and the sonic crossings (figures_profiles.mark_phases_and_sonic)
+    of the runs of the cases keys, in the panels given by their letters, or in all panels."""
+    models = sorted({_model(k) for k in keys})
+    if len(models) == 1:
+        speed = f"the {MODEL_NAMES[models[0]]} speed of sound, which the runs use,"
+    else:
+        speed = "the speed of sound the run uses (" + "; ".join(
+            f"{MODEL_NAMES[m]} for " + ", ".join(CASES[k].name for k in keys if _model(k) == m) for m in models) + ")"
+    hem = ""
+    if "wood" in models:
+        hem = (", and dash-dotted grey lines where that with the HEM speed of sound does" if len(models) == 1 else
+               ", and, for the runs with the Wood speed of sound, dash-dotted grey lines where that with the HEM "
+               "speed of sound does")
+    return (f" {f'In {panels}, the' if panels else 'The'} two-phase region is shaded ({_swatch()}), dotted grey "
+            f"lines mark where the Mach number with {speed} crosses 1, from subsonic to supersonic or back{hem}.")
 
 
 def _throat_sentence(note: str = "") -> str:
@@ -157,6 +174,27 @@ def _throat_sentence(note: str = "") -> str:
         return ""
     return (" A thin solid grey line marks the geometric throat, the smallest cross-section of the nozzle"
             + (f" ({note})" if note else "") + ".")
+
+
+def _mach_sentence(panels: dict) -> str:
+    """The strip of the Mach number and the speed of sound (figures_profiles.MACH_STRIP), with the two-phase
+    speed of sound of the runs in the panels (TWO_PHASE_SOUND_SPEED_MODEL, HEM by default)."""
+    if not MACH_STRIP:
+        return ""
+    names = " or ".join(MODEL_NAMES[m] for m in sorted({_model(k) for k in _keys(panels)}))
+    return (rf" The lowest strip shows the Mach number (solid) and the speed of sound (dashed, right axis) with the "
+            rf"{names} speed of sound, which the runs use, as the subscripts note; the dotted grey horizontal line "
+            r"is $M = 1$.")
+
+
+def _volume_clause(alpha: str) -> str:
+    """The volume fraction in the phase strip (figures_profiles.VOLUME_FRACTION)."""
+    return rf" and its volume fraction {alpha} (dashed, right axis)" if VOLUME_FRACTION else ""
+
+
+def _keys(panels: dict) -> list[str]:
+    """Cases of the pressure panels."""
+    return [k for keys, _ in panels.values() for k in keys]
 
 
 def _band_sentence() -> str:
@@ -177,8 +215,12 @@ def pressure_cioffi() -> tuple[str, str, list[Panel], str]:
         r"pressure of the CFD of Petruccelli et al.\ \cite{petruccelli2025} as Cioffi et al.\ plot it (verification, "
         r"black lines), and the measurements of Lettieri et al.\ \cite{lettieri2018} and Berana et al.\ "
         r"\cite{berana2009} (validation, black markers)"
+        + (r", with the liquid mass fraction $y_\mathrm{L}$ below, against that of Cioffi et al.\ for L1 and L5 "
+           r"with friction" + _volume_clause(r"$\alpha_\mathrm{L}$") if PHASE_STRIP else "")
         + (f"; {phase} liquid mass fraction of L1 and L5 with friction" if phase else "")
-        + "." + _marks_sentence() + " In the panels with two runs, both are marked." + _throat_sentence()
+        + "." + _mach_sentence(PANELS_CIOFFI) + _marks_sentence(_keys(PANELS_CIOFFI))
+        + " In the panels with two runs, both are marked."
+        + _throat_sentence()
         + r" The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
     return "fig: pressure_cioffi", "p", panels, caption
 
@@ -198,10 +240,14 @@ def pressure_tammone() -> tuple[str, str, list[Panel], str]:
         r"isentropic HEM, HEM with the friction multiplier of Richardson or Friedel, DEM0 with Richardson's multiplier) "
         r"and the measurements of Nakagawa et al.\ \cite{Nakagawa01112009}, Zhu and Elbel \cite{ZHU2019258} and the "
         r"Moby Dick experiment \cite{de_lorenzo_benchmark_2017} (validation, black markers)"
+        + (r", with the vapour quality $y_\mathrm{V}$ below" + _volume_clause(r"$\alpha_\mathrm{V}$")
+           if PHASE_STRIP else "")
         + (f"; {phase} vapour quality against the normalized position $\\xi$, which is $-1$ at the inlet node, 0 at "
            r"the throat and 1 at the outlet node (for the Moby Dick nozzle, whose throat is a long straight section, "
            r"the throat is its last node)" if phase else "")
-        + "." + _marks_sentence(_letters(panels, "pressure") if phase else "") + _throat_sentence("; ".join(notes))
+        + "." + _mach_sentence(PANELS_TAMMONE) + _marks_sentence(
+            _keys(PANELS_TAMMONE), _letters(panels, "pressure") if phase else "")
+        + _throat_sentence("; ".join(notes))
         + r" The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
     return "fig: pressure_tammone", "p", panels, caption
 
@@ -240,7 +286,8 @@ def mach() -> tuple[str, str, list[Panel], str]:
         for key, (_, label) in MACH_REFERENCES.items() if _letters(panels, key))
     caption = (
         r"Mach number along the nozzle with the HEM speed of sound (solid) and with the speed of sound of Wood "
-        rf"(dashed), both evaluated on the same solution, for {listing}{references}." + _marks_sentence()
+        rf"(dashed), both evaluated on the same solution, for {listing}{references}."
+        + _marks_sentence([p.role for p in panels])
         + _throat_sentence()
         + r" The nozzle contour is drawn in grey, with its own axis.")
     return "fig: mach", "htbp", panels, caption

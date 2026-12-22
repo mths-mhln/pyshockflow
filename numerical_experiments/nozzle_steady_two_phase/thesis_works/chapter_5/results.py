@@ -86,6 +86,16 @@ class Solution:
         return np.asarray(_fluid(self.key, "hem").computeQuality_p_rho(self.p, self.rho), dtype=float)
 
     @cached_property
+    def liquid_volume_fraction(self) -> np.ndarray:
+        """Liquid volume fraction alpha_L = (1 - quality) rho / rho_L,sat(p) in the dome; 1 - quality
+        (1 or 0) for single-phase states."""
+        state, alpha = _state(self.key), 1 - self.quality
+        for i in np.flatnonzero(self.two_phase):
+            state.update(CP.PQ_INPUTS, self.p[i], 0)
+            alpha[i] *= self.rho[i] / state.rhomass()
+        return alpha
+
+    @cached_property
     def temperature(self) -> np.ndarray:
         return np.asarray(_fluid(self.key, "hem").computeTemperature_p_rho(self.p, self.rho), dtype=float)
 
