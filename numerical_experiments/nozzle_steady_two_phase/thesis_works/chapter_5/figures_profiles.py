@@ -214,7 +214,6 @@ def pressure_panel(name: str, keys: list[str], labels: list[str]) -> None:
     if "mach" in strip:
         if len({s.soundSpeedModel for s in sols}) > 1:
             raise ValueError(f"pressure_{name}: the runs of a panel must share their speed-of-sound model")
-        strip["mach"].axhline(1.0, zorder=1, **SONIC_LINE)
         _finish_strip(strip["mach"], rf"$M_\mathrm{{{model}}}$ (-)")
         _finish_strip(sound, rf"$c_\mathrm{{{model}}}$ (m/s)")
         _key_legend(strip["mach"], sound, [rf"$M_\mathrm{{{model}}}$", rf"$c_\mathrm{{{model}}}$"])

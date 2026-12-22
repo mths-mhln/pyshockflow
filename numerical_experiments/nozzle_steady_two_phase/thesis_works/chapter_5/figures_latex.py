@@ -183,8 +183,7 @@ def _mach_sentence(panels: dict) -> str:
         return ""
     names = " or ".join(MODEL_NAMES[m] for m in sorted({_model(k) for k in _keys(panels)}))
     return (rf" The lowest strip shows the Mach number (solid) and the speed of sound (dashed, right axis) with the "
-            rf"{names} speed of sound, which the runs use, as the subscripts note; the dotted grey horizontal line "
-            r"is $M = 1$.")
+            rf"{names} speed of sound, which the runs use, as the subscripts note.")
 
 
 def _volume_clause(alpha: str) -> str:
