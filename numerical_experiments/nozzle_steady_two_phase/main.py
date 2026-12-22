@@ -11,7 +11,7 @@ from pyshockflow import Config
 # configFile = "inputs/config_files/lettieri/L1_friction.ini"
 # configFile = "inputs/config_files/lettieri/L5_smooth.ini"
 # configFile = "inputs/config_files/lettieri/L5_friction.ini"
-# configFile = "inputs/config_files/petruccelli/P1.ini"
+configFile = "inputs/config_files/petruccelli/P1.ini"
 # configFile = "inputs/config_files/petruccelli/P2.ini"
 # configFile = "inputs/config_files/petruccelli/P3.ini"
 # configFile = "inputs/config_files/petruccelli/P4.ini"
