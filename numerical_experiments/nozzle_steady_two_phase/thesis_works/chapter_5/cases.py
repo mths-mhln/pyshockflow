@@ -76,10 +76,15 @@ def _lettieri(n: int, variant: str) -> Case:
 
 
 def _petruccelli(n: int) -> Case:
-    # Cioffi et al. give no validation data for these cases: Petruccelli et al. is itself a CFD study
+    # No validation data: Petruccelli et al. is itself a CFD study. Its wall pressure (2D axisymmetric RANS,
+    # Hertz-Knudsen phase change), as Cioffi et al. (2025, Fig. 9) plot it, is a second verification line;
+    # the deviation of the results table stays against Cioffi's 1D HEM, the model of the tool.
     return Case(
         key=f"P{n}", name=f"P{n}", family="Petruccelli", config=f"inputs/config_files/petruccelli/P{n}.ini",
-        pressure=(Reference(f"{VER}/petruccelli/P{n}_friction__pressure.csv", "Cioffi et al.", "verification", True),),
+        pressure=(
+            Reference(f"{VER}/petruccelli/P{n}_friction__pressure.csv", "Cioffi et al.", "verification", True),
+            Reference(f"{VER}/petruccelli/P{n}__pressure_petruccelli.csv", "Petruccelli et al., CFD", "verification"),
+        ),
     )
 
 

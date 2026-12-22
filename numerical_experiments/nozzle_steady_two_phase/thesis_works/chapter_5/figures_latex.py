@@ -173,9 +173,11 @@ def pressure_cioffi() -> tuple[str, str, list[Panel], str]:
     phase = _letters(panels, "phase")
     caption = (
         rf"Cases of Cioffi et al.: {_letters(panels, 'pressure')} static pressure along the nozzle, normalized with the "
-        r"inlet total pressure, against the 1D HEM of Cioffi et al.\ \cite{cioffi2025} (verification, black lines) and "
-        r"the measurements of Lettieri et al.\ \cite{lettieri2018} and Berana et al.\ \cite{berana2009} (validation, "
-        r"black markers)" + (f"; {phase} liquid mass fraction of L1 and L5 with friction" if phase else "")
+        r"inlet total pressure, against the 1D HEM of Cioffi et al.\ \cite{cioffi2025} and, for P1 to P4, the wall "
+        r"pressure of the CFD of Petruccelli et al.\ \cite{petruccelli2025} as Cioffi et al.\ plot it (verification, "
+        r"black lines), and the measurements of Lettieri et al.\ \cite{lettieri2018} and Berana et al.\ "
+        r"\cite{berana2009} (validation, black markers)"
+        + (f"; {phase} liquid mass fraction of L1 and L5 with friction" if phase else "")
         + "." + _marks_sentence() + " In the panels with two runs, both are marked." + _throat_sentence()
         + r" The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
     return "fig: pressure_cioffi", "p", panels, caption
