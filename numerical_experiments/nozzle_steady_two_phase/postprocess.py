@@ -15,304 +15,304 @@ from pyshockflow.post_processing import (
 )
 
 
-# show fluid state variable profiles along nozzle against verification and validation data.
-verificationData = VandVSpec(
-    paths={
-        "Pressure": (
-            # "verification_data/lettieri/L1_smooth__pressure.csv",
-            # "verification_data/lettieri/L5_smooth__pressure.csv",
+# # show fluid state variable profiles along nozzle against verification and validation data.
+# verificationData = VandVSpec(
+#     paths={
+#         "Pressure": (
+#             # "verification_data/lettieri/L1_smooth__pressure.csv",
+#             # "verification_data/lettieri/L5_smooth__pressure.csv",
 
-            # "verification_data/lettieri/L1_friction__pressure.csv",
-            # "verification_data/lettieri/L5_friction__pressure.csv",
+#             # "verification_data/lettieri/L1_friction__pressure.csv",
+#             # "verification_data/lettieri/L5_friction__pressure.csv",
 
-            # "verification_data/petruccelli/P1_friction__pressure.csv",
-            # "verification_data/petruccelli/P2_friction__pressure.csv",
-            # "verification_data/petruccelli/P3_friction__pressure.csv",
-            # "verification_data/petruccelli/P4_friction__pressure.csv",
+#             # "verification_data/petruccelli/P1_friction__pressure.csv",
+#             # "verification_data/petruccelli/P2_friction__pressure.csv",
+#             # "verification_data/petruccelli/P3_friction__pressure.csv",
+#             # "verification_data/petruccelli/P4_friction__pressure.csv",
 
-            # "verification_data/berana/B1_friction__pressure.csv",
-            # "verification_data/berana/B2_friction__pressure.csv",
-            # "verification_data/berana/B3_friction__pressure.csv",
+#             # "verification_data/berana/B1_friction__pressure.csv",
+#             # "verification_data/berana/B2_friction__pressure.csv",
+#             # "verification_data/berana/B3_friction__pressure.csv",
 
-            "verification_data/moby_dick/MD_20d__pressure.csv",            # legend: "Cioffi et al."
-            # "verification_data/moby_dick/MD_20d__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
+#             "verification_data/moby_dick/MD_20d__pressure.csv",            # legend: "Cioffi et al."
+#             # "verification_data/moby_dick/MD_20d__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
             
-            "verification_data/moby_dick/MD_120a__pressure.csv",           # legend: "Cioffi et al.
-            # "verification_data/moby_dick/MD_120a__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
+#             "verification_data/moby_dick/MD_120a__pressure.csv",           # legend: "Cioffi et al.
+#             # "verification_data/moby_dick/MD_120a__pressure_de_lorenzo.csv",  # legend: "De Lorenzo et al."
 
-            # "verification_data/nakagawa/NA_6b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
-            # "verification_data/nakagawa/NA_6b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
-            "verification_data/nakagawa/NA_6b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
-            # "verification_data/nakagawa/NA_6b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
-            # "verification_data/nakagawa/NA_6b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
+#             # "verification_data/nakagawa/NA_6b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
+#             # "verification_data/nakagawa/NA_6b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
+#             "verification_data/nakagawa/NA_6b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
+#             # "verification_data/nakagawa/NA_6b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
+#             # "verification_data/nakagawa/NA_6b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
 
-            # "verification_data/nakagawa/NA_7d__pressure_isentropic.csv",              # legend: "Cioffi et al. isentropic"
-            "verification_data/nakagawa/NA_7d__pressure_friedel.csv",                 # legend: "Cioffi et al. Friedel"
-            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_isentropic.csv",   # legend: "Angielczyk et al. isentropic"
-            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_friedel.csv",      # legend: "Angielczyk et al. Friedel"
-            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_dem.csv",          # legend: "Angielczyk et al. DEM"
-            # "verification_data/nakagawa/NA_7d__pressure_angielczyk_dem0.csv",         # legend: "Angielczyk et al. DEM0"
+#             # "verification_data/nakagawa/NA_7d__pressure_isentropic.csv",              # legend: "Cioffi et al. isentropic"
+#             "verification_data/nakagawa/NA_7d__pressure_friedel.csv",                 # legend: "Cioffi et al. Friedel"
+#             # "verification_data/nakagawa/NA_7d__pressure_angielczyk_isentropic.csv",   # legend: "Angielczyk et al. isentropic"
+#             # "verification_data/nakagawa/NA_7d__pressure_angielczyk_friedel.csv",      # legend: "Angielczyk et al. Friedel"
+#             # "verification_data/nakagawa/NA_7d__pressure_angielczyk_dem.csv",          # legend: "Angielczyk et al. DEM"
+#             # "verification_data/nakagawa/NA_7d__pressure_angielczyk_dem0.csv",         # legend: "Angielczyk et al. DEM0"
 
-            # "verification_data/nakagawa/NA_9b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
-            # "verification_data/nakagawa/NA_9b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
-            "verification_data/nakagawa/NA_9b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
-            # "verification_data/nakagawa/NA_9b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
-            # "verification_data/nakagawa/NA_9b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
+#             # "verification_data/nakagawa/NA_9b__pressure_isentropic.csv",    # legend: "Cioffi et al. isentropic"
+#             # "verification_data/nakagawa/NA_9b__pressure_richardson.csv",    # legend: "Cioffi et al. Richardson"
+#             "verification_data/nakagawa/NA_9b__pressure_friedel.csv",       # legend: "Cioffi et al. Friedel"
+#             # "verification_data/nakagawa/NA_9b__pressure_romei_rough.csv",   # legend: "Romei and Persico rough walls"
+#             # "verification_data/nakagawa/NA_9b__pressure_romei_smooth.csv",  # legend: "Romei and Persico smooth walls"
 
-            "verification_data/zhu_elbel/ZE_2a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
-            # "verification_data/zhu_elbel/ZE_2a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
-            # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
-            # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
-            # "verification_data/zhu_elbel/ZE_2a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
-            # "verification_data/zhu_elbel/ZE_2a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
+#             "verification_data/zhu_elbel/ZE_2a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
+#             # "verification_data/zhu_elbel/ZE_2a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
+#             # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
+#             # "verification_data/zhu_elbel/ZE_2a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
+#             # "verification_data/zhu_elbel/ZE_2a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
+#             # "verification_data/zhu_elbel/ZE_2a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
 
-            # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
-            # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
-            # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
-            # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
-            # "verification_data/zhu_elbel/ZE_10a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
-            # "verification_data/zhu_elbel/ZE_10a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
-        ),
-        "Quality": (
-            # "verification_data/lettieri/L1_friction__liquid_mass_fraction.csv",
-            # "verification_data/lettieri/L5_friction__liquid_mass_fraction.csv",
-        ),
-        "Mach": (
-            # "verification_data/petruccelli/P1_friction__mach.csv",
-            # "verification_data/petruccelli/P3_friction__mach.csv",
-        ),
-    },
-    legend_labels={
-        "Pressure": (
-            # "L1_smooth_verification",
-            # "L5_smooth_verification",
+#             # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_subsonic.csv",       # legend: "Cioffi et al. Beattie, subsonic"
+#             # "verification_data/zhu_elbel/ZE_10a__pressure_beattie_supersonic.csv",     # legend: "Cioffi et al. Beattie, supersonic"
+#             # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_subsonic.csv",    # legend: "Cioffi et al. isentropic, subsonic"
+#             # "verification_data/zhu_elbel/ZE_10a__pressure_isentropic_supersonic.csv",  # legend: "Cioffi et al. isentropic, supersonic"
+#             # "verification_data/zhu_elbel/ZE_10a__pressure_richardson_subsonic.csv",    # legend: "Cioffi et al. Richardson, subsonic"
+#             # "verification_data/zhu_elbel/ZE_10a__pressure_groennerud_subsonic.csv",    # legend: "Cioffi et al. Groennerud, subsonic"
+#         ),
+#         "Quality": (
+#             # "verification_data/lettieri/L1_friction__liquid_mass_fraction.csv",
+#             # "verification_data/lettieri/L5_friction__liquid_mass_fraction.csv",
+#         ),
+#         "Mach": (
+#             # "verification_data/petruccelli/P1_friction__mach.csv",
+#             # "verification_data/petruccelli/P3_friction__mach.csv",
+#         ),
+#     },
+#     legend_labels={
+#         "Pressure": (
+#             # "L1_smooth_verification",
+#             # "L5_smooth_verification",
 
-            # "Lettieri L1 (friction) Cioffi et al.", 
-            # "L5_friction_verification",
+#             # "Lettieri L1 (friction) Cioffi et al.", 
+#             # "L5_friction_verification",
 
-            # "P1_verification",
-            # "P2_verification",
-            # "P3_verification",
-            # "P4_verification"
+#             # "P1_verification",
+#             # "P2_verification",
+#             # "P3_verification",
+#             # "P4_verification"
 
-            # "B1_verification",
-            # "B2_verification",
-            # "B3_verification",
+#             # "B1_verification",
+#             # "B2_verification",
+#             # "B3_verification",
 
-            "MD_20d Tammone et al.",
-            "MD_120a Tammone et al.",
-            # "Moby Dick De Lorenzo et al."
+#             "MD_20d Tammone et al.",
+#             "MD_120a Tammone et al.",
+#             # "Moby Dick De Lorenzo et al."
 
-            # "NA_6b Cioffi et al. isentropic",
-            # "NA_6b Cioffi et al. Richardson",
-            "NA_6b Cioffi et al. Friedel",
-            # "NA_6b Romei and Persico rough walls",
-            # "NA_6b Romei and Persico smooth walls",
+#             # "NA_6b Cioffi et al. isentropic",
+#             # "NA_6b Cioffi et al. Richardson",
+#             "NA_6b Cioffi et al. Friedel",
+#             # "NA_6b Romei and Persico rough walls",
+#             # "NA_6b Romei and Persico smooth walls",
 
-            # "NA_7d Cioffi et al. isentropic",
-            "NA_7d Cioffi et al. Friedel",
-            # "NA_7d Angielczyk et al. isentropic",
-            # "NA_7d Angielczyk et al. Friedel",
-            # "NA_7d Angielczyk et al. DEM",
-            # "NA_7d Angielczyk et al. DEM0",
+#             # "NA_7d Cioffi et al. isentropic",
+#             "NA_7d Cioffi et al. Friedel",
+#             # "NA_7d Angielczyk et al. isentropic",
+#             # "NA_7d Angielczyk et al. Friedel",
+#             # "NA_7d Angielczyk et al. DEM",
+#             # "NA_7d Angielczyk et al. DEM0",
 
-            # "NA_9b Cioffi et al. isentropic",
-            # "NA_9b Cioffi et al. Richardson",
-            "NA_9b Cioffi et al. Friedel",
-            # "NA_9b Romei and Persico rough walls",
-            # "NA_9b Romei and Persico smooth walls",
+#             # "NA_9b Cioffi et al. isentropic",
+#             # "NA_9b Cioffi et al. Richardson",
+#             "NA_9b Cioffi et al. Friedel",
+#             # "NA_9b Romei and Persico rough walls",
+#             # "NA_9b Romei and Persico smooth walls",
 
-            "ZE_2a Cioffi et al. Beattie, subsonic",
-            # "ZE_2a Cioffi et al. Beattie, supersonic",
-            # "ZE_2a Cioffi et al. isentropic, subsonic",
-            # "ZE_2a Cioffi et al. isentropic, supersonic",
-            # "ZE_2a Cioffi et al. Richardson, subsonic",
-            # "ZE_2a Cioffi et al. Groennerud, subsonic",
+#             "ZE_2a Cioffi et al. Beattie, subsonic",
+#             # "ZE_2a Cioffi et al. Beattie, supersonic",
+#             # "ZE_2a Cioffi et al. isentropic, subsonic",
+#             # "ZE_2a Cioffi et al. isentropic, supersonic",
+#             # "ZE_2a Cioffi et al. Richardson, subsonic",
+#             # "ZE_2a Cioffi et al. Groennerud, subsonic",
 
-            # "ZE_10a Cioffi et al. Beattie, subsonic",
-            # "ZE_10a Cioffi et al. Beattie, supersonic",
-            # "ZE_10a Cioffi et al. isentropic, subsonic",
-            # "ZE_10a Cioffi et al. isentropic, supersonic",
-            # "ZE_10a Cioffi et al. Richardson, subsonic",
-            # "ZE_10a Cioffi et al. Groennerud, subsonic",
-        ),
-    },
-)
+#             # "ZE_10a Cioffi et al. Beattie, subsonic",
+#             # "ZE_10a Cioffi et al. Beattie, supersonic",
+#             # "ZE_10a Cioffi et al. isentropic, subsonic",
+#             # "ZE_10a Cioffi et al. isentropic, supersonic",
+#             # "ZE_10a Cioffi et al. Richardson, subsonic",
+#             # "ZE_10a Cioffi et al. Groennerud, subsonic",
+#         ),
+#     },
+# )
 
-validationData = VandVSpec(
-    paths={
-        "Pressure": (
-            # "validation_data/lettieri/L1_friction__pressure.csv",
-            # "validation_data/lettieri/L5_friction__pressure.csv",
-            "validation_data/moby_dick/MD_20d__pressure.csv",               # legend: "Super Moby Dick"
-            "validation_data/moby_dick/MD_120a__pressure.csv",              # legend: "Super Moby Dick"
-            "validation_data/nakagawa/NA_6b__pressure.csv",                 # legend: "Nakagawa et al."
-            "validation_data/nakagawa/NA_7d__pressure.csv",                 # legend: "Nakagawa et al."
-            "validation_data/nakagawa/NA_9b__pressure.csv",                 # legend: "Nakagawa et al."
-            "validation_data/zhu_elbel/ZE_2a__pressure.csv",                # legend: "Zhu and Elbel"
-            # "validation_data/zhu_elbel/ZE_10a__pressure.csv",               # legend: "Zhu and Elbel"
-        ),
-        "Quality": (
-            # "validation_data/lettieri/L1_friction__liquid_mass_fraction.csv",
-            # "validation_data/lettieri/L5_friction__liquid_mass_fraction.csv",
-        ),
-    },
-    legend_labels={
-        "Pressure": (
-            # "L1_friction",
-            "MD_20d Super Moby Dick",
-            "MD_120a Super Moby Dick",
-            "NA_6b Nakagawa et al.",
-            "NA_7d Nakagawa et al.",
-            "NA_9b Nakagawa et al.",
-            "ZE_2a Zhu and Elbel",
-            # "ZE_10a Zhu and Elbel",
-        ),
-    },
-)
+# validationData = VandVSpec(
+#     paths={
+#         "Pressure": (
+#             # "validation_data/lettieri/L1_friction__pressure.csv",
+#             # "validation_data/lettieri/L5_friction__pressure.csv",
+#             "validation_data/moby_dick/MD_20d__pressure.csv",               # legend: "Super Moby Dick"
+#             "validation_data/moby_dick/MD_120a__pressure.csv",              # legend: "Super Moby Dick"
+#             "validation_data/nakagawa/NA_6b__pressure.csv",                 # legend: "Nakagawa et al."
+#             "validation_data/nakagawa/NA_7d__pressure.csv",                 # legend: "Nakagawa et al."
+#             "validation_data/nakagawa/NA_9b__pressure.csv",                 # legend: "Nakagawa et al."
+#             "validation_data/zhu_elbel/ZE_2a__pressure.csv",                # legend: "Zhu and Elbel"
+#             # "validation_data/zhu_elbel/ZE_10a__pressure.csv",               # legend: "Zhu and Elbel"
+#         ),
+#         "Quality": (
+#             # "validation_data/lettieri/L1_friction__liquid_mass_fraction.csv",
+#             # "validation_data/lettieri/L5_friction__liquid_mass_fraction.csv",
+#         ),
+#     },
+#     legend_labels={
+#         "Pressure": (
+#             # "L1_friction",
+#             "MD_20d Super Moby Dick",
+#             "MD_120a Super Moby Dick",
+#             "NA_6b Nakagawa et al.",
+#             "NA_7d Nakagawa et al.",
+#             "NA_9b Nakagawa et al.",
+#             "ZE_2a Zhu and Elbel",
+#             # "ZE_10a Zhu and Elbel",
+#         ),
+#     },
+# )
 
-fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
-    resultsFolders=[
-        # "Results/lettieri/output_L1_smooth",
-        # "Results/lettieri/output_L5_smooth",
+# fluidStateVarProfileFigs = generate_fluid_state_var_profile_figs(
+#     resultsFolders=[
+#         # "Results/lettieri/output_L1_smooth",
+#         # "Results/lettieri/output_L5_smooth",
 
-        # "Results/lettieri/output_L1_friction",
-        # "Results/lettieri/output_L1_friction",
-        # "Results/lettieri/output_L5_friction",
-        # "Results/petruccelli/output_P1",
-        # "Results/petruccelli/output_P2",
-        # "Results/petruccelli/output_P3",
-        # "Results/petruccelli/output_P4",
-        # "Results/berana/output_B1_sequencing",
-        # "Results/berana/output_B1_sequencing",
-        # "Results/berana/output_B1_200_09",
-        # "Results/berana/output_B1_400_09",
-        # "Results/berana/output_B1_800_09",
-        # "Results/berana/output_B1_1600_09",
-        # "Results/berana/output_B1",
-        # "Results/berana/output_B2",
-        # "Results/berana/output_B3",
+#         # "Results/lettieri/output_L1_friction",
+#         # "Results/lettieri/output_L1_friction",
+#         # "Results/lettieri/output_L5_friction",
+#         # "Results/petruccelli/output_P1",
+#         # "Results/petruccelli/output_P2",
+#         # "Results/petruccelli/output_P3",
+#         # "Results/petruccelli/output_P4",
+#         # "Results/berana/output_B1_sequencing",
+#         # "Results/berana/output_B1_sequencing",
+#         # "Results/berana/output_B1_200_09",
+#         # "Results/berana/output_B1_400_09",
+#         # "Results/berana/output_B1_800_09",
+#         # "Results/berana/output_B1_1600_09",
+#         # "Results/berana/output_B1",
+#         # "Results/berana/output_B2",
+#         # "Results/berana/output_B3",
 
-        # "Results/petruccelli/output_P1_buffer",
-        # "Results/petruccelli/output_P2_buffer",
-        # "Results/petruccelli/output_P3_buffer",
-        # "Results/petruccelli/output_P4_buffer",
+#         # "Results/petruccelli/output_P1_buffer",
+#         # "Results/petruccelli/output_P2_buffer",
+#         # "Results/petruccelli/output_P3_buffer",
+#         # "Results/petruccelli/output_P4_buffer",
 
-        # "Results/petruccelli/output_P1_buffer_5_percent",
-        # "Results/petruccelli/output_P2_buffer_5_percent",
-        # "Results/petruccelli/output_P3_buffer_5_percent",
-        # "Results/petruccelli/output_P4_buffer_5_percent",
+#         # "Results/petruccelli/output_P1_buffer_5_percent",
+#         # "Results/petruccelli/output_P2_buffer_5_percent",
+#         # "Results/petruccelli/output_P3_buffer_5_percent",
+#         # "Results/petruccelli/output_P4_buffer_5_percent",
 
-        # "Results/lettieri/output_L1_smooth_5_percent",
-        # "Results/lettieri/output_L5_smooth_5_percent",
-        # "Results/lettieri/output_L1_friction_5_percent",
-        # "Results/lettieri/output_L5_friction_5_percent",
-        # "Results/petruccelli/output_P1_5_percent",
-        # "Results/petruccelli/output_P2_5_percent",
-        # "Results/petruccelli/output_P3_5_percent",
-        # "Results/petruccelli/output_P4_5_percent",
+#         # "Results/lettieri/output_L1_smooth_5_percent",
+#         # "Results/lettieri/output_L5_smooth_5_percent",
+#         # "Results/lettieri/output_L1_friction_5_percent",
+#         # "Results/lettieri/output_L5_friction_5_percent",
+#         # "Results/petruccelli/output_P1_5_percent",
+#         # "Results/petruccelli/output_P2_5_percent",
+#         # "Results/petruccelli/output_P3_5_percent",
+#         # "Results/petruccelli/output_P4_5_percent",
 
-        # "Results/lettieri/output_L1_smooth_0_percent_vel",
-        # "Results/lettieri/output_L5_smooth_0_percent_vel",
-        # "Results/lettieri/output_L1_friction_0_percent_vel",
-        # "Results/lettieri/output_L5_friction_0_percent_vel",
-        # "Results/petruccelli/output_P1_0_percent_vel",
-        # "Results/petruccelli/output_P2_0_percent_vel",
-        # "Results/petruccelli/output_P3_0_percent_vel",
-        # "Results/petruccelli/output_P4_0_percent_vel",
+#         # "Results/lettieri/output_L1_smooth_0_percent_vel",
+#         # "Results/lettieri/output_L5_smooth_0_percent_vel",
+#         # "Results/lettieri/output_L1_friction_0_percent_vel",
+#         # "Results/lettieri/output_L5_friction_0_percent_vel",
+#         # "Results/petruccelli/output_P1_0_percent_vel",
+#         # "Results/petruccelli/output_P2_0_percent_vel",
+#         # "Results/petruccelli/output_P3_0_percent_vel",
+#         # "Results/petruccelli/output_P4_0_percent_vel",
 
-        # "Results/petruccelli/output_P1_0_percent_vel_rough",
-        # "Results/petruccelli/output_P2_0_percent_vel_rough",
-        # "Results/petruccelli/output_P3_0_percent_vel_rough",
-        # "Results/petruccelli/output_P4_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P1_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P2_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P3_0_percent_vel_rough",
+#         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
-        "Results/moby_dick/output_MD_20d",
-        "Results/moby_dick/output_MD_120a",
-        "Results/nakagawa/output_NA_6b",
-        "Results/nakagawa/output_NA_7d",
-        "Results/nakagawa/output_NA_9b",
-        "Results/zhu_elbel/output_ZE_2a",
-        # "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked_outlet",
-        # "Results/nakagawa/output_NA_9b_global_rieper_contact_fix_heos_isentropic_choked_outlet",
+#         "Results/moby_dick/output_MD_20d",
+#         "Results/moby_dick/output_MD_120a",
+#         "Results/nakagawa/output_NA_6b",
+#         "Results/nakagawa/output_NA_7d",
+#         "Results/nakagawa/output_NA_9b",
+#         "Results/zhu_elbel/output_ZE_2a",
+#         # "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked_outlet",
+#         # "Results/nakagawa/output_NA_9b_global_rieper_contact_fix_heos_isentropic_choked_outlet",
 
-        # "Results/moby_dick/output_MD_20d_global_rieper_contact_fix_heos",
-        # "Results/moby_dick/output_MD_120a_global_rieper_contact_fix_heos",
+#         # "Results/moby_dick/output_MD_20d_global_rieper_contact_fix_heos",
+#         # "Results/moby_dick/output_MD_120a_global_rieper_contact_fix_heos",
 
-        # "Results/zhu_elbel/output_ZE_2a",
-        # "Results/zhu_elbel/output_ZE_10a",
+#         # "Results/zhu_elbel/output_ZE_2a",
+#         # "Results/zhu_elbel/output_ZE_10a",
 
-        # "Results/CM-10.2"
-    ],
+#         # "Results/CM-10.2"
+#     ],
 
-    fluidStateVarNames=["Mach", "Velocity", "Pressure"],  # one figure per variable
+#     fluidStateVarNames=["Mach", "Velocity", "Pressure"],  # one figure per variable
 
-    iterationIndexes=[-1] * 6,
+#     iterationIndexes=[-1] * 6,
 
-    simulationLegendLabels=[
-        # "L1 smooth",
-        # "L5 smooth",
+#     simulationLegendLabels=[
+#         # "L1 smooth",
+#         # "L5 smooth",
 
-        # "Lettieri L1 (friction) PyShockFlow - initialization",
-        # "Lettieri L1 (friction) PyShockFlow - final solution",
-        # "L5 friction",
-        # "P1 friction",
-        # "P2 friction",
-        # "P3 friction",
-        # "P4 friction",
-        # "B1 friction mesh sequencing",
-        # "B1 friction 200",
-        # "B1 friction 400",
-        # "B1 friction 800",
-        # "B1 friction 1600",
-        # "B1 friction mesh sequencing",
-        # "B1 friction mesh sequencing",
-        # "B1 friction",
-        # "B2 friction",
-        # "B3 friction",
+#         # "Lettieri L1 (friction) PyShockFlow - initialization",
+#         # "Lettieri L1 (friction) PyShockFlow - final solution",
+#         # "L5 friction",
+#         # "P1 friction",
+#         # "P2 friction",
+#         # "P3 friction",
+#         # "P4 friction",
+#         # "B1 friction mesh sequencing",
+#         # "B1 friction 200",
+#         # "B1 friction 400",
+#         # "B1 friction 800",
+#         # "B1 friction 1600",
+#         # "B1 friction mesh sequencing",
+#         # "B1 friction mesh sequencing",
+#         # "B1 friction",
+#         # "B2 friction",
+#         # "B3 friction",
 
-        # "L1 smooth 5 percent",
-        # "L5 smooth 5 percent",
-        # "L1 friction 5 percent",
-        # "L5 friction 5 percent",
-        # "P1 friction 5 percent",
-        # "P2 friction 5 percent",
-        # "P3 friction 5 percent",
-        # "P4 friction 5 percent",
+#         # "L1 smooth 5 percent",
+#         # "L5 smooth 5 percent",
+#         # "L1 friction 5 percent",
+#         # "L5 friction 5 percent",
+#         # "P1 friction 5 percent",
+#         # "P2 friction 5 percent",
+#         # "P3 friction 5 percent",
+#         # "P4 friction 5 percent",
 
-        # "L1 smooth 0 percent vel",
-        # "L5 smooth 0 percent vel",
-        # "L1 friction 0 percent vel",
-        # "L5 friction 0 percent vel",
-        # "P1 friction 0 percent vel",
-        # "P2 friction 0 percent vel",
-        # "P3 friction 0 percent vel",
-        # "P4 friction 0 percent vel",
+#         # "L1 smooth 0 percent vel",
+#         # "L5 smooth 0 percent vel",
+#         # "L1 friction 0 percent vel",
+#         # "L5 friction 0 percent vel",
+#         # "P1 friction 0 percent vel",
+#         # "P2 friction 0 percent vel",
+#         # "P3 friction 0 percent vel",
+#         # "P4 friction 0 percent vel",
 
-        # "P1 friction 0 percent vel rough",
-        # "P2 friction 0 percent vel rough",
-        # "P3 friction 0 percent vel rough",
-        # "P4 friction 0 percent vel rough",
+#         # "P1 friction 0 percent vel rough",
+#         # "P2 friction 0 percent vel rough",
+#         # "P3 friction 0 percent vel rough",
+#         # "P4 friction 0 percent vel rough",
 
-        "MD_20d",
-        "MD_120a",
-        "NA_6b",
-        "NA_7d",
-        "NA_9b",
-        "ZE_2a",
-        # "MD_20d_smooth",
+#         "MD_20d",
+#         "MD_120a",
+#         "NA_6b",
+#         "NA_7d",
+#         "NA_9b",
+#         "ZE_2a",
+#         # "MD_20d_smooth",
 
-        # "ZE_2a",
-        # "ZE_10a"
-    ],
+#         # "ZE_2a",
+#         # "ZE_10a"
+#     ],
 
-    verificationData=verificationData,
-    validationData=validationData,
-    showNozzleGeometry=True,
-    showGhostNodes=True, 
-    separatePlots=True,     # one figure per case, with the reference data of that case
-    saveFigures=False
-)
-show_figures()
+#     verificationData=verificationData,
+#     validationData=validationData,
+#     showNozzleGeometry=True,
+#     showGhostNodes=True, 
+#     separatePlots=True,     # one figure per case, with the reference data of that case
+#     saveFigures=False
+# )
+# show_figures()
 
 
 beranaFolders = [f"Results/berana/output_{case}" for case in ["B1", "B2", "B3"]]
@@ -601,7 +601,7 @@ show_figures()
 # pressureAnimation.show()
 # show_figures()
 
-render_profile_video("Results/zhu_elbel/output_ZE_2a", ["Pressure"], speed=0.25)
+render_profile_video("Results/grid_study/ZE_10a/N200", ["Pressure"], speed=0.25)
 # render_profile_video("Results/berana/output_B3", ["Pressure"], speed=0.25)
 # render_profile_video("Results/berana/output_B1_sequencing", ["Pressure"], speed=0.25)
 
