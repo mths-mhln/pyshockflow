@@ -48,12 +48,14 @@ configFile = "inputs/config_files/petruccelli/P1.ini"
  
 # a config file on the command line takes precedence, e.g.
 # python main.py inputs/config_files/lettieri/L1_smooth.ini > terminal_outputs/lettieri/L1_smooth.txt 2>&1 &
+# and a step file after it continues that run from the step (run_grid_study.py --missing)
 if len(sys.argv) > 1:
     configFile = sys.argv[1]
+restartFile = sys.argv[2] if len(sys.argv) > 2 else None
 
 config = Config(configFilePath = configFile)
 # driver = Driver(config = config, restartFilePath = "Results/lettieri/output_L5_friction/step_002000.pik")
-driver = Driver(config = config)
+driver = Driver(config = config, restartFilePath = restartFile)
 # driver = Driver(config = config,restartFilePath = "Results/lettieri/output_L1_smooth/step_000250.pik") 
 driver.solve()
 

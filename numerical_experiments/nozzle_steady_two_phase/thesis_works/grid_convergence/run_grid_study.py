@@ -2,7 +2,8 @@
 
     python run_grid_study.py --dry-run          # plan, budget and configuration files only, no runs
     python run_grid_study.py                    # all runs; stops if data of an earlier study exists
-    python run_grid_study.py --missing          # only the runs without data (to resume an interrupted study)
+    python run_grid_study.py --missing          # only the runs without data (to resume an interrupted study);
+                                                # a run that crashed or was killed continues from its last step
     python run_grid_study.py --overwrite        # all runs again, replacing the data of an earlier study
     python run_grid_study.py --cases ZE_2a B3   # some cases only (combine with the options above)
     python run_grid_study.py --nodes 200        # some levels only, e.g. a smoke test: --cases L1_smooth --nodes 200
@@ -138,6 +139,7 @@ class Run:
     state: str = "queued"          # queued, running, done
     outcome: str = ""              # converged, MAX_TIME, stopped, diverged, crashed, extract failed
     process: subprocess.Popen | None = None
+    restart: Path | None = None    # step file an interrupted run continues from (--missing)
     reader: threading.Thread | None = None
     start: float = 0.0
     end: float = 0.0
@@ -160,8 +162,9 @@ class Run:
 
 def pump(run: Run) -> None:
     """Copy the console output of a run to its log, without the line per iteration and the file list
-    of the assembly, and keep its end for the report of a failure."""
-    with open(LOGS / f"{run.id}.txt", "w", encoding="utf-8", errors="replace") as log:
+    of the assembly, and keep its end for the report of a failure. A restarted run appends to the log of
+    the interrupted one."""
+    with open(LOGS / f"{run.id}.txt", "a" if run.restart else "w", encoding="utf-8", errors="replace") as log:
         for line in run.process.stdout:
             if line.startswith(("Iteration", "Reading File")):
                 continue
@@ -269,11 +272,12 @@ def status_table(runs: list[Run], now: float) -> str:
 
 # ------------------------------------------------------------------------------------- outcome and data
 def log_info(key: str, nodes: int, returncode: int | None = 0) -> tuple[str, float]:
-    """Outcome of a run and its wall time in seconds, from its log (main.py prints "Elapsed time")."""
+    """Outcome of a run and its wall time in seconds, from its log (main.py prints "Elapsed time"; for a
+    restarted run, the time before the restart is a line of its own, see wall_before_restart)."""
     path = LOGS / f"{run_id(key, nodes)}.txt"
     log = path.read_text(errors="ignore") if path.exists() else ""
-    elapsed = [line.split()[2] for line in log.splitlines() if line.startswith("Elapsed time:")]
-    wall = float(elapsed[-1]) if elapsed else np.nan
+    elapsed = [float(line.split()[2]) for line in log.splitlines() if line.startswith("Elapsed time:")]
+    wall = sum(elapsed) if elapsed else np.nan
     if "Simulation diverged" in log:
         return "diverged", wall
     if returncode != 0 or not (results_dir(key, nodes) / "Results.pik").is_file():
@@ -384,9 +388,16 @@ def write_meta(args) -> None:
                 tolerance=TOLERANCE, patience=PATIENCE, loose_factor=LOOSE_FACTOR, levels=study.LEVELS,
                 cases=args.cases or list(CASES), workers=args.workers, machine=platform.platform(),
                 cpu_count=os.cpu_count(), python=sys.version.split()[0], coolprop=CoolProp.__version__)
-    with open(DATA / "meta.json", "w") as file:
+    path = DATA / "meta.json"
+    if args.missing and path.exists():  # keep the study that is resumed; this launch is added to it
+        study_ = json.loads(path.read_text())
+        study_.setdefault("resumed", []).append(meta)
+        meta, latest = study_, meta
+    else:
+        latest = meta
+    with open(path, "w") as file:
         json.dump(meta, file, indent=1)
-    if meta["uncommitted_changes"]:
+    if latest["uncommitted_changes"]:
         say("note: the code has uncommitted changes (listed in data/meta.json); commit them so the data "
             "can be traced to a version of the tool")
 
@@ -404,6 +415,23 @@ def plan(runs: list[Run], workers: int) -> None:
         load[load.index(min(load))] += run.estimate
     say(f"total {sum(r.estimate for r in runs):.0f} CPU h; about {max(load):.0f} to {2 * max(load):.0f} h "
         f"until the last run ends (each run ends earlier if it converges sooner)")
+
+
+def interrupted_step(run: Run) -> Path | None:
+    """Last saved step of a run that crashed or was killed (step files but no Results.pik, and not
+    diverged), from which --missing continues it."""
+    steps = sorted(run.folder.glob("step_*.pik"))
+    if not steps or (run.folder / "Results.pik").is_file() or log_info(run.key, run.nodes)[0] == "diverged":
+        return None
+    return steps[-1]
+
+
+def wall_before_restart(run: Run) -> float:
+    """Wall time of an interrupted run in seconds, from the times at which it wrote its step files: the
+    sum of the intervals between consecutive steps, without those longer than ten times their median,
+    such as the time between a crash and the restart."""
+    gaps = np.diff(np.sort([path.stat().st_mtime for path in run.folder.glob("step_*.pik")]))
+    return float(gaps[gaps < 10 * np.median(gaps)].sum()) if gaps.size else 0.0
 
 
 def existing(runs: list[Run]) -> list[Run]:
@@ -458,6 +486,10 @@ def main() -> int:
             say(f"{run.id}: stored run without data, extracting it")
             extract(run.key, run.nodes, *log_info(run.key, run.nodes))
         runs = [r for r in runs if r not in complete and r not in stored]
+        for run in runs:
+            run.restart = interrupted_step(run)
+            if run.restart:
+                say(f"{run.id}: interrupted, continues from {run.restart.name}")
         say(f"skipping {len(complete) + len(stored)} runs with data; {len(runs)} to run")
     elif args.overwrite and found:
         say(f"WARNING: overwriting the data of {len(found)} runs")
@@ -490,8 +522,13 @@ def main() -> int:
             while queue and len(active) < args.workers:
                 run = queue.pop(0)
                 (DATA / "runs" / f"{run.id}.json").unlink(missing_ok=True)
+                if run.restart:
+                    with open(LOGS / f"{run.id}.txt", "a", encoding="utf-8") as log:
+                        log.write(f"Elapsed time: {wall_before_restart(run):.1f} seconds, before the restart from "
+                                  f"{run.restart.name}\n")
                 run.process = subprocess.Popen(
-                    [sys.executable, "-u", "main.py", str(run.config)], cwd=BASE, env=environment,
+                    [sys.executable, "-u", "main.py", str(run.config)] + ([str(run.restart)] if run.restart else []),
+                    cwd=BASE, env=environment,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                     errors="replace", creationflags=priority)
                 run.reader = threading.Thread(target=pump, args=(run,), daemon=True)
