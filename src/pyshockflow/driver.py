@@ -12,7 +12,7 @@ import pickle
 import sys
 import shutil
 import signal
-from time import time as wallTime
+from time import sleep, time as wallTime
 from functools import lru_cache
 
 import numpy as np
@@ -1466,9 +1466,9 @@ class Driver:
             # per transit, then print progress: the RMS over the interior nodes of the rate of
             # change dU/dt (the increment / dt).
             residualNorms = np.sqrt(np.mean((residuals / np.reshape(dt, (-1, 1))) ** 2, axis=0))
-            with open(resultsSubdirPath / "residuals.csv", "a") as file:
-                file.write(f"{iterationIndex},{residualNorms[0]:.10e},{residualNorms[1]:.10e},{residualNorms[2]:.10e},"
-                           f"{transits:.6e},{changePerTransit:.6e}\n")
+            _appendLine(resultsSubdirPath / "residuals.csv",
+                        f"{iterationIndex},{residualNorms[0]:.10e},{residualNorms[1]:.10e},{residualNorms[2]:.10e},"
+                        f"{transits:.6e},{changePerTransit:.6e}\n")
             if printResiduals:
                 _printInfoResiduals(iterationIndex, newTime, timeMax, residualNorms)
             else:
@@ -1774,6 +1774,21 @@ class Driver:
 
         return simulationResultsHistory
          
+
+
+def _appendLine(path, line, attempts=30):
+    """Appends a line to a file. Windows may refuse to open a file for a moment while another program,
+    such as a virus scanner or the search indexer, holds it (OSError, Errno 22 or 13): the open is then
+    retried once a second, so that a long run does not crash on it; the error is raised after attempts."""
+    for attempt in range(attempts):
+        try:
+            with open(path, "a") as file:
+                file.write(line)
+            return
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            sleep(1.0)
 
 
 # -----------------------------------------------------------------------------
