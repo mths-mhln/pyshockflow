@@ -66,18 +66,15 @@ def mark_phases_and_sonic(ax, sols) -> None:
     """Shades the two-phase region and draws a dotted line at every crossing of M = 1 of every run in
     the panel, with the speed of sound the run used, and for a run with the Wood speed of sound a
     dash-dotted line at every crossing with the HEM speed of sound, the wave speed of the HEM equations
-    (a region shared by two runs is shaded once), and with SHOW_THROAT a solid line at the
-    geometric throat (the runs of a panel share their nozzle). Called after the legend is placed, so
-    that the legend may lie on them."""
+    (the region of every run is shaded, so that it is darker where those of two runs overlap), and with
+    SHOW_THROAT a solid line at the geometric throat (the runs of a panel share their nozzle). Called
+    after the legend is placed, so that the legend may lie on them."""
     if SHOW_THROAT:
         ax.axvline(1e3 * geometric_throat(sols[0].results["deviceGeometryData"]), zorder=1, **THROAT_LINE)
-    shaded = []
     for sol in sols:
         x = 1e3 * sol.x
-        if not any(np.array_equal(x, xs) and np.array_equal(sol.two_phase, m) for xs, m in shaded):
-            ax.fill_between(x, 0, 1, where=sol.two_phase, transform=ax.get_xaxis_transform(), zorder=1,
-                            **TWO_PHASE_SHADING)
-            shaded.append((x, sol.two_phase))
+        ax.fill_between(x, 0, 1, where=sol.two_phase, transform=ax.get_xaxis_transform(), zorder=1,
+                        **TWO_PHASE_SHADING)
         for xSonic in sonic_crossings(x, sol.mach_wood if sol.soundSpeedModel == "wood" else sol.mach_hem):
             ax.axvline(xSonic, zorder=1, **SONIC_LINE)
         if sol.soundSpeedModel == "wood":

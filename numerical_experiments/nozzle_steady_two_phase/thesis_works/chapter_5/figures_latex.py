@@ -135,9 +135,9 @@ def ts_isentropes() -> tuple[str, str, list[Panel], str]:
     return "fig: ts_isentropes", "htbp", panels, caption
 
 
-def _swatch() -> str:
-    """Rectangle in the colour of the two-phase shading as it appears on white paper."""
-    alpha = TWO_PHASE_SHADING["alpha"]
+def _swatch(layers: int = 1) -> str:
+    """Rectangle in the colour of the two-phase shading, laid layers times, as it appears on white paper."""
+    alpha = 1 - (1 - TWO_PHASE_SHADING["alpha"]) ** layers
     colour = "".join(f"{round(255 * (1 - alpha * (1 - c))):02X}" for c in to_rgb(TWO_PHASE_SHADING["color"]))
     return rf"\protect\textcolor[HTML]{{{colour}}}{{\protect\rule{{1.2em}}{{0.7em}}}}"
 
@@ -218,7 +218,8 @@ def pressure_cioffi() -> tuple[str, str, list[Panel], str]:
            r"with friction" + _volume_clause(r"$\alpha_\mathrm{L}$") if PHASE_STRIP else "")
         + (f"; {phase} liquid mass fraction of L1 and L5 with friction" if phase else "")
         + "." + _mach_sentence(PANELS_CIOFFI) + _marks_sentence(_keys(PANELS_CIOFFI))
-        + " In the panels with two runs, both are marked."
+        + f" In the panels with two runs, both are marked, so that the shading is darker ({_swatch(2)}) where both "
+          "are two-phase."
         + _throat_sentence()
         + r" The nozzle contour is drawn in grey, with its own axis." + _band_sentence())
     return "fig: pressure_cioffi", "p", panels, caption
