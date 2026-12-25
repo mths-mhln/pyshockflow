@@ -1725,12 +1725,14 @@ class Driver:
 
         # regrouping is only necessary when the results folder contains
         # files with filename RegEx: step*. 
-        # Check for this
+        # Check for this. The files are sorted by iteration index: as text, step_1000000 would come
+        # before step_100250, and the last state of a run beyond 999999 iterations would not be its final one.
         ResultsSubdirPath = Path(ResultsSubdirPath)
         iterResultFilesSorted = sorted(
-            f for f in os.listdir(ResultsSubdirPath)
-            if (match := re.fullmatch(r'step_(\d+)\.pik', f))
-            and (iterIdxRange is None or iterIdxRange[0] <= int(match[1]) <= iterIdxRange[1])
+            (f for f in os.listdir(ResultsSubdirPath)
+             if (match := re.fullmatch(r'step_(\d+)\.pik', f))
+             and (iterIdxRange is None or iterIdxRange[0] <= int(match[1]) <= iterIdxRange[1])),
+            key=lambda f: int(re.search(r'\d+', f)[0]),
         )
         if not iterResultFilesSorted:
             print("No files with the expected naming convention found. No regrouping necessary.")

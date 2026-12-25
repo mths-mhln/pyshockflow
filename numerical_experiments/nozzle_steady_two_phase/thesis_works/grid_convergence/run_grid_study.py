@@ -420,7 +420,8 @@ def plan(runs: list[Run], workers: int) -> None:
 def interrupted_step(run: Run) -> Path | None:
     """Last saved step of a run that crashed or was killed (step files but no Results.pik, and not
     diverged), from which --missing continues it."""
-    steps = sorted(run.folder.glob("step_*.pik"))
+    # by iteration index: as text, step_1000000 comes before step_999750
+    steps = sorted(run.folder.glob("step_*.pik"), key=lambda path: int(path.stem.split("_")[1]))
     if not steps or (run.folder / "Results.pik").is_file() or log_info(run.key, run.nodes)[0] == "diverged":
         return None
     return steps[-1]
