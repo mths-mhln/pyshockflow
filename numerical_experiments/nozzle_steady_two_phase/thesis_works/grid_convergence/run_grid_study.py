@@ -546,7 +546,7 @@ def main() -> int:
                 run.end, run.state = time.time(), "done"
                 active.remove(run)
                 sample(run, now)
-                run.outcome, _ = log_info(run.key, run.nodes, run.process.returncode)
+                run.outcome, wall = log_info(run.key, run.nodes, run.process.returncode)
                 if run.outcome in ("diverged", "crashed"):
                     info = diagnose(run, now)
                     say(f"END   {run.id}: {run.outcome} after about {info['transits']:.1f} transits, "
@@ -554,7 +554,7 @@ def main() -> int:
                         + "\n        ".join(list(run.tail)[-15:]))
                     continue
                 try:  # the residuals.csv the samples come from is gone: report the extracted numbers
-                    row = extract(run.key, run.nodes, run.outcome, run.end - run.start)
+                    row = extract(run.key, run.nodes, run.outcome, wall)
                     run.samples.append((time.time(), int(row["iterations"]), row["transits"], row["change_per_transit_final"]))
                     say(f"END   {run.id}: {run.outcome} after {row['transits']:.1f} transits, {row['iterations']} "
                         f"iterations, {hours(run.end - run.start)}; D = {row['change_per_transit_final']:.2e}; data written")
