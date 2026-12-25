@@ -791,7 +791,7 @@ fig = generate_expansion_thermoplot(
         # "Results/petruccelli/output_P4_0_percent_vel_rough",
 
         # "Results/nakagawa/output_NA_6b_global_rieper_contact_fix_heos_isentropic_choked",
-        # "Results/nakagawa/output_NA_7d_global_rieper_contact_fix_heos_isentropic_choked",
+        "Results/nakagawa/output_NA_7d",
         # "Results/nakagawa/output_NA_9b",
 
         # "Results/moby_dick/output_MD_20d_smooth",
@@ -847,7 +847,7 @@ fig = generate_expansion_thermoplot(
         # "P4 friction 0 percent vel rough",
 
         # "NA_6b",
-        # "NA_7d",
+        "NA_7d",
         # "NA_9b",
 
         # "MD_20d_smooth",
