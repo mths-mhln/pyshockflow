@@ -6,8 +6,8 @@ initialization.
 
 The configuration of NA_9b is copied with only INITIALIZATION, WRITE_INTERVAL = 25,
 PRINT_INFO_RESIDUALS_BOOL = False and the results folder changed, so that all other settings are
-those of the Chapter 5 run of NA_9b (inputs/config_files/nakagawa/NA_9b.ini). Each run is stopped with Ctrl+C (SIGINT) once it has done N_ITERATIONS iterations,
-so that Results.pik is assembled as at MAX_TIME.
+those of the Chapter 5 run of NA_9b (inputs/config_files/nakagawa/NA_9b.ini). Each run is stopped with a STOP file in its
+results folder once it has done N_ITERATIONS iterations, so that Results.pik is assembled as at MAX_TIME.
 
 Output: thesis_works/chapter_4/output/water_hammer_NA_9b.pdf (the configurations of both runs in
 output/water_hammer_configs/, the results in Results/water_hammer/), and the numbers quoted in Chapter 4 printed to the
@@ -18,7 +18,6 @@ estimate rho*c*u, and the largest pressure of the isentropic_choked run relative
 import argparse
 import configparser
 import pickle
-import signal
 import subprocess
 import sys
 import time
@@ -65,7 +64,8 @@ def write_configs():
 
 
 def run(paths):
-    """Both runs in parallel; each gets SIGINT once its residuals.csv holds N_ITERATIONS rows."""
+    """Both runs in parallel; each gets a STOP file once its residuals.csv holds N_ITERATIONS rows (the driver
+    checks for it every WRITE_INTERVAL iterations; SIGINT cannot be sent to a process on Windows)."""
     procs = {init: subprocess.Popen([sys.executable, "main.py", str(paths[init])], cwd=BASE,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
              for init in INITIALIZATIONS}
@@ -78,7 +78,7 @@ def run(paths):
                 continue
             with open(residuals) as file:
                 if sum(1 for _ in file) - 1 >= N_ITERATIONS:
-                    proc.send_signal(signal.SIGINT)
+                    (RESULTS[init] / "STOP").touch()
                     stopped.add(init)
     for proc in procs.values():
         proc.wait()
