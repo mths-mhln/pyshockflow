@@ -54,7 +54,7 @@ UNDERLAY = {"B1–B3"}
 
 # Thermoplot config and the window of every diagram (S in J/(kg K), T in K), and the figure size.
 TS_DIAGRAMS = {
-    "CO2": dict(config="inputs/thermoplot/CO2.ini", S_range=[1050, 2000], T_range=[217, 356],
+    "CO2": dict(config="inputs/thermoplot/CO2.ini", S_range=[1050, 2000], T_range=[207, 356],
                 size=(FULL_WIDTH, 3.6), font=FONT_FULL, legend=True),
     "water": dict(config="inputs/thermoplot/water.ini", S_range=[1900, 4900], T_range=[390, 660],
                   size=(HALF_WIDTH, 2.6), font=FONT_HALF, legend=False),
@@ -127,6 +127,34 @@ def _line_pressures(keys: list[str]) -> tuple[float, list[float]]:
     return min(lowest), outlets
 
 
+# Triple line of a fluid, drawn when it lies in the window, with the lowest measured pressure of a case that
+# expands below it: fluid -> (case, axial position of that measurement in m)
+TRIPLE_LINE = {"CO2": ("NA_7d", 0.0673)}
+
+
+def _triple_line(ax, fluid: str, s0: float, color) -> Line2D | None:
+    """Dash-dotted triple line, and the lowest measured pressure of the case of TRIPLE_LINE, marked on the
+    triple line at the entropy of the case (the liquid-vapour equation of state has no state below it)."""
+    if fluid not in TRIPLE_LINE:
+        return None
+    import CoolProp.CoolProp as CP
+    from results import reference_profile
+    key, xTap = TRIPLE_LINE[fluid]
+    name = config_value(key, "FLUID", "FLUID_NAME")
+    tTriple = CP.PropsSI("Ttriple", name)
+    pTriple = CP.PropsSI("P", "T", tTriple, "Q", 0, name)
+    ax.axhline(tTriple, color="0.35", lw=0.9, ls="-.", zorder=4)
+    ref = CASES[key].references("validation", "pressure")[0]
+    x, p = reference_profile(ref.path)
+    pTap = float(np.interp(xTap, x, p))
+    ax.plot(s0, tTriple, marker="x", color=color, ms=5, mew=1.3, zorder=9)
+    ax.annotate(f"{CASES[key].name}: {pTap / 1e5:.2f} bar measured at the last tap,\nbelow the triple point "
+                f"({pTriple / 1e5:.2f} bar, {tTriple:.1f} K)", (s0, tTriple), textcoords="offset points",
+                xytext=(8, -9), ha="left", va="center", color=color, fontsize=6.0, zorder=9,
+                bbox=dict(boxstyle="square,pad=0.08", fc="white", ec="none", alpha=0.85))
+    return Line2D([], [], color="0.35", lw=0.9, ls="-.")
+
+
 # T-s variants: file suffix -> isolines of the background
 ISOLINE_VARIANTS = {"": "none", "_quality": "quality", "_isolines": "all"}
 
@@ -139,6 +167,7 @@ def ts_figure(fluid: str, isolines: str = "none", suffix: str = ""):
     fig.set_layout_engine("constrained")
     ax = fig.get_axes()[0]
 
+    tripleHandle = None
     for keys, label, offset, align in TS_LINES[fluid]:
         color = FAMILY_COLORS[CASES[keys[0]].family]
         s0 = inlet_entropy(keys[0])
@@ -157,6 +186,8 @@ def ts_figure(fluid: str, isolines: str = "none", suffix: str = ""):
         ax.annotate(label, (s0, temperatures[0]), textcoords="offset points", xytext=offset, ha=align, va="bottom",
                     color=color, fontsize=0.9 * diagram["font"], zorder=9,
                     bbox=dict(boxstyle="square,pad=0.08", fc="white", ec="none", alpha=0.8))
+        if fluid in TRIPLE_LINE and TRIPLE_LINE[fluid][0] in keys:
+            tripleHandle = _triple_line(ax, fluid, s0, color)
 
     # axes in the units and label style of the chapter
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1e3:g}"))
@@ -174,6 +205,7 @@ def ts_figure(fluid: str, isolines: str = "none", suffix: str = ""):
         *entries,
         (Line2D([], [], ls="none", marker="o", mfc="white", mec="0.3", mew=1.2, ms=5), "Inlet total state"),
         (Line2D([], [], ls="none", marker="o", color="0.3", ms=4.2, mec="white", mew=0.6), "Outlet static state"),
+        *([(tripleHandle, "Triple line")] if tripleHandle else []),
     ]
     if diagram["legend"]:  # the half-width diagrams share the legend of the CO2 diagram
         place_legend(ax, maxHeadroom=0.0, candidates=("upper left", "lower right", "lower left", "upper right"),

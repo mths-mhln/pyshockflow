@@ -23,6 +23,8 @@ them, see figures_latex.py). With SHOW_THROAT, the quality against xi marks the 
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
@@ -59,6 +61,23 @@ PANELS_TAMMONE = {key: ([key], ["PyShockFlow"]) for key in
                   ("NA_6b", "NA_7d", "NA_9b", "ZE_2a", "ZE_10a", "MD_20d", "MD_120a")}
 MACH_CASES = ("L1_friction", "P1", "NA_9b", "ZE_2a")
 MACH_REFERENCES = {"P1": ("verification_data/petruccelli/P1_friction__mach.csv", "Cioffi et al.")}
+
+# Zoom insets of the pressure figures: panel -> list of (axis, x window in mm, y window, inset bounds in axes
+# fractions [x0, y0, width, height], optional x ticks). axis: "pressure" (top panel) or a strip ("phase", "mach");
+# the inset repeats the curves of the left axis of that panel, with the two-phase shading and the sonic and throat
+# lines. The bounds keep the tick labels of the inset inside the panel, clear of its axes and of the data.
+INSETS = {
+    "P1_P2": [("pressure", (31.0, 40.5), (0.440, 0.525), [0.10, 0.41, 0.155, 0.29], None)],
+    "NA_9b": [("mach", (26.0, 36.0), (0.30, 0.43), [0.105, 0.33, 0.19, 0.53], None)],
+    "ZE_10a": [("mach", (9.4, 10.8), (0.0, 0.56), [0.105, 0.30, 0.175, 0.53], [9.5, 10.5])],
+}
+# Legend settings of single panels: panel -> axis -> keyword arguments of the legend (a "loc" fixes the location,
+# otherwise place_legend() searches one clear of the data).
+LEGEND_OVERRIDES = {
+    "L5": {"pressure": dict(fontsize=6.5)},
+    "P1_P2": {"pressure": dict(fontsize=6.5), "mach": dict(loc="center left", ncol=1, fontsize=6.5)},
+    "P3_P4": {"pressure": dict(fontsize=6.5), "mach": dict(loc="center left", ncol=1, fontsize=6.5)},
+}
 
 
 # ------------------------------------------------------------------------------------- two-phase region, sonic crossings
@@ -141,10 +160,51 @@ def _right_axis(strip):
     return right
 
 
-def _key_legend(strip, right, labels: list[str]) -> None:
+def _legend(ax, avoidAxes, override: dict, **kwargs) -> None:
+    """Legend of ax with LEGEND_STYLE and the panel's override; a "loc" in the override fixes the location,
+    otherwise place_legend() searches one clear of the data."""
+    settings = {**LEGEND_STYLE, **kwargs, **override}
+    if "loc" in settings:
+        ax.legend(**settings)
+    else:
+        place_legend(ax, avoidAxes=avoidAxes, **settings)
+
+
+def _key_legend(strip, right, labels: list[str], override: dict | None = None) -> None:
     """Legend of a strip with a right axis: solid for the left quantity, dashed for the right one."""
     key = [Line2D([], [], color="0.3", lw=1.0), Line2D([], [], color="0.3", lw=1.0, ls="--")]
-    place_legend(strip, avoidAxes=[right], handles=key, labels=labels, ncol=2, columnspacing=1.0, **LEGEND_STYLE)
+    _legend(strip, [right], override or {}, handles=key, labels=labels, ncol=2, columnspacing=1.0)
+
+
+def zoom_inset(ax, sols, xWindow, yWindow, bounds, xTicks=None) -> None:
+    """Inset of ax at bounds (axes fractions) that repeats the data curves of ax (lines in data coordinates:
+    runs and reference data) over the window xWindow x yWindow, with the two-phase shading and the sonic and
+    throat lines of the runs, and marks the window in ax."""
+    inset = ax.inset_axes(bounds)
+    for line in ax.get_lines():
+        if line.get_transform() != ax.transData:
+            continue  # vertical lines of mark_phases_and_sonic, drawn again below
+        inset.plot(line.get_xdata(), line.get_ydata(), color=line.get_color(), ls=line.get_linestyle(),
+                   lw=line.get_linewidth(), marker=line.get_marker(), ms=line.get_markersize(),
+                   zorder=line.get_zorder())
+    mark_phases_and_sonic(inset, sols)
+    inset.set_xlim(*xWindow)
+    inset.set_ylim(*yWindow)
+    inset.tick_params(labelsize=5.5, length=1.5, pad=1.0)
+    if xTicks is not None:
+        inset.set_xticks(xTicks)
+    else:
+        inset.xaxis.set_major_locator(MaxNLocator(nbins=3))
+    inset.yaxis.set_major_locator(MaxNLocator(nbins=3))
+    inset.set_facecolor("white")
+    inset.set_zorder(10)
+    ax.indicate_inset_zoom(inset, edgecolor="0.35", lw=0.6, alpha=0.9)
+    # The tick labels of the inset must stay inside ax, clear of its own axes and tick labels
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
+    outer = inset.get_tightbbox(renderer).transformed(ax.transAxes.inverted())
+    if outer.x0 < 0.0 or outer.y0 < 0.0 or outer.x1 > 1.0 or outer.y1 > 1.0:
+        warnings.warn(f"zoom inset of {ax.get_ylabel()!r} reaches outside its axes: {outer.bounds}")
 
 
 def _finish_strip(strip, label: str) -> None:
@@ -200,22 +260,27 @@ def pressure_panel(name: str, keys: list[str], labels: list[str]) -> None:
     ax.set_ylabel(r"Static pressure $p/p_0$ (-)")
     axial_label(axes[-1] if strips else ax)
     twin = nozzle_silhouette(ax, sols[0])
-    place_legend(ax, avoidAxes=[twin], **LEGEND_STYLE)
+    overrides = LEGEND_OVERRIDES.get(name, {})
+    _legend(ax, [twin], overrides.get("pressure", {}))
     mark_phases_and_sonic(ax, sols)
     if "phase" in strip:
         draw_references(strip["phase"], keys, "phase", styles)
         _finish_strip(strip["phase"], fractionLabel)
         if volume:
             _finish_strip(volume, alphaLabel)
-            _key_legend(strip["phase"], volume, [fractionLabel.split(" ")[0], alphaLabel.split(" ")[0]])
+            _key_legend(strip["phase"], volume, [fractionLabel.split(" ")[0], alphaLabel.split(" ")[0]],
+                        overrides.get("phase", {}))
     if "mach" in strip:
         if len({s.soundSpeedModel for s in sols}) > 1:
             raise ValueError(f"pressure_{name}: the runs of a panel must share their speed-of-sound model")
         _finish_strip(strip["mach"], rf"$M_\mathrm{{{model}}}$ (-)")
         _finish_strip(sound, rf"$c_\mathrm{{{model}}}$ (m/s)")
-        _key_legend(strip["mach"], sound, [rf"$M_\mathrm{{{model}}}$", rf"$c_\mathrm{{{model}}}$"])
+        _key_legend(strip["mach"], sound, [rf"$M_\mathrm{{{model}}}$", rf"$c_\mathrm{{{model}}}$"],
+                    overrides.get("mach", {}))
     for s in strip.values():
         mark_phases_and_sonic(s, sols)
+    for axisName, xWindow, yWindow, bounds, xTicks in INSETS.get(name, []):
+        zoom_inset(ax if axisName == "pressure" else strip[axisName], sols, xWindow, yWindow, bounds, xTicks)
     if strips:
         fig.align_ylabels(axes)
         fig.align_ylabels([a for a in (twin, volume, sound) if a])

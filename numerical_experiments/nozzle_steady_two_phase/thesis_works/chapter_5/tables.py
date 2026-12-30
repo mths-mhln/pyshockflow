@@ -153,10 +153,12 @@ def table_cases() -> None:
             roughness = (f"{float(get('NUMERICS', 'DEVICE_SURFACE_ROUGHNESS') or 0) * 1e6:.1f}"
                          if get("NUMERICS", "WALL_FRICTION_MODELLING_BOOL") == "True" else "--")
             area = "planar" if get("GEOMETRY", "DEVICE_TOPOLOGY") == "planar" else "axisym."
+            sol = load(key)  # nodes of the run reported in the chapter (finest mesh of the grid study)
+            nodes = len(sol.x) if sol is not None else get("MESH", "NUM_MESH_NODES")
             init = "isentr." if get("INITIAL CONDITIONS", "INITIALIZATION") == "isentropic_choked" else "linear"
             lines.append(
                 f"{reference} & {CASES[key].name} & {fluid} & {p0 / 1e5:.2f} & {temperature} & {quality} & {pOut}"
-                f" & {area} & {get('MESH', 'NUM_MESH_NODES')} & {init} & {check('ENTROPY_FIX_ACTIVE_BOOL')}"
+                f" & {area} & {nodes} & {init} & {check('ENTROPY_FIX_ACTIVE_BOOL')}"
                 f" & {check('LOW_MACH_FIX_BOOL')} & {roughness} & {get('NUMERICS', 'CFL_MAX')} \\\\")
         lines.append(r"\midrule" if n < len(FAMILIES) - 1 else r"\bottomrule")
     lines.append(r"\end{tabular}")

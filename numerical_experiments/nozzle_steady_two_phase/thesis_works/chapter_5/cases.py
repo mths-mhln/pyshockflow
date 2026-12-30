@@ -158,7 +158,7 @@ FAMILY_REFERENCES = {
     "Lettieri": (r"Lettieri et al.\ \cite{lettieri2018}", "experimental"),
     "Petruccelli": (r"Petruccelli et al.\ \cite{petruccelli2025}", "numerical"),
     "Berana": (r"Berana et al.\ \cite{berana2009}", "experimental"),
-    "Nakagawa": (r"Nakagawa et al.\ \cite{Nakagawa01112009}", "experimental"),
+    "Nakagawa": (r"Nakagawa et al.\ \cite{NAKAGAWA20091195}", "experimental"),
     "Zhu and Elbel": (r"Zhu \& Elbel\ \cite{ZHU2019258}", "experimental"),
     "Moby Dick": (r"Moby Dick\ \cite{de_lorenzo_benchmark_2017}", "experimental"),
 }
