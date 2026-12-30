@@ -1,0 +1,3 @@
+Grid study, 2026-12-24 16:14: tolerance 1e-05 per transit, patience 1 transit(s)
+run              state       iteration      transits         D  e-fold    to go     wall      ETA  flags / outcome
+MD_20d_N600      done           999750   84.6/200     8.43e-06    14.1      1.0   26.9 h           converged

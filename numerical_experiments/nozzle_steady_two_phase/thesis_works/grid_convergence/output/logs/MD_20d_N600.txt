@@ -1,0 +1,65 @@
+
+================================================================================
+                          WELCOME TO PYSHOCKTUBE 
+                  Fluid Dynamics Simulation for Shock Tubes
+================================================================================
+
+================================================================================
+                                SIMULATION DATA
+Fluid name:                                  water
+Fluid treatment:                             real
+Boundary Conditions Left:                    inlet
+Boundary Conditions Right:                   transparent
+================================================================================
+D:\nexus\02_learning\00_university_education\04_MSc_TUDelft\05_thesis_nexus\06_computational_modelling\00_PyShockFlow_fork\src\pyshockflow\driver.py:920: RuntimeWarning: invalid value encountered in sqrt
+  fluidState["Velocity"] = massFlowDirection * np.sqrt(
+
+================================================================================
+                                 START SOLVER
+Numerical flux method: roe_arabi
+MUSCL reconstruction:  False
+Entropy fix active:    False
+Real Gas model, library: HEOS
+================================================================================
+
+Traceback (most recent call last):
+  File "D:\nexus\02_learning\00_university_education\04_MSc_TUDelft\05_thesis_nexus\06_computational_modelling\00_PyShockFlow_fork\numerical_experiments\nozzle_steady_two_phase\main.py", line 58, in <module>
+    driver.solve()
+  File "D:\nexus\02_learning\00_university_education\04_MSc_TUDelft\05_thesis_nexus\06_computational_modelling\00_PyShockFlow_fork\src\pyshockflow\driver.py", line 1469, in solve
+    with open(resultsSubdirPath / "residuals.csv", "a") as file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 22] Invalid argument
+Elapsed time: 39286.7 seconds, before the restart from step_274750.pik
+
+================================================================================
+                          WELCOME TO PYSHOCKTUBE 
+                  Fluid Dynamics Simulation for Shock Tubes
+================================================================================
+
+================================================================================
+                                SIMULATION DATA
+Fluid name:                                  water
+Fluid treatment:                             real
+Boundary Conditions Left:                    inlet
+Boundary Conditions Right:                   transparent
+================================================================================
+Restarting simulation from file D:\nexus\02_learning\00_university_education\04_MSc_TUDelft\05_thesis_nexus\06_computational_modelling\00_PyShockFlow_fork\numerical_experiments\nozzle_steady_two_phase\Results\grid_study\MD_20d\N600\step_274750.pik 
+             at iteration 274750 and time elapsed 7.810751e-02 s
+
+================================================================================
+                                 START SOLVER
+Numerical flux method: roe_arabi
+MUSCL reconstruction:  False
+Entropy fix active:    False
+Real Gas model, library: HEOS
+================================================================================
+
+                                  END SOLVER
+================================================================================
+                         FINAL ASSEMBLY OF THE RESULTS
+Regrouping all the results in a single file...
+Replacing all individual files with a single pickle (this could take a while) ...
+Regrouped all the times in a single file: D:\nexus\02_learning\00_university_education\04_MSc_TUDelft\05_thesis_nexus\06_computational_modelling\00_PyShockFlow_fork\numerical_experiments\nozzle_steady_two_phase\Results\grid_study\MD_20d\N600\Results.pik
+                                  END ASSEMBLER
+================================================================================
+Elapsed time: 96821.29461150 seconds

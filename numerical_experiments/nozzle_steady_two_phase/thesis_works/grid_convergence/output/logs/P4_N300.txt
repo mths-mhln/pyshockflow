@@ -1,0 +1,32 @@
+
+================================================================================
+                          WELCOME TO PYSHOCKTUBE 
+                  Fluid Dynamics Simulation for Shock Tubes
+================================================================================
+
+================================================================================
+                                SIMULATION DATA
+Fluid name:                                  CO2
+Fluid treatment:                             real
+Boundary Conditions Left:                    inlet
+Boundary Conditions Right:                   outlet
+================================================================================
+
+================================================================================
+                                 START SOLVER
+Numerical flux method: roe_arabi
+MUSCL reconstruction:  False
+Entropy fix active:    True
+Real Gas model, library: HEOS
+Entropy fix coefficient: 0.2
+================================================================================
+
+                                  END SOLVER
+================================================================================
+                         FINAL ASSEMBLY OF THE RESULTS
+Regrouping all the results in a single file...
+Replacing all individual files with a single pickle (this could take a while) ...
+Regrouped all the times in a single file: Results\grid_study\P4\N300\Results.pik
+                                  END ASSEMBLER
+================================================================================
+Elapsed time: 997.98704440 seconds

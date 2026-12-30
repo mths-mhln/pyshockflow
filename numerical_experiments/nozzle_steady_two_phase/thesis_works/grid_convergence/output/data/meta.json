@@ -1,0 +1,118 @@
+{
+ "started": "2026-12-17 23:17",
+ "commit": "64a4d3abe79a16aa4fb7d548d2dd3d9bcb3ef9f3",
+ "uncommitted_changes": [],
+ "tolerance": 1e-05,
+ "patience": 1.0,
+ "loose_factor": 10.0,
+ "levels": {
+  "Lettieri": [
+   200,
+   400,
+   600
+  ],
+  "Petruccelli": [
+   300,
+   600,
+   1200
+  ],
+  "Berana": [
+   300,
+   600,
+   1200
+  ],
+  "Nakagawa": [
+   200,
+   400,
+   800
+  ],
+  "Zhu and Elbel": [
+   200,
+   400,
+   600
+  ],
+  "Moby Dick": [
+   200,
+   400,
+   600
+  ]
+ },
+ "cases": [
+  "L1_smooth",
+  "L1_friction",
+  "L5_smooth",
+  "L5_friction",
+  "P1",
+  "P2",
+  "P3",
+  "P4",
+  "B1",
+  "B2",
+  "B3",
+  "NA_6b",
+  "NA_7d",
+  "NA_9b",
+  "ZE_2a",
+  "ZE_10a",
+  "MD_20d",
+  "MD_120a"
+ ],
+ "workers": 11,
+ "machine": "Windows-11-10.0.26300-SP0",
+ "cpu_count": 12,
+ "python": "3.12.13",
+ "coolprop": "8.1.0",
+ "resumed": [
+  {
+   "started": "2026-12-23 13:19",
+   "commit": "aae199582c0cea879c680f48ef700938f8528b82",
+   "uncommitted_changes": [
+    "M numerical_experiments/nozzle_steady_two_phase/thesis_works/grid_convergence/run_grid_study.py",
+    " M src/pyshockflow/driver.py"
+   ],
+   "tolerance": 1e-05,
+   "patience": 1.0,
+   "loose_factor": 10.0,
+   "levels": {
+    "Lettieri": [
+     200,
+     400,
+     600
+    ],
+    "Petruccelli": [
+     300,
+     600,
+     1200
+    ],
+    "Berana": [
+     300,
+     600,
+     1200
+    ],
+    "Nakagawa": [
+     200,
+     400,
+     800
+    ],
+    "Zhu and Elbel": [
+     200,
+     400,
+     600
+    ],
+    "Moby Dick": [
+     200,
+     400,
+     600
+    ]
+   },
+   "cases": [
+    "MD_20d"
+   ],
+   "workers": 11,
+   "machine": "Windows-11-10.0.26300-SP0",
+   "cpu_count": 12,
+   "python": "3.12.13",
+   "coolprop": "8.1.0"
+  }
+ ]
+}

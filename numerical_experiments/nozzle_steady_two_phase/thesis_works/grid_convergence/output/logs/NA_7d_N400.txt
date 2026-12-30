@@ -1,0 +1,32 @@
+
+================================================================================
+                          WELCOME TO PYSHOCKTUBE 
+                  Fluid Dynamics Simulation for Shock Tubes
+================================================================================
+
+================================================================================
+                                SIMULATION DATA
+Fluid name:                                  CO2
+Fluid treatment:                             real
+Boundary Conditions Left:                    inlet
+Boundary Conditions Right:                   outlet
+================================================================================
+Isentropic initial mass flow [kg/s]: 2.761831e-02 (choked), throat pressure p* [Pa]: 5.077917e+06
+
+================================================================================
+                                 START SOLVER
+Numerical flux method: roe_arabi
+MUSCL reconstruction:  False
+Entropy fix active:    False
+Real Gas model, library: HEOS
+================================================================================
+
+                                  END SOLVER
+================================================================================
+                         FINAL ASSEMBLY OF THE RESULTS
+Regrouping all the results in a single file...
+Replacing all individual files with a single pickle (this could take a while) ...
+Regrouped all the times in a single file: Results\grid_study\NA_7d\N400\Results.pik
+                                  END ASSEMBLER
+================================================================================
+Elapsed time: 1381.23298680 seconds

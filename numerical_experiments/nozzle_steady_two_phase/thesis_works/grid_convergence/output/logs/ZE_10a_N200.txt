@@ -1,0 +1,36 @@
+
+================================================================================
+                          WELCOME TO PYSHOCKTUBE 
+                  Fluid Dynamics Simulation for Shock Tubes
+================================================================================
+
+================================================================================
+                                SIMULATION DATA
+Fluid name:                                  R134a
+Fluid treatment:                             real
+Boundary Conditions Left:                    inlet
+Boundary Conditions Right:                   outlet
+================================================================================
+Isentropic initial mass flow [kg/s]: 7.389958e-03 (choked), throat pressure p* [Pa]: 7.440369e+05
+
+================================================================================
+                                 START SOLVER
+Numerical flux method: roe_arabi
+MUSCL reconstruction:  False
+Entropy fix active:    False
+Real Gas model, library: HEOS
+================================================================================
+
+================================================================================
+Warning: The simulation ended due to reaching the maximum time limit without convergence.
+Consider increasing the maximum simulation time in the configuration file.
+================================================================================
+                                  END SOLVER
+================================================================================
+                         FINAL ASSEMBLY OF THE RESULTS
+Regrouping all the results in a single file...
+Replacing all individual files with a single pickle (this could take a while) ...
+Regrouped all the times in a single file: Results\grid_study\ZE_10a\N200\Results.pik
+                                  END ASSEMBLER
+================================================================================
+Elapsed time: 1459.96351880 seconds
