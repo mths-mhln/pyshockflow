@@ -62,10 +62,11 @@ The installation is checked by running the regression tests from the root folder
 .. code-block:: bash
 
    pytest test/regression_tests/test_cases.py
+   pytest test/unit_tests
    cd test/integration_tests
    pytest test_fluid.py
 
-The regression tests rerun a number of shock-tube and nozzle cases and compare the results with stored ones. The integration tests compare the fluid model, among which the HEM speed of sound, with independent reference data. They use the HEOS backend of CoolProp, so that they run without REFPROP.
+The regression tests rerun a number of shock-tube and nozzle cases and compare the results with stored ones. The unit test checks that the step files of a run are assembled in the order of their iteration index. The integration tests compare the fluid model, among which the HEM speed of sound, with independent reference data. They use the HEOS backend of CoolProp, so that they run without REFPROP.
 
 Building this documentation
 ---------------------------
