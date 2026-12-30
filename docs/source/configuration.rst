@@ -404,13 +404,14 @@ From the geometry, the tool computes the area, its derivative and the wetted per
 Example
 -------
 
-The configuration below simulates the condensing CO2 expansion of case L1 of Lettieri et al. with wall friction. The planar nozzle has a total inlet at the left, with :math:`p_0 = 5.896` MPa and :math:`T_0 = 314.7` K, and a transparent outlet at the right. The flow is therefore initialized along the inlet isentrope, and the flow direction is inferred, so that the section ``[INITIAL CONDITIONS]`` only contains the default value.
+The configuration below simulates the condensing CO2 expansion of case L1 of Lettieri et al. with wall friction. The planar nozzle, 6.48 mm wide, has a total inlet at the left, with :math:`p_0 = 5.896` MPa and :math:`T_0 = 314.7` K, and a transparent outlet at the right. The flow is therefore initialized along the inlet isentrope, and the flow direction is inferred, so that the section ``[INITIAL CONDITIONS]`` only contains the default value.
 
 .. code-block:: ini
 
    [GEOMETRY]
    EXPANSION_DEVICE_TYPE = nozzle
    DEVICE_TOPOLOGY = planar
+   NOZZLE_WIDTH = 0.00648046
    DEVICE_GEOMETRY_FILE_PATH = inputs/nozzle_geometries/nozzle_lettieri.csv
 
    [MESH]
