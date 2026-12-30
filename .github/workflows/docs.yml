@@ -9,7 +9,6 @@ on:
       - main
     paths:
       - "docs/**"
-      - "src/pyshockflow/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -36,13 +35,10 @@ jobs:
           python-version: "3.12"
           activate-environment: true
 
-      # the package is installed so that autodoc can import pyshockflow
-      - name: Install the package and Sphinx
-        run: uv pip install -e . -r docs/requirements.txt
+      - name: Install Sphinx
+        run: uv pip install -r docs/requirements.txt
 
       - name: Build the documentation
-        env:
-          MPLBACKEND: Agg
         run: sphinx-build -W --keep-going -b html docs/source docs/build/html
 
       - name: Upload the pages

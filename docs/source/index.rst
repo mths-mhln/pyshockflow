@@ -69,7 +69,6 @@ New users are advised to read :doc:`installation` and :doc:`running` first, and 
    configuration
    model
    post_processing
-   api
    appendix_automatic_termination
 
 Background and authors
